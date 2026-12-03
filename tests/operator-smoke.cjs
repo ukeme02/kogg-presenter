@@ -617,3 +617,16 @@ test('lyrics layout changes live without resetting the slide and survives servic
  vm.runInContext("pushLive({mode:'normal',slides:[{text:'Scripture',label:'John 1:1'}],index:0})",context);
  assert.equal(JSON.parse(storage.get('cp_live')).lyricsKey,null);
 });
+
+
+test('Quick Go retains saved lyric layouts and previews reflect the actual lower third',async()=>{
+ const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));
+ const classes=new Set();elements.get('lyricsLiveText').classList={toggle(k,on){on?classes.add(k):classes.delete(k);},contains:k=>classes.has(k)};
+ const song={id:'quick-layout',title:'Quick layout',lyrics:'One line',displayLayout:'transparent',linesPerSlide:4};
+ vm.runInContext('quickGoLive({type:"song",song:'+JSON.stringify(song)+'})',context);
+ let state=JSON.parse(storage.get('cp_live'));assert.equal(state.lyricsLayout,'transparent');assert.ok(state.lyricsKey);
+ assert.equal(elements.get('lyricsLiveText').classList.contains('preview-lyrics-lower'),true);
+ assert.equal(elements.get('lyricsLiveText').classList.contains('preview-lyrics-transparent'),true);
+ vm.runInContext('pushLive({slides:[{label:"Notice",text:"Full screen"}],index:0})',context);
+ assert.equal(elements.get('lyricsLiveText').classList.contains('preview-lyrics-lower'),false);
+});

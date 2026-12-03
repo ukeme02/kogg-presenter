@@ -1,5 +1,17 @@
 # Repair progress - 3 November 2026
 
+## Whole-presenter audit and release preparation — 3 December 2026
+
+- Preserved production: the saved main checkout was v139, but production was v140. Fetched and merged the existing NIV branch; its 95 asset hashes exactly match the current production manifest. Release candidate is v141.
+- Audited the existing automated coverage for Scripture/providers, lyrics, Notes, Slides, Service/rehearsal, themes, Stream/OBS/relay, offline upgrades, library backup/Sync, media and phone connections. Reviewed server origin/edition restrictions and desktop/OBS packaging. This is a bounded audit, not proof of a bug-free system.
+- Fixed song layout being lost through Quick Go/voice entry points; both now use the same song presentation function as the Lyrics deck. Added layout-aware previews, including a checkerboard for transparency, and kept broadcast preview precedence consistent with output.
+- Removed repeated full-cache scans from offline progress updates and limited setup downloads to six at a time. Verified linear cache-read count, bounded concurrency and monotonic progress. Failed downloads stop queueing further work; installed releases and optional-pack migration remain protected.
+- Added scripts/stage-web.cjs: stages only the pinned Git commit's web runtime into a new work folder, verifies asset hashes, excludes developer material, local credentials and untracked assets, and refuses to overwrite an existing output folder. No new dependencies.
+- Python Bible converters: 11 tests passed. Focused audit fixes: 4 tests passed. Browser checks for the original three output modes/Strong’s passed earlier; the later local browser attachment failed, so the new preview changes are covered by automated tests but require visual acceptance. Native OBS test executable is absent; physical device and authenticated cross-device Sync remain acceptance items.
+- Final suite: 389 Node checks passed, zero failures, one native OBS test skipped; all 11 Python converter checks passed.
+- Found broken public download links: v140 web ZIP name mismatch and unpublished 0.1.3 native drafts. Restored links to published v139 web and 0.1.2 native releases; no draft installer was published without rebuilding. README download descriptions were corrected.
+- Cloudflare publication is blocked: current CLI OAuth belongs to thekoggmedia@gmail.com and cannot access the existing project's account ee2d895f323e34cfb43ac02dfb0ab4ae (error 10000). Owner login to the existing account is required; no replacement project or account was created.
+
 ## Phone connection audit — 3 December 2026 (local changes)
 
 - Restored the missing chat workspace as branch `codex/phone-lyrics-simplify` from the verified saved main checkout, without modifying the other saved copies. Not deployed.

@@ -34,17 +34,17 @@ const ASSET_HASHES = {
   "./": "afdb5c86c0449214b19ee6058a3371bdfd3ea732fb18afe776e8952b4259a691",
   "./index.html": "afdb5c86c0449214b19ee6058a3371bdfd3ea732fb18afe776e8952b4259a691",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "e27219155e0a64aea4d9eabaae429beb950681e8d2e99a5feef7d7b1890c1b90",
+  "./landing.html": "0116c97be00c42af6d0e26adeadbf1323a93e563cd5e0d89fcf2850097eb74f6",
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
-  "./css/app.css": "ced88f5261132b5135bb69acbb96285b46aeaa284434242168583c703011cd58",
+  "./css/app.css": "4d7a1f1c3d2a4c0c4563bd7d492ef6d253fc6a2376c3d4ca00eff2e2991c3701",
   "./css/display.css": "86d7df8d217290ca9b1e92d6a0a81512a28ee2b19d43639c72a1d26b0a7aec30",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
   "./js/landing.js": "790c5540818385e96c2f59f4ff619f60e504c2be9007980df4c57e115d4931ab",
   "./js/landing-tour.js": "9d4a74a9c470a38a31b68d9b10893502d461a5428401d72ccb1a0203a65fec3e",
   "./js/landing-experience.js": "69cee2145444bb1cf4f1ac16c7e3be6e6ddae0e5ef66ec3b93f4f89c4fe9a62e",
   "./css/landing-experience.css": "160a8a532061ddbe0211dfc5cbb0eb149d06e2d08a7c9de4214acb2a874cd477",
-  "./js/app.js": "f230197be825d925cf1440e6dfeb2b9c0fce5646cd9a9ff75156ef43f4c90536",
+  "./js/app.js": "203f8e47fe1eab1e70e7e5bf794618c46980df3dad2ac9ecb7a4f161a09b8633",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "80046005737ee124f8f656bbda61c298c43d4f7fc8b20a910ea9e74db19d3dd6",
   "./js/sync.js": "d447cd697db6291039db9f961e2f86b157e54b9073e13cc517aa1311c1c8c083",
@@ -62,7 +62,7 @@ const ASSET_HASHES = {
   "./js/slides.js": "218bfe920a1fd4e17b7616bf1752bf3374438f04f3f27fe85254482de20dbdce",
   "./js/slides-deck.js": "fe7effe5577335e0e531d260e0acff27c2a871b63114fb0935d2fbcef698db62",
   "./js/stream.js": "bd17d6bc117706b39eaca9d6f9e5b2c43acd196ca9ad106cc6173de03aa01db8",
-  "./js/stream-deck.js": "a61d6507ca86e0569755f5f43d24b41eb3ac9451eed0f2aeda8f76f2bf545950",
+  "./js/stream-deck.js": "c5ec13a06d900b44ee591a81d700046bada009937995a0485fdb6acc373b2b36",
   "./js/remote-operator.js": "1861a92a04a2bb92259724cc82056b1affb27771ea25aac1b787c498cc395d68",
   "./js/cloud-transport.js": "6b29edafad1d7247be26e91d09ed2577a91ed525b8c7144935a906075242cff3",
   "./js/cloud-remote-session.js": "870d036d23e6c6eb7d7c4075515233a531dd2fddbc27ce20e13ddae0be4630a4",
@@ -113,7 +113,6 @@ const ASSET_HASHES = {
 };
 // END ASSET HASHES
 const HASH_KEY = './__asset_hashes__';
-const BIG = /\.(json|woff2)$/;
 let preparing = null;
 function cacheKey(input) {
   const url = new URL(typeof input === 'string' ? input : input.url, location.href);
@@ -132,11 +131,11 @@ async function offlineStatus(error) {
   const done = present.filter(Boolean).length;
   return {type:'offline-status',ready:done === ASSETS.length,done,total:ASSETS.length,error:error || ''};
 }
-async function notify(error) {
-  const message = await offlineStatus(error);
+async function broadcastStatus(message) {
   const clients = await self.clients.matchAll({includeUncontrolled:true});
   clients.forEach(client => client.postMessage(message));
 }
+async function notify(error) { await broadcastStatus(await offlineStatus(error)); }
 async function prepareOffline() {
   if (preparing) return preparing;
   preparing = (async () => {
@@ -155,16 +154,27 @@ async function prepareOffline() {
         else if(OPTIONAL_ASSETS.includes(asset))refreshOptional.add(asset);
       }
     }
-    await notify();
-    await Promise.all([...ASSETS,...refreshOptional].map(async asset => {
-      const key = cacheKey(asset);
-      if (!await cache.match(key)) {
-        const response = await fetch(key,{cache:'reload',redirect:'follow'});
-        if (!response.ok) throw new Error('Could not prepare ' + asset);
+    // Inspect once and count completed core files instead of rescanning every file per download.
+    const core=new Set(ASSETS),assets=[...new Set([...ASSETS,...refreshOptional])];
+    const present=await Promise.all(assets.map(asset=>cache.match(cacheKey(asset))));
+    let done=assets.filter((asset,i)=>core.has(asset)&&present[i]).length;
+    const report=()=>broadcastStatus({type:'offline-status',ready:done===ASSETS.length,done,total:ASSETS.length,error:''});
+    await report();
+    const pending=assets.filter((asset,i)=>!present[i]);let next=0,failure=null;
+    // Bound setup downloads so low-memory devices do not open the whole library at once.
+    await Promise.all(Array.from({length:Math.min(6,pending.length)},async()=>{
+      while(!failure&&next<pending.length){
+       try{
+        const asset=pending[next++],key=cacheKey(asset);
+        const response=await fetch(key,{cache:'reload',redirect:'follow'});
+        if(!response.ok)throw new Error('Could not prepare '+asset);
         await cache.put(key,usableResponse(response));
+        if(core.has(asset))done++;
+        await report();
+       }catch(error){failure=error;}
       }
-      await notify();
     }));
+    if(failure)throw failure;
     await cache.put(cacheKey(HASH_KEY),new Response(JSON.stringify(ASSET_HASHES),{headers:{'Content-Type':'application/json'}}));
   })().catch(async error => { await notify(error.message); throw error; }).finally(() => { preparing = null; });
   return preparing;

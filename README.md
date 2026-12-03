@@ -8,10 +8,10 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.1.0 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.1.0-preview)** — about 6.2 MB, with KJV, BSB, KJV Strong’s and 300 hymns included. Windows 10/11 x64 and installed Edge required; no Node or server setup. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.1.2 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.1.2-preview)** — about 8.4 MB, with KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns included. Windows 10/11 x64 and installed Edge required; no Node or server setup. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/landing#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
-- **[KOGG Presenter v125](https://github.com/ukeme02/kogg-presenter/releases/tag/v125)** — private service media Sync, web ZIP, source and checksums. Scheduled images/videos sync up to 50 MiB per file; prepare the destination online before going offline.
-- **[KOGG Connect 0.1.0 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.0-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview; real-device acceptance is still in progress.
+- **[KOGG Presenter v139](https://github.com/ukeme02/kogg-presenter/releases/tag/v139)** — private service media Sync, web ZIP, source and checksums. Scheduled images/videos sync up to 50 MiB per file; prepare the destination online before going offline.
+- **[KOGG Connect 0.1.2 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.2-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview; real-device acceptance is still in progress.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
 The web ZIP needs HTTPS or localhost hosting; it is not a desktop installer. The OBS installer
@@ -121,7 +121,7 @@ Everything else in the app works without any of this — sync is purely optional
 
 **Simplest existing option:** open KOGG Output and add Window Capture in OBS. No bridge is needed.
 
-**New Windows preview:** install [KOGG Connect](https://kogg-presenter.pages.dev/downloads/kogg-connect-0.1.0-preview-windows-x64.exe), restart OBS, and add **KOGG Presenter** from Sources. In KOGG, choose **Stream → KOGG Connect**, enter the eight-character code from the source properties, and connect. Allow local-network access if prompted. The plugin starts with OBS and bundles its offline renderer; no Node or separate terminal is needed. It supports full presentation, transparent text, separate broadcast/lower thirds and graphics-only output. See [setup, build and acceptance notes](plugins/obs-kogg/README.md). Windows x64 / OBS 32 only, unsigned preview; actual OBS rendering and browser permission acceptance remain pending.
+**New Windows preview:** install [KOGG Connect](https://kogg-presenter.pages.dev/downloads/kogg-connect-0.1.2-preview-windows-x64.exe), restart OBS, and add **KOGG Presenter** from Sources. In KOGG, choose **Stream → KOGG Connect**, enter the eight-character code from the source properties, and connect. Allow local-network access if prompted. The plugin starts with OBS and bundles its offline renderer; no Node or separate terminal is needed. It supports full presentation, transparent text, separate broadcast/lower thirds and graphics-only output. See [setup, build and acceptance notes](plugins/obs-kogg/README.md). Windows x64 / OBS 32 only, unsigned preview; actual OBS rendering and browser permission acceptance remain pending.
 
 **Advanced fallback:** the original bridge remains available. OBS and the operator use separate browser storage, so a plain hosted display URL does not carry live updates:
 
@@ -315,3 +315,7 @@ The remote uses the existing Supabase Broadcast service as transport. Each short
 ### Private service rehearsal
 
 Use **Service → Rehearse & check**. It takes a private snapshot of the current service and its theme choices. Previous/Next and the slide list affect only the rehearsal preview. Refresh after editing your service. Checks report empty/crowded slides, unavailable theme images, offline-core readiness and whether this operator has an Output window open. They do not certify a physical projector, audio, phone connection or OBS broadcast; inspect those directly before the service.
+
+## Stage a verified web release
+
+Commit the intended release, then run `node scripts/stage-web.cjs`. This stages only committed web runtime files into a new ignored `work/web-release-*` directory and verifies every offline asset hash. Untracked files, credentials, tests, audit evidence and native build tools are excluded. Deploy this directory to the existing Cloudflare Pages project. Windows and OBS installers have separate build and hardware checks; do not point public download links at draft releases.

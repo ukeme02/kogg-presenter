@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v147';
+const CACHE = 'kogg-presenter-v148';
 const ASSETS = [
   './css/landing-editorial.css',
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
@@ -34,16 +34,16 @@ const ASSET_HASHES = {
   "./": "73900e7d79fef5f925d5715c1ce39d636e553fb7dcd2d95729b0ef8290b67728",
   "./index.html": "73900e7d79fef5f925d5715c1ce39d636e553fb7dcd2d95729b0ef8290b67728",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "caa043f1281d379df5fc3dffe1898c520cdff2f9976c8268ebe94fdd0fce8076",
+  "./landing.html": "3b6fb781c10d2502aef50d9e718c43d252a60a1571a0f9fedaec5609a017bc59",
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
-  "./css/app.css": "3f987f0e96d0a089bedc12643a7df2f86cff507664f65f95fb4694baee406bdb",
+  "./css/app.css": "6c699eb1d849dcd49fbc8b9ad19a7d745d3a3c9657fd694efa24309e80a98fd4",
   "./css/display.css": "400ec67a01dd4bd8dc7bef8af5c8c7d22588e4bfe91150a597cfc30e1075f4fe",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
-  "./js/landing.js": "790c5540818385e96c2f59f4ff619f60e504c2be9007980df4c57e115d4931ab",
+  "./js/landing.js": "f931f0622de0ed2b817c45080e1d3c62627342791c106f78b914fff45a4ed3b1",
   "./js/landing-tour.js": "9d4a74a9c470a38a31b68d9b10893502d461a5428401d72ccb1a0203a65fec3e",
-  "./js/landing-experience.js": "69cee2145444bb1cf4f1ac16c7e3be6e6ddae0e5ef66ec3b93f4f89c4fe9a62e",
-  "./css/landing-experience.css": "160a8a532061ddbe0211dfc5cbb0eb149d06e2d08a7c9de4214acb2a874cd477",
+  "./js/landing-experience.js": "b841f776cef3852e84a877683bcb5ab3cf2ad1f5bb29e50ac1c643466e1956ea",
+  "./css/landing-experience.css": "bf4f3138a545f6df1f0d29e082a777c51186426dbfb0eccfc529e4b40509bd27",
   "./js/app.js": "86aec3b7d743a2812a70f7289c960ecb4e07ad23d8978e9072428f36aa7d2ed8",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",

@@ -24,7 +24,14 @@
   slides.forEach((slide,i)=>{const button=document.createElement('button');button.className=i===lyricIndex?'selected':'';button.setAttribute('aria-pressed',String(i===lyricIndex));const title=document.createElement('b'),text=document.createElement('span');title.textContent=String(i+1)+' · '+slide.label.split(' — ').pop();text.textContent=slide.text;button.append(title,text);button.addEventListener('click',()=>{lyricIndex=i;drawLyrics();});cards.appendChild(button);});
   $('demoLyricRef').textContent=slides[lyricIndex]?.label||'No slide selected';$('demoLyricText').textContent=slides[lyricIndex]?.text||'Paste a few lines to start.';$('demoLyricCount').textContent=slides.length+' slide'+(slides.length===1?'':'s')+' · blank lines create new slides';
  }
- $('demoLyrics').addEventListener('input',drawLyrics);$('resetDemoLyrics').addEventListener('click',()=>{chooseDemoSong('grace');});drawLyrics();
+ $('demoLyrics').addEventListener('input',drawLyrics);
+ $('demoSmartSplit').addEventListener('click',()=>{
+  const song={title:demoSongTitle,lyrics:$('demoLyrics').value};
+  $('demoLyrics').value=window.KOGGLyrics.prepare(song,4,{smart:true}).lyrics;
+  lyricIndex=0;
+  drawLyrics();
+ });
+ $('resetDemoLyrics').addEventListener('click',()=>{chooseDemoSong('grace');});drawLyrics();
  function chooseDemoSong(song){demoSongTitle=song==='holy'?'Holy, Holy, Holy':'Amazing Grace';$('demoLyrics').value=song==='holy'?'[Verse 1]\nHoly, holy, holy! Lord God Almighty!\nEarly in the morning our song shall rise to Thee.\n\n[Verse 2]\nHoly, holy, holy! All the saints adore Thee,\nCasting down their golden crowns around the glassy sea.':original;lyricIndex=0;document.querySelectorAll('[data-tour-song]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tourSong===song)));drawLyrics();}
  document.querySelectorAll('[data-tour-song]').forEach(b=>b.addEventListener('click',()=>chooseDemoSong(b.dataset.tourSong)));
  const modes={base:{title:'Open once.<br>Be ready offline.',intro:'Wait for Ready offline, then present the four core Bibles and included hymns without installing or signing in.',points:['Core Scripture and hymns stay available offline.','Base lyrics are temporary; End session clears that workspace.']},local:{title:'Your songs.<br>Your device.',intro:'Keep saved songs, service plans, themes and downloaded content on this device. An installed browser app icon is optional.',points:['Saved songs and downloaded content work offline.','Use a full library backup when you want to transfer device-local work.']},sync:{title:'Your library.<br>On every device.',intro:'An account syncs songs, themes and service plans with their scheduled images and videos. Changes auto-push when online and appear on your other devices live.',points:['Load your plan online; wait for Ready offline here before disconnecting.','Queue items carry their theme, so the schedule looks the same anywhere.']}};

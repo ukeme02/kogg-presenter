@@ -2712,7 +2712,12 @@ function next(){return live.scripture?navigateScripture(1):advanceLiveSlide(1);}
 function prev(){return live.scripture?navigateScripture(-1):advanceLiveSlide(-1);}
 $('btnBlank').addEventListener('click', () => pushLive({ mode: live.mode === 'blank' ? 'normal' : 'blank' }));
 $('btnLogo').addEventListener('click', () => pushLive({ mode: live.mode === 'logo' ? 'normal' : 'logo' }));
-$('btnOpenDisplay').addEventListener('click', openDisplayWindow);
+$('btnOpenDisplay').addEventListener('click', openPresentationOutput);
+
+function openPresentationOutput() {
+  void window.KOGGOBS?.output();
+  return openDisplayWindow();
+}
 
 /* Open the output window directly on the chosen extended screen when one exists.
    Uses the Window Management API (Chrome/Edge) — asks permission once. */
@@ -2725,7 +2730,7 @@ function outputUrl() {
 }
 /* Output status line: transient message plus a persistent warning whenever a
    connected output window has dropped out of fullscreen (e.g. after Esc). */
-let outputStatusBase = '', outputFullscreen = null;
+let outputStatusBase = '', obsOutputStatus = '', outputFullscreen = null;
 const outputPlacedScreens = new Map();   // popup -> screen key, for picker badges
 function outputWindowOpen() { return [displayWindow, ...displayWindows].some(w => w && !w.closed); }
 function outputFullscreenWarning() {
@@ -2733,9 +2738,15 @@ function outputFullscreenWarning() {
 }
 function setOutputStatus(message) {
   outputStatusBase = message;
-  $('outputStatus').textContent = message + outputFullscreenWarning();
+  refreshOutputStatus();
 }
-function refreshOutputStatus() { $('outputStatus').textContent = outputStatusBase + outputFullscreenWarning(); }
+function setObsOutputStatus(message) {
+  obsOutputStatus = message;
+  refreshOutputStatus();
+}
+function refreshOutputStatus() {
+  $('outputStatus').textContent = [outputStatusBase + outputFullscreenWarning(), obsOutputStatus].filter(Boolean).join(' · ');
+}
 function outputConnected() {
   outputIsConnected = true;
   setOutputStatus(live.mode === 'blank' ? 'Output connected • screen blank' : 'Output connected');

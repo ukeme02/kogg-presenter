@@ -1,10 +1,13 @@
 #pragma once
 #include <stdbool.h>
-bool kogg_server_start(const char *root, const char *config);
+bool kogg_server_start(const char *root, const char *config, bool (*approve)(void));
 void kogg_server_stop(void);
+bool kogg_approval_pending(void);
 void kogg_pair_code(char *out, unsigned size);
 void kogg_new_code(void);
 void kogg_revoke(void);
 void kogg_reader_key(char *out, unsigned size);
 void kogg_reader_count(int delta);
+#ifndef KOGG_PORT
 #define KOGG_PORT 8767
+#endif

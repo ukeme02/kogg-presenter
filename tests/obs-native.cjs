@@ -1,16 +1,51 @@
 /* Run after plugins/obs-kogg/build.py. Exercises the compiled C server, not a JS copy. */
 const test=require('node:test'),assert=require('node:assert/strict'),{spawn}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),readline=require('node:readline');
+const {create}=require('../js/obs-connect.js');
 const exe=path.resolve('work/obs-build/kogg-test-server.exe');
 test('native OBS transport: pairing, assets, leases, revocation and restart',{skip:process.platform!=='win32'||!fs.existsSync(exe)},async()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kogg-obs-test-')),root=path.join(tmp,'renderer');fs.mkdirSync(root);fs.writeFileSync(path.join(root,'files.txt'),'display.html\n');fs.writeFileSync(path.join(root,'display.html'),'<h1>Offline renderer</h1>');const config=path.join(tmp,'connection.json'),origin='https://kogg-presenter.pages.dev',base='http://127.0.0.1:8767';let child,lines;
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kogg-obs-test-')),root=path.join(tmp,'renderer');fs.mkdirSync(root);fs.writeFileSync(path.join(root,'files.txt'),'display.html\n');fs.writeFileSync(path.join(root,'display.html'),'<h1>Offline renderer</h1>');const config=path.join(tmp,'connection.json'),origin='https://kogg-presenter.pages.dev',base='http://127.0.0.1:18767';let child,lines;
  async function start(){child=spawn(exe,[root,config],{env:{...process.env,PATH:'C:\\Program Files\\obs-studio\\bin\\64bit;'+process.env.PATH},stdio:['pipe','pipe','pipe']});lines=readline.createInterface({input:child.stdout})[Symbol.asyncIterator]();const first=await lines.next();assert.equal(first.done,false);return JSON.parse(first.value);}
  async function stop(){const closed=new Promise(r=>child.once('exit',r));child.stdin.write('q\n');await closed;}
  async function request(p,{token,client='1'.repeat(32),body,extra={},site=origin}={}){return fetch(base+p,{method:body===undefined?'GET':'POST',headers:{Origin:site,...(token?{Authorization:'Bearer '+token,'X-Kogg-Client':client}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...extra},body:body===undefined?undefined:JSON.stringify(body)});}
  try{let initial=await start();assert.equal((await request('/v1/status')).status,200);assert.equal((await request('/v1/status',{site:'https://evil.example'})).status,403);assert.equal((await request('/display.html')).status,200);assert.equal((await request('/connection.json')).status,404);assert.equal((await request('/%2e%2e/connection.json')).status,404);
-  assert.equal((await request('/v1/pair',{body:{code:'wrong'}})).status,403);const paired=await request('/v1/pair',{body:{code:initial.code}});assert.equal(paired.status,200);const {token}=await paired.json();assert.match(token,/^[a-f0-9]{64}$/);assert.equal((await request('/v1/pair',{body:{code:initial.code}})).status,403);
+  const approval={id:'a'.repeat(32)},other={id:'b'.repeat(32)};
+  assert.equal((await request('/v1/approve',{body:approval})).status,404);
+  child.stdin.write('s\n');await lines.next();
+  assert.equal((await request('/v1/approve',{body:approval,site:'https://evil.example'})).status,403);
+  assert.equal((await request('/v1/approve',{body:approval})).status,202);
+  assert.equal((await request('/v1/approve/status',{body:approval})).status,202);
+  assert.equal((await request('/v1/approve',{body:other})).status,409);
+  assert.equal((await request('/v1/approve/status',{body:other})).status,410);
+  assert.equal((await request('/v1/approve/status',{body:approval,site:'http://127.0.0.1:8768'})).status,410);
+  child.stdin.write('a\n');await lines.next();
+  let approved;
+  for(let i=0;i<50;i++){
+   approved=await request('/v1/approve/status',{body:approval});
+   if(approved.status!==202)break;
+   await new Promise(resolve=>setTimeout(resolve,20));
+  }
+  assert.equal(approved.status,200);
+  const approvedToken=(await approved.json()).token;
+  assert.match(approvedToken,/^[a-f0-9]{64}$/);
+  assert.equal((await request('/v1/approve/status',{body:approval})).status,410);
+  assert.equal((await request('/v1/pair',{body:{code:'wrong'}})).status,403);const paired=await request('/v1/pair',{body:{code:initial.code}});assert.equal(paired.status,200);const {token}=await paired.json();assert.equal(token,approvedToken);assert.equal((await request('/v1/pair',{body:{code:initial.code}})).status,403);
   assert.equal((await request('/v1/state')).status,401);assert.equal((await request('/v1/claim',{token,body:{}})).status,200);assert.equal((await request('/v1/claim',{token,client:'2'.repeat(32),body:{}})).status,409);
   const snapshot={live:{mode:'normal',slides:[{text:'Light'}]},themes:[{id:'t1'}],settings:{},assets:{}};assert.equal((await request('/v1/state',{token,body:snapshot})).status,200);assert.equal((await request('/v1/state',{token})).status,401);const output=await (await request('/v1/state',{token:initial.reader})).json();assert.deepEqual(output.snapshot,snapshot);assert.equal((await (await request('/v1/state?since='+output.revision,{token:initial.reader})).json()).unchanged,true);
   assert.equal((await request('/v1/state',{token,body:{live:{}}})).status,400);assert.equal((await request('/v1/disconnect',{token,body:{}})).status,200);assert.deepEqual((await (await request('/v1/state',{token:initial.reader})).json()).snapshot,{});
+  const saved=new Map();
+  const operator=create({
+   crypto:require('node:crypto').webcrypto,
+   storage:{getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)},
+   snapshot:async()=>snapshot,
+   fetch:(url,options)=>fetch(base+new URL(url).pathname,{...options,headers:{...options.headers,Origin:origin}}),
+   onStatus:({message})=>{if(message==='Approve the first connection in OBS.')child.stdin.write('a\n');},
+  });
+  try{
+   await operator.output();
+   assert.equal(operator.status().connected,true);
+   assert.deepEqual((await (await request('/v1/state',{token:initial.reader})).json()).snapshot,snapshot);
+  }finally{await operator.disconnect();}
+  await lines.next();
   await stop();initial=await start();assert.equal((await request('/v1/claim',{token,body:{}})).status,200,'saved pairing survives OBS restart');child.stdin.write('r\n');await lines.next();assert.equal((await request('/v1/claim',{token,body:{}})).status,401,'revocation invalidates saved browser');
  }finally{if(child&&child.exitCode===null)await stop();fs.rmSync(tmp,{recursive:true,force:true});}
 });

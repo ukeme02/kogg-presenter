@@ -13,6 +13,9 @@
 #include <obs.h>
 #include "server.h"
 #define LIMIT (20 * 1024 * 1024)
+#define STR_INNER(value) #value
+#define STR(value) STR_INNER(value)
+#define APPROVAL_MS 60000
 static SOCKET listener = INVALID_SOCKET;
 static HANDLE worker;
 static SRWLOCK lock = SRWLOCK_INIT;
@@ -22,6 +25,11 @@ static char owner[65], *snapshot;
 static unsigned long revision;
 static ULONGLONG owner_at, pair_until, attempt_at;
 static unsigned attempts;
+static HANDLE approval_worker;
+static bool (*approve_output)(void);
+static enum { APPROVAL_NONE, APPROVAL_WAITING, APPROVAL_ALLOWED, APPROVAL_DENIED } approval;
+static char approval_id[33], approval_origin[256];
+static ULONGLONG approval_until;
 static FILE *open_utf8(const char *path,const wchar_t *mode) { wchar_t wide[4096];if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path,-1,wide,4096))return NULL;return _wfopen(wide,mode); }
 static bool random_hex(char *out, unsigned bytes) {
  unsigned char b[32]; if(bytes>32 || BCryptGenRandom(NULL,b,bytes,BCRYPT_USE_SYSTEM_PREFERRED_RNG))return false;
@@ -33,7 +41,7 @@ void kogg_new_code(void) { AcquireSRWLockExclusive(&lock);if(!random_hex(pair_co
 void kogg_pair_code(char *out,unsigned size) { AcquireSRWLockShared(&lock);snprintf(out,size,"%s",GetTickCount64()<pair_until?pair_code:"Expired - click New pairing code");ReleaseSRWLockShared(&lock); }
 void kogg_reader_key(char *out,unsigned size) { snprintf(out,size,"%s",reader_key); }
 void kogg_reader_count(int delta) { InterlockedExchangeAdd(&readers,delta); }
-void kogg_revoke(void) { AcquireSRWLockExclusive(&lock);if(!random_hex(writer_key,32))writer_key[0]=0;owner[0]=0;free(snapshot);snapshot=NULL;revision++;save_key();ReleaseSRWLockExclusive(&lock);kogg_new_code(); }
+void kogg_revoke(void) { AcquireSRWLockExclusive(&lock);if(!random_hex(writer_key,32))writer_key[0]=0;owner[0]=0;approval=APPROVAL_NONE;free(snapshot);snapshot=NULL;revision++;save_key();ReleaseSRWLockExclusive(&lock);kogg_new_code(); }
 static bool send_all(SOCKET s,const char *p,size_t n) { while(n){int count=send(s,p,(int)n,0);if(count<=0)return false;p+=count;n-=count;}return true; }
 static void reply(SOCKET s,int status,const char *type,const char *body,size_t size,const char *origin) {
  char h[1600];int n=snprintf(h,sizeof(h),"HTTP/1.1 %d Response\r\nContent-Type: %s\r\nContent-Length: %zu\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n%s%s%sAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-Kogg-Client\r\nAccess-Control-Allow-Private-Network: true\r\nVary: Origin\r\n\r\n",status,type,size,origin[0]?"Access-Control-Allow-Origin: ":"",origin,origin[0]?"\r\n":"");
@@ -45,6 +53,58 @@ static bool allowed_origin(const char *s) {
  if(!strcmp(s,"https://kogg-presenter.pages.dev"))return true;
  const char *p=NULL;if(!strncmp(s,"http://127.0.0.1:",17))p=s+17;else if(!strncmp(s,"http://localhost:",17))p=s+17;
  if(!p||!*p)return false;for(;*p;p++)if(!isdigit((unsigned char)*p))return false;return true;
+}
+static bool has_source(void) { return InterlockedCompareExchange(&readers,0,0)>0; }
+bool kogg_approval_pending(void) {
+ AcquireSRWLockShared(&lock);
+ bool pending=approval==APPROVAL_WAITING&&GetTickCount64()<approval_until&&has_source()&&InterlockedCompareExchange(&running,1,1);
+ ReleaseSRWLockShared(&lock);
+ return pending;
+}
+static DWORD WINAPI decide_approval(void *unused) {
+ (void)unused;
+ bool accepted=kogg_approval_pending()&&approve_output();
+ AcquireSRWLockExclusive(&lock);
+ if(approval==APPROVAL_WAITING) approval=accepted?APPROVAL_ALLOWED:APPROVAL_DENIED;
+ ReleaseSRWLockExclusive(&lock);
+ return 0;
+}
+static void send_writer_key(SOCKET s,const char *origin) {
+ char response[96];
+ snprintf(response,sizeof(response),"{\"token\":\"%s\"}",writer_key);
+ json(s,200,response,origin);
+}
+/* Called with lock held. Request IDs and origins bind an approval to one browser request. */
+static void handle_approval(SOCKET s,const char *origin,const char *body,bool poll) {
+ if(!approve_output||!origin[0]||!writer_key[0]){json(s,403,"{}",origin);return;}
+ obs_data_t *data=obs_data_create_from_json(body);
+ if(!data){json(s,400,"{}",origin);return;}
+ const char *id=obs_data_get_string(data,"id");
+ if(!hex_id(id,32,32))json(s,400,"{}",origin);
+ else if(!has_source())json(s,404,"{\"message\":\"Add a KOGG Presenter source in OBS, then click Output again.\"}",origin);
+ else if(poll){
+  if(approval==APPROVAL_NONE||!equal(id,approval_id)||strcmp(origin,approval_origin)||GetTickCount64()>=approval_until)
+   json(s,410,"{\"message\":\"OBS approval expired. Click Output to try again.\"}",origin);
+  else if(approval==APPROVAL_WAITING)json(s,202,"{}",origin);
+  else {
+   if(approval==APPROVAL_ALLOWED)send_writer_key(s,origin);
+   else json(s,403,"{\"message\":\"The connection was declined in OBS.\"}",origin);
+   approval=APPROVAL_NONE;
+  }
+ }else if((approval!=APPROVAL_NONE&&GetTickCount64()<approval_until)||
+          (approval_worker&&WaitForSingleObject(approval_worker,0)!=WAIT_OBJECT_0)){
+  json(s,409,"{\"message\":\"A connection is already waiting for approval in OBS.\"}",origin);
+ }else{
+  if(approval_worker)CloseHandle(approval_worker);
+  snprintf(approval_id,sizeof(approval_id),"%s",id);
+  snprintf(approval_origin,sizeof(approval_origin),"%s",origin);
+  approval_until=GetTickCount64()+APPROVAL_MS;
+  approval=APPROVAL_WAITING;
+  approval_worker=CreateThread(NULL,0,decide_approval,NULL,0,NULL);
+  if(approval_worker)json(s,202,"{}",origin);
+  else {approval=APPROVAL_NONE;json(s,503,"{\"message\":\"OBS could not open the approval prompt.\"}",origin);}
+ }
+ obs_data_release(data);
 }
 static bool header(const char *h,const char *key,char *out,size_t cap) {
  size_t keylen=strlen(key);out[0]=0;const char *p=strstr(h,"\r\n");bool found=false;
@@ -68,7 +128,7 @@ static void handle(SOCKET s) {
  while(used<16384&&!end){int n=recv(s,head+used,1,0);if(n<=0)return;used+=n;head[used]=0;if(used>=4&&!memcmp(head+used-4,"\r\n\r\n",4))end=head+used;}
  if(!end||sscanf(head,"%11s %511s %15s",method,path,proto)!=3){json(s,400,"{}","");return;}
  if(!header(head,"Host",host,sizeof(host))||!header(head,"Origin",origin,sizeof(origin))||!header(head,"Authorization",auth,sizeof(auth))||!header(head,"X-Kogg-Client",client,sizeof(client))||!header(head,"Content-Length",length,sizeof(length))||!header(head,"Transfer-Encoding",transfer,sizeof(transfer))){json(s,400,"{}","");return;}
- if(strcmp(host,"127.0.0.1:8767")&&strcmp(host,"localhost:8767")){json(s,403,"{}","");return;}
+ if(strcmp(host,"127.0.0.1:" STR(KOGG_PORT))&&strcmp(host,"localhost:" STR(KOGG_PORT))){json(s,403,"{}","");return;}
  if(origin[0]&&!allowed_origin(origin)){json(s,403,"{}","");return;}
  if(transfer[0]){json(s,400,"{}",origin);return;}
  if(!strcmp(method,"OPTIONS")){if(!origin[0])json(s,403,"{}","");else json(s,200,"{}",origin);return;}
@@ -77,12 +137,14 @@ static void handle(SOCKET s) {
  bool get=!strcmp(method,"GET"),post=!strcmp(method,"POST");char *query=strchr(path,'?');if(query)*query=0;
  AcquireSRWLockExclusive(&lock);
  bool writer=writer_key[0]&&!strncmp(auth,"Bearer ",7)&&equal(auth+7,writer_key),reader=!strncmp(auth,"Bearer ",7)&&equal(auth+7,reader_key);
- if(get&&!strcmp(path,"/v1/status")){char b[200];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"sources\":%ld,\"hasState\":%s,\"connected\":%s}",readers,snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false");json(s,200,b,origin);}
+ if(get&&!strcmp(path,"/v1/status")){char b[220];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"sources\":%ld,\"hasState\":%s,\"connected\":%s,\"approval\":%s}",InterlockedCompareExchange(&readers,0,0),snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false",approve_output?"true":"false");json(s,200,b,origin);}
+ else if(post&&!strcmp(path,"/v1/approve"))handle_approval(s,origin,body,false);
+ else if(post&&!strcmp(path,"/v1/approve/status"))handle_approval(s,origin,body,true);
  else if(post&&!strcmp(path,"/v1/pair")){
   obs_data_t *d=obs_data_create_from_json(body);const char *code=obs_data_get_string(d,"code");ULONGLONG now=GetTickCount64();
   if(now-attempt_at>60000){attempt_at=now;attempts=0;}
   if(!origin[0]||++attempts>8||now>pair_until||!pair_code[0]||!equal(code,pair_code))json(s,403,"{\"message\":\"Pairing code expired or incorrect. Create a new code in OBS.\"}",origin);
-  else {char b[128];snprintf(b,sizeof(b),"{\"token\":\"%s\"}",writer_key);pair_code[0]=0;json(s,200,b,origin);}obs_data_release(d);
+  else {pair_code[0]=0;send_writer_key(s,origin);}obs_data_release(d);
  }
  else if(get&&!strcmp(path,"/v1/state")&&reader){char revision_text[32];snprintf(revision_text,sizeof(revision_text),"since=%lu",revision);if(query&&!strcmp(query+1,revision_text))json(s,200,"{\"unchanged\":true}",origin);else{char *packet=malloc((snapshot?strlen(snapshot):2)+80);if(packet){sprintf(packet,"{\"revision\":%lu,\"snapshot\":%s}",revision,snapshot?snapshot:"{}");json(s,200,packet,origin);free(packet);}else json(s,503,"{}",origin);}}
  else if(post&&writer&&hex_id(client,32,64)&&(!strcmp(path,"/v1/state")||!strcmp(path,"/v1/claim")||!strcmp(path,"/v1/disconnect"))){
@@ -102,7 +164,8 @@ static void handle(SOCKET s) {
 static DWORD WINAPI serve(void *unused) {
  (void)unused;while(InterlockedCompareExchange(&running,1,1)){SOCKET s=accept(listener,NULL,NULL);if(s==INVALID_SOCKET)break;DWORD timeout=2000;setsockopt(s,SOL_SOCKET,SO_RCVTIMEO,(char*)&timeout,sizeof(timeout));setsockopt(s,SOL_SOCKET,SO_SNDTIMEO,(char*)&timeout,sizeof(timeout));handle(s);closesocket(s);}return 0;
 }
-bool kogg_server_start(const char *root,const char *config) {
+bool kogg_server_start(const char *root,const char *config,bool (*approve)(void)) {
+ approve_output=approve;
  snprintf(root_path,sizeof(root_path),"%s",root);snprintf(config_path,sizeof(config_path),"%s",config);
  obs_data_t *d=obs_data_create_from_json_file(config);const char *stored=obs_data_get_string(d,"token");if(hex_id(stored,64,64))snprintf(writer_key,sizeof(writer_key),"%s",stored);else if(!random_hex(writer_key,32)){obs_data_release(d);return false;}obs_data_release(d);save_key();
  if(!random_hex(reader_key,32))return false;kogg_new_code();WSADATA w;if(WSAStartup(MAKEWORD(2,2),&w))return false;
@@ -111,4 +174,11 @@ bool kogg_server_start(const char *root,const char *config) {
  if(bind(listener,(struct sockaddr*)&addr,sizeof(addr))||listen(listener,12)){closesocket(listener);listener=INVALID_SOCKET;WSACleanup();return false;}
  InterlockedExchange(&running,1);worker=CreateThread(NULL,0,serve,NULL,0,NULL);if(!worker){closesocket(listener);WSACleanup();return false;}return true;
 }
-void kogg_server_stop(void) { InterlockedExchange(&running,0);if(listener!=INVALID_SOCKET){closesocket(listener);listener=INVALID_SOCKET;}if(worker){WaitForSingleObject(worker,INFINITE);CloseHandle(worker);worker=NULL;}free(snapshot);snapshot=NULL;WSACleanup(); }
+void kogg_server_stop(void) {
+ InterlockedExchange(&running,0);
+ if(listener!=INVALID_SOCKET){closesocket(listener);listener=INVALID_SOCKET;}
+ if(worker){WaitForSingleObject(worker,INFINITE);CloseHandle(worker);worker=NULL;}
+ if(approval_worker){WaitForSingleObject(approval_worker,INFINITE);CloseHandle(approval_worker);approval_worker=NULL;}
+ approval=APPROVAL_NONE;
+ free(snapshot);snapshot=NULL;WSACleanup();
+}

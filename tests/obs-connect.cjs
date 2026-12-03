@@ -1,6 +1,15 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{webcrypto}=require('node:crypto'),{create}=require('../js/obs-connect.js');
-function setup(seed=""){const requests=[],events=[],timers=[],store=new Map(),session=new Map(seed?[["cp_obs_connection",seed]]:[]);let claimed=false,stateCount=0,deny=0;
- const api=create({crypto:webcrypto,storage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},session:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)},setTimer:(fn,delay)=>{const t={fn,delay};timers.push(t);return t;},clearTimer:t=>{if(t)t.cancelled=true;},onStatus:e=>events.push(e),snapshot:async()=>({live:{mode:'normal',slides:[{text:String(++stateCount)}]},themes:[{id:'t1'}]}),fetch:async(url,options)=>{const path=new URL(url).pathname.split('/').pop();requests.push({path,...options});let code=200,data={};if(path==='status')data={plugin:'kogg-connect',version:1,sources:1,hasState:false};if(path==='pair')data={token:'a'.repeat(64)};if(path==='claim'){claimed=true;code=deny||200;}if(path==='state')assert.ok(claimed);return {ok:code===200,status:code,json:async()=>data};}});
+function setup(seed="",opts={}){const requests=[],events=[],timers=[],store=new Map(opts.saved?[['cp_obs_connection',opts.saved]]:[]),session=new Map(seed?[["cp_obs_connection",seed]]:[]);let claimed=false,stateCount=0,deny=0;
+ const api=create({crypto:webcrypto,storage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},session:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)},setTimer:(fn,delay)=>{const t={fn,delay};timers.push(t);return t;},clearTimer:t=>{if(t)t.cancelled=true;},onStatus:e=>events.push(e),snapshot:async()=>({live:{mode:'normal',slides:[{text:String(++stateCount)}]},themes:[{id:'t1'}]}),fetch:async(url,options)=>{
+  const path=new URL(url).pathname.slice('/v1/'.length);requests.push({path,...options});let code=200,data={};
+  if(path==='status'){if(opts.offline)throw new TypeError('Plugin unavailable');data={plugin:'kogg-connect',version:1,sources:1,hasState:false,...opts.info};}
+  if(path==='pair')data={token:'a'.repeat(64)};
+  if(path==='approve')code=202;
+  if(path==='approve/status')data={token:'e'.repeat(64)};
+  if(path==='claim'){claimed=true;code=deny||200;}
+  if(path==='state')assert.ok(claimed);
+  return {ok:code>=200&&code<300,status:code,json:async()=>data};
+ }});
  return {api,requests,events,store,timers,setDeny:n=>deny=n};}
 test('OBS pairs explicitly, claims before publishing, sends only presentation snapshot',async()=>{const x=setup();await x.api.connect('1234abcd');assert.equal(x.api.status().connected,true);assert.deepEqual(x.requests.slice(0,4).map(x=>x.path),['status','pair','claim','status']);const state=x.requests.find(x=>x.path==='state');assert.equal(state.headers.Authorization,'Bearer '+'a'.repeat(64));assert.equal(JSON.parse(state.body).live.slides[0].text,'1');assert.equal(JSON.parse(x.requests.find(x=>x.path==='pair').body).code,'1234abcd');});
 test('OBS disconnect stops publication and remembers pairing without auto-connect',async()=>{const x=setup();await x.api.connect('1234abcd');await x.api.disconnect();const count=x.requests.length;await x.api.publish();assert.equal(x.requests.length,count);assert.equal(x.api.status().enabled,false);const saved=JSON.parse([...x.store.values()][0]);assert.equal(saved.enabled,false);assert.equal(saved.token.length,64);});
@@ -10,3 +19,34 @@ test('OBS publishes the latest snapshot after updates during an in-flight send',
 test('OBS republishes immediately after a fast restart with no failed heartbeat',async()=>{const x=setup();await x.api.connect('1234abcd');const before=x.requests.filter(r=>r.path==='state').length;await x.timers.find(t=>t.delay===2500&&!t.cancelled).fn();assert.equal(x.requests.filter(r=>r.path==='state').length,before+1);});
 
 test('duplicated tabs get distinct writer identities even with copied session storage',async()=>{const a=setup('b'.repeat(32)),b=setup('b'.repeat(32));await a.api.connect('1234abcd');await b.api.connect('1234abcd');assert.notEqual(a.requests.find(r=>r.path==='claim').headers['X-Kogg-Client'],b.requests.find(r=>r.path==='claim').headers['X-Kogg-Client']);});
+
+test('Output requests approval once and reuses the stored grant after reopening',async()=>{
+ const x=setup('',{info:{approval:true}});
+ const connecting=x.api.output();
+ assert.equal(x.api.output(),connecting);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(x.requests.map(r=>r.path),['status','approve']);
+ assert.match(x.events.at(-1).message,/Approve the first connection in OBS/);
+ const id=JSON.parse(x.requests[1].body).id;
+ assert.match(id,/^[a-f0-9]{32}$/);
+ x.timers.find(t=>t.delay===500).fn();
+ await connecting;
+ assert.equal(JSON.parse(x.requests.find(r=>r.path==='approve/status').body).id,id);
+ assert.equal(x.api.status().connected,true);
+ const reopened=setup('',{saved:x.store.get('cp_obs_connection')});
+ await reopened.api.output();
+ assert.deepEqual(reopened.requests.map(r=>r.path),['status','claim','status','state']);
+});
+
+test('Output leaves projector-only use quiet when OBS is absent and guides existing plugin installs',async()=>{
+ const absent=setup('',{offline:true});
+ await absent.api.output();
+ assert.deepEqual(absent.events,[]);
+ const old=setup();
+ await old.api.output();
+ assert.match(old.events.at(-1).message,/pairing code/);
+ const empty=setup('',{info:{approval:true,sources:0}});
+ await empty.api.output();
+ assert.match(empty.events.at(-1).message,/Add KOGG Presenter/);
+ assert.deepEqual(empty.requests.map(r=>r.path),['status']);
+});

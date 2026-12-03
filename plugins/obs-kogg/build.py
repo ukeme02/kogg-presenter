@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'work/obs-build'
 WORK.mkdir(parents=True, exist_ok=True)
 SOURCES = ROOT / 'plugins/obs-kogg/src'
-VERSION = '0.1.3-preview'
+VERSION = '0.1.4-preview'
 
 def download(name, url, digest):
     dest = WORK / name
@@ -42,8 +42,8 @@ def run(*args):
     subprocess.run([str(zig), *map(str,args)], cwd=ROOT, check=True)
 run('dlltool', '-d', WORK/'obs.def', '-l', WORK/'obs.lib', '-m', 'i386:x86-64')
 common = ['-O2', '-Wall', '-Wextra', '-I', WORK, '-I', include]
-run('cc', '-shared', *common, SOURCES/'plugin.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-o', WORK/'kogg-connect.dll')
-run('cc', *common, SOURCES/'test-server.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-o', WORK/'kogg-test-server.exe')
+run('cc', '-shared', *common, SOURCES/'plugin.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-luser32', '-o', WORK/'kogg-connect.dll')
+run('cc', *common, '-DKOGG_PORT=18767', SOURCES/'test-server.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-o', WORK/'kogg-test-server.exe')
 run('cc', *common, SOURCES/'test-module.c', WORK/'obs.lib', '-o', WORK/'kogg-test-module.exe')
 
 package = WORK / ('package-' + VERSION)

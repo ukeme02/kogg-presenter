@@ -52,3 +52,14 @@ test('parsing no longer invents chorus labels or hidden slide breaks',()=>{
 test('timestamp-only records become plain lyric lines and instrumental results stay excluded',()=>{
  const song=L.fromRecord({id:7,trackName:'Fixture',syncedLyrics:'[ar:Writer]\n[00:01.00]First\n[00:02.00]Second'});assert.equal(song.lyrics,'First\nSecond');assert.equal(L.fromRecord({id:8,trackName:'Instrumental',instrumental:true,plainLyrics:'Metadata'}),null);
 });
+
+
+test('lyrics display choices survive preparation and library round trips; older songs default to full screen',()=>{
+ const lib=require('../js/library.js');
+ for(const displayLayout of ['full','lower','transparent']){
+  const song={id:'layout',title:'Layout',lyrics:'First\nSecond\nThird',displayLayout};
+  const prepared=L.prepare(song,2),saved=lib.validate(JSON.parse(JSON.stringify({songs:[prepared]})));
+  assert.equal(saved.songs[0].displayLayout,displayLayout);assert.equal(L.layout(saved.songs[0].displayLayout),displayLayout);
+ }
+ assert.equal(L.layout(undefined),'full');assert.equal(L.layout('invalid'),'full');
+});

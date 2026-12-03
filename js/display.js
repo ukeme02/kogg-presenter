@@ -63,9 +63,12 @@ function displayNumber(value,fallback,min,max){const n=Number(value);return valu
 function themeBackground(t){const src=themeBgUrl(t),dim=displayNumber(t.dim,0,0,100)/100,shade=`linear-gradient(rgba(0,0,0,${dim}),rgba(0,0,0,${dim}))`;
  return src?`${shade},url("${src}") center/${t.imageFit==='contain'?'contain':'cover'} no-repeat ${t.bg?.startsWith('#')?t.bg:'#000'}`:`${shade},${t.bg?.startsWith('#')?`linear-gradient(${t.bg},${t.bg})`:t.bg||'#000'}`;
 }
+function lyricsLayout(state){
+  return state.lyricsKey && !state.strongsShowing && !state.slides?.[state.index]?.media && ['normal','blank'].includes(state.mode) && ['lower','transparent'].includes(state.lyricsLayout) ? state.lyricsLayout : 'full';
+}
 function applyTheme(state) {
   const t = themeById(getThemes(), state.themeId);
-  if (OVERLAY) {
+  if (OVERLAY || lyricsLayout(state)!=='full') {
     screenEl.style.background = 'transparent';   // OBS composites over video
   } else {
     screenEl.style.background=themeBackground(t);
@@ -118,10 +121,17 @@ function render(state) {
   }
   const broadcast=typeof BROADCAST!=='undefined'&&BROADCAST;
   if(typeof window!=='undefined'&&window.KOGGStream?.route)state=window.KOGGStream.route(state,broadcast);
-  if(typeof document!=='undefined')document.body.classList.toggle('broadcast-lower',broadcast&&state.broadcast?.layout==='lower'&&state.mode==='normal');
+  const lyricLayout=OVERLAYS_ONLY?'full':lyricsLayout(state),lyricLower=lyricLayout!=='full';
+  if(typeof document!=='undefined'){
+    document.body.classList.toggle('broadcast-lower',broadcast&&!state.lyricsKey&&state.broadcast?.layout==='lower'&&state.mode==='normal');
+    document.body.classList.toggle('lyrics-lower',lyricLower);
+    document.body.classList.toggle('lyrics-transparent',lyricLayout==='transparent');
+    document.documentElement.classList.toggle('lyrics-overlay',lyricLower);
+    document.body.classList.toggle('lyrics-overlay',lyricLower);
+  }
   renderNotesAlert(state.mode === 'blank' ? null : state.alert);
   renderLowerThird(state.mode === 'blank' ? null : state.lowerThird);
-  const blankOn = state.mode === 'blank' && !OVERLAY;   // "blank" means show nothing in OBS overlay mode
+  const blankOn = state.mode === 'blank' && !OVERLAY && !lyricLower;   // "blank" means show nothing in OBS overlay mode
   $('countdown').classList.toggle('on', state.mode === 'countdown' && !OVERLAY);
   renderLogo(state);
   $('blankScreen').classList.toggle('on', blankOn);
@@ -145,6 +155,8 @@ function render(state) {
       textEl.style.fontSize = t.fontSize + 'vh';
       fitText(false,t.fillScreen!==false,displayNumber(t.fontScale,1,.2,1));
     }
+  } else if (lyricLower) {
+    screenEl.style.background='transparent';
   } else if (!OVERLAY) {
     applyBackdrops(state);
   }

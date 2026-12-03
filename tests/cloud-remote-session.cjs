@@ -39,3 +39,30 @@ test('missing confirmation never retries a command automatically',async()=>{
 test('late completion cannot send an old acknowledgement into a replacement session',async()=>{
  const x=fixture(),phone=await x.connect();let finish;x.setDelay(new Promise(r=>finish=r));const pending=phone.command('next');await settle();x.operator.stop();await settle();const before=x.packets.filter(p=>p.type==='ack').length;finish();await pending;await settle();assert.equal(x.packets.filter(p=>p.type==='ack').length,before);
 });
+
+
+test('repeated wake events keep one heartbeat while a send is stalled and controls still expire',async()=>{
+ const x=fixture(),phone=await x.connect();let finish,sends=0;
+ x.clients[1].send=()=>{sends++;return new Promise(r=>finish=r);};
+ phone.wake();phone.wake();phone.wake();await settle();assert.equal(sends,1);
+ assert.equal(x.timers.filter(t=>!t.cancelled&&t.ms===2000).length,2,'one laptop timer and one phone timer');
+ x.advance(8000);const tick=x.timers.filter(t=>!t.cancelled&&t.ms===2000).at(-1);tick.cancelled=true;tick.fn();
+ assert.equal(x.states.at(-1).active,false);assert.equal(sends,1);assert.equal(await phone.command('next'),false);
+ finish();await settle();phone.disconnect();x.operator.stop();
+});
+test('Stop closes the old connection even when the ended packet never settles',async()=>{
+ const x=fixture(),phone=await x.connect();const old=x.clients[0];old.send=()=>new Promise(()=>{});
+ x.operator.stop();await settle();assert.equal(old.closed,false);
+ x.timers.find(t=>!t.cancelled&&t.ms===1000).fn();assert.equal(old.closed,true);
+ assert.equal(x.count,0);phone.stop();
+});
+test('expiry is enforced on commands even before a throttled heartbeat runs',async()=>{
+ const x=fixture(),phone=await x.connect();x.advance(100001);
+ await x.clients[0].receive({type:'command',id:'expired-command-123',action:'next',revision:1});
+ assert.equal(x.count,0);assert.equal(await phone.command('next'),false);assert.match(x.operatorStatus.at(-1),/expired/);
+ phone.stop();x.operator.stop();
+});
+test('stopping during startup prevents opening a superseded connection',async()=>{
+ let finish,connections=0;const operator=createOperator({canStart:()=>new Promise(r=>finish=r),transport:{createPair(){connections++;return {};},connect(){throw Error('must not connect');}},snapshot:()=>({})});
+ const pending=operator.start();operator.stop();finish();await pending;assert.equal(connections,0);
+});

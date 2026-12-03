@@ -1,6 +1,6 @@
 (()=>{'use strict';
  const status=$('cloudRemoteStatus'),link=$('cloudRemoteLink'),code=$('cloudRemoteCode');let qrReady;
- function snapshot(){return {mode:live.mode,index:live.index||0,total:live.slides?.length||0,scripture:!!live.scripture,label:String(live.slides?.[live.index]?.label||live.title||'No slide').slice(0,200),text:String(live.slides?.[live.index]?.text||'').slice(0,2500)};}
+ const snapshot=()=>window.KOGGCloudSession.snapshot(live);
  function loadQR(){if(window.qrcode)return Promise.resolve();if(!qrReady)qrReady=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='js/vendor/qrcode.js';script.onload=resolve;script.onerror=()=>{script.remove();qrReady=null;reject(Error('Code unavailable. Use Copy link instead.'));};document.head.appendChild(script);});return qrReady;}
  async function showLink(pair){
   code.replaceChildren();code.hidden=true;link.value='';$('cloudRemotePairing').hidden=!pair;$('cloudRemoteStart').textContent=pair?'Create new connection':'Connect phone';$('cloudRemoteSteps').hidden=!!pair;$('cloudRemoteCopy').disabled=!pair;$('cloudRemoteShare').disabled=!pair;$('cloudRemoteStop').disabled=!pair;

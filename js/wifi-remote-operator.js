@@ -1,6 +1,6 @@
 (()=>{'use strict';
  const status=$('wifiStatus'),offer=$('wifiOffer'),reply=$('wifiReply'),qr=$('wifiCode'),steps=$('wifiSteps');let peer=null,remote=null,scanStop=null,run=0;
- const snapshot=()=>({mode:live.mode,index:live.index||0,total:live.slides?.length||0,scripture:!!live.scripture,label:String(live.slides?.[live.index]?.label||live.title||'No slide').slice(0,200),text:String(live.slides?.[live.index]?.text||'').slice(0,2500)});
+ const snapshot=()=>KOGGCloudSession.snapshot(live);
  const stopCamera=()=>{scanStop?.();scanStop=null;$('wifiCancelScan').hidden=true;};
  function stop(){run++;stopCamera();remote?.stop('Wi-Fi remote stopped.');peer?.close();peer=null;remote=null;offer.value='';reply.value='';qr.replaceChildren();steps.hidden=true;$('wifiStop').disabled=true;$('wifiStart').disabled=false;status.textContent='Stopped. The projected slide is unchanged.';}
  async function accept(value){try{if(!peer)throw Error('Start pairing first.');await peer.accept(value);reply.value='';stopCamera();status.textContent='Reply received. Connecting directly over Wi-Fi…';}catch(error){status.textContent=error.message;}}

@@ -576,3 +576,19 @@ test('failed optional download releases loading controls and preserves current p
  assert.equal(elements.get('extraBibleProgress').hidden,true);assert.equal(storage.get('cp_live'),live);
  assert.match(elements.get('extraBibleStatus').textContent,/Could not load/);
 });
+
+
+test('lyrics layout changes live without resetting the slide and survives service navigation',async()=>{
+ const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));
+ vm.runInContext('openSongEditor('+JSON.stringify({id:'layout-song',title:'Layout song',lyrics:'First stanza\n\nSecond stanza',linesPerSlide:4,displayLayout:'lower'})+');displayLyrics(1)',context);
+ assert.equal(elements.get('lyricsDisplayLayout').value,'lower');
+ let state=JSON.parse(storage.get('cp_live'));assert.equal(state.index,1);assert.equal(state.lyricsLayout,'lower');
+ elements.get('lyricsDisplayLayout').value='transparent';elements.get('lyricsDisplayLayout').handlers.change[0]();
+ state=JSON.parse(storage.get('cp_live'));assert.equal(state.index,1);assert.equal(state.lyricsLayout,'transparent');
+ vm.runInContext('addLyricsService();presentServiceItems(service)',context);
+ state=JSON.parse(storage.get('cp_live'));assert.equal(state.lyricsLayout,'transparent');assert.equal(state.serviceFrames[1].lyricsLayout,'transparent');
+ elements.get('lyricsDisplayLayout').value='lower';elements.get('lyricsDisplayLayout').handlers.change[0]();vm.runInContext('advanceLiveSlide(1)',context);
+ state=JSON.parse(storage.get('cp_live'));assert.equal(state.lyricsLayout,'lower');assert.equal(state.index,1);
+ vm.runInContext("pushLive({mode:'normal',slides:[{text:'Scripture',label:'John 1:1'}],index:0})",context);
+ assert.equal(JSON.parse(storage.get('cp_live')).lyricsKey,null);
+});

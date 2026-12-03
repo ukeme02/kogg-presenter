@@ -107,6 +107,7 @@ body.overlay #screen { background: transparent !important; }
   font-family: 'Nunito Sans Expanded', Georgia, serif;
 }
 #strongsCard.on { display: flex; }
+#strongsCard { font-weight: 700; }
 #strongsCard .sc-top {
   display: flex;
   align-items: baseline;
@@ -115,22 +116,23 @@ body.overlay #screen { background: transparent !important; }
 }
 #strongsCard .sc-num {
   font-size: 9vh;
-  font-weight: 700;
+  font-weight: 900;
   line-height: 1;
-  opacity: .55;
+  opacity: .95;
   letter-spacing: .02em;
 }
 #strongsCard .sc-lang { font-size: 2.6vh; opacity: .75; text-transform: uppercase; letter-spacing: .22em; }
-#strongsCard .sc-word { font-size: 8vh; font-weight: 700; line-height: 1.25; }
+#strongsCard .sc-word { font-size: 8vh; font-weight: 900; line-height: 1.25; }
 #strongsCard .sc-word.rtl { direction: rtl; unicode-bidi: isolate; }
-#strongsCard .sc-translit { font-size: 3.4vh; font-style: italic; opacity: .8; margin-top: .6vh; }
+#strongsCard .sc-translit { font-size: 3.4vh; font-style: italic; opacity: .95; margin-top: .6vh; }
 #strongsCard .sc-def {
   font-size: 3.6vh;
+  font-weight: 800;
   line-height: 1.5;
   margin-top: 1.6vh;
   max-width: 66vw;
 }
-#strongsCard .sc-kjv, #strongsCard .sc-deriv { font-size: 2.5vh; opacity: .78; margin-top: 1vh; max-width: 66vw; }
+#strongsCard .sc-kjv, #strongsCard .sc-deriv { font-size: 2.5vh; opacity: .92; margin-top: 1vh; max-width: 66vw; }
 #strongsCard .sc-kjv b, #strongsCard .sc-deriv b { font-weight: 700; }
 #strongsCard .sc-ref { font-size: 2.6vh; margin-top: 1.8vh; opacity: .9; }
 #strongsCard .sc-verse { display: block; font-size: 2.2vh; opacity: .75; margin-top: .8vh; font-style: italic; max-width: 66vw; }
@@ -229,3 +231,12 @@ body.broadcast-lower #screen{bottom:0}
 #mediaScreen{position:absolute;inset:0;background:#000;z-index:1}#mediaScreen img,#mediaScreen video{display:block;width:100%;height:100%;object-fit:contain}#mediaScreen[hidden],#mediaNotice[hidden]{display:none}#mediaNotice{position:fixed;z-index:30;bottom:25px;left:10%;width:80%;border:1px solid #fff;background:#182438;color:#fff;padding:16px;border-radius:10px;font:18px sans-serif;cursor:pointer}
 
 #lowerThird{z-index:10}
+
+/* Lyrics output uses the same fitted text, with a transparent canvas around the band. */
+html.lyrics-overlay,body.lyrics-overlay,body.lyrics-overlay #screen{background:transparent!important}
+body.lyrics-lower #slideText{position:fixed;left:4vw;right:4vw;bottom:12vh;width:92vw;height:26vh!important;max-height:26vh;padding:2vh 3vw!important;background:rgba(5,14,30,.9);color:#fff;border-radius:1vh;align-items:center!important}
+body.lyrics-lower #slideLabel{left:7vw;right:7vw;bottom:4vh;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(5,14,30,.9);color:#fff;padding:.6vh 1vw;border-radius:.4vh;opacity:1}
+body.lyrics-transparent #slideText,body.lyrics-transparent #slideLabel{background:transparent;text-shadow:0 2px 4px #000,0 0 10px #000!important}
+body.lyrics-lower #lowerThird{top:4vh;bottom:auto;height:auto}
+body.lyrics-lower.has-notes-alert #slideText{bottom:calc(var(--notes-alert-height,8vh) + 12vh)}
+body.lyrics-lower.has-notes-alert #slideLabel{bottom:calc(var(--notes-alert-height,8vh) + 4vh)}

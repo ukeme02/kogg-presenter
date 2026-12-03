@@ -1,5 +1,23 @@
 # Repair progress - 3 November 2026
 
+## Phone connection audit — 3 December 2026 (local changes)
+
+- Restored the missing chat workspace as branch `codex/phone-lyrics-simplify` from the verified saved main checkout, without modifying the other saved copies. Not deployed.
+- Consolidated online/direct-Wi-Fi preview snapshots and command/timing constants in the shared session engine. Kept encrypted online pairing, direct Wi-Fi pairing, acknowledgements, duplicate suppression and stale-preview protection.
+- Fixed overlapping wake-triggered heartbeats, stale checks stalled behind a send, old connections left open by a hanging final message, startup continuing after Stop, and expiry checks delayed by background timers. No new dependencies.
+- Full Node suite: 380 passed, zero failures, one native OBS transport check skipped. Added saved-layout compatibility coverage then passed all 25 lyrics/offline checks. The 95 offline asset hashes verify. Physical phone/projector and live hosted transport acceptance remain separate.
+
+## Strong’s display — 3 December 2026
+
+- Word and number weight increased to 900; definition to 800; supporting text to 700 with improved contrast. Real Edge rendering verified.
+
+## Lyrics display choices — 3 December 2026
+
+- Added Full screen, Lower third with background, and Transparent lower third in the lyrics editor. Changes update the current live song without resetting its slide; drafts/songs and Service frames retain the choice. Older songs use full screen.
+- Lower thirds use the existing text renderer and auto-fit, with a transparent surrounding canvas for video compositing. Switching back to Scripture removes the lyrics layout. Blank hides the overlay.
+- Isolated Edge checks passed for all three modes, text fit, label spacing, return to Scripture, live selector changes and bolder Strong’s rendering, with no browser exceptions. Evidence: `work/browser-phone-lyrics.json`, `work/lyrics-*.png`, `work/strongs-bold.png`.
+- Refreshed the presenter and standalone Wi-Fi phone cache versions and integrity hashes.
+
 ## Secure NLT connection — 20 November 2026 (v139)
 
 - [x] Finalize API.Bible setup, confirm standard NLT on the free plan, and provision the key only as a Cloudflare production secret.

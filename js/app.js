@@ -1516,7 +1516,7 @@ saveLyricSession();
 // Expired Base lyrics must never reappear when a new browser session starts.
 if(live.lyricsSession && live.lyricsSession!==lyricSession.id)pushLive({mode:'blank',slides:[],index:0,lyricsSession:null});
 function allLyricsSongs(){return [...songs,...lyricSession.songs];}
-function editorSong(){return {id:editingSongId,title:$('songTitle').value.trim()||'Untitled',author:$('songAuthor').value.trim(),lyrics:$('songLyrics').value,order:[...lyricsOrder],source:lyricsSource,linesPerSlide:Number($('lyricsLineCount').value)||4};}
+function editorSong(){return {id:editingSongId,title:$('songTitle').value.trim()||'Untitled',author:$('songAuthor').value.trim(),lyrics:$('songLyrics').value,order:[...lyricsOrder],source:lyricsSource,displayLayout:LY.layout($('lyricsDisplayLayout').value),linesPerSlide:Number($('lyricsLineCount').value)||4};}
 function lyricsSignature(song=editorSong()){const value=JSON.stringify([song.title,song.lyrics,song.order]);let n=2166136261;for(let i=0;i<value.length;i++)n=Math.imul(n^value.charCodeAt(i),16777619);return String(n>>>0);}
 function refreshLyricsMode(){
  $('lyricsModeStatus').textContent=baseLyrics()?'Base • temporary songs for this session':workMode()==='sync'?'Sync • saved on this device, syncs when connected':'Local • saved on this device';
@@ -1528,6 +1528,7 @@ function lyricsHistory(){const d=JSON.stringify(editorSong());if(lyricsUndo.at(-
 function restoreLyricsDraft(d){
  if(d && !isHymnSong(d) && !d.linesPerSlide)d=LY.prepare(d,d.linesPerSlide||4);
  $('lyricsLineCount').value=String(d?.linesPerSlide||4);
+ $('lyricsDisplayLayout').value=LY.layout(d?.displayLayout);
  editingSongId=d?.id||null;$('songTitle').value=d?.title&&d.title!=='Untitled'?d.title:'';$('songAuthor').value=d?.author||'';$('songLyrics').value=d?.lyrics||'';
  const sections=LY.parse($('songLyrics').value);lyricsOrder=Array.isArray(d?.order)&&d.order.length?d.order.filter(i=>Number.isInteger(i)&&sections[i]):sections.map((_,i)=>i);
  lyricsSource=d?.source||null;$('lyricsPastePanel').open=!d?.lyrics?.trim();$('songEditor').hidden=false;$('songEditorTitle').textContent='Song slides';
@@ -1548,16 +1549,24 @@ function openSongEditor(song){
  lyricsLoadToken++;
  lyricsHistory();restoreLyricsDraft(song);rememberLyricsDraft();$('lyricsStatus').textContent=song?'Song opened. Tap a slide to display.':'Paste lyrics; one empty line makes a new slide.';return true;
 }
+$('lyricsDisplayLayout').addEventListener('change',()=>{
+ rememberLyricsDraft();
+ if(live.lyricsKey===lyricsSignature()){
+  const lyricsLayout=LY.layout($('lyricsDisplayLayout').value);
+  const serviceFrames=live.serviceFrames?.map(frame=>frame.lyricsKey===live.lyricsKey?{...frame,lyricsLayout}:frame);
+  pushLive({lyricsLayout,...(serviceFrames?{serviceFrames}:{})});
+ }
+});
 function displayLyrics(index=0){
  const song=editorSong(),slides=songToSlides(song);if(!slides.length||!slides[index]){$('lyricsStatus').textContent='Paste some lyrics first.';return;}
  const temporary=baseLyrics()||lyricSession.songs.some(s=>s.id===editingSongId);
- pushLive({mode:'normal',slides,index,title:song.title,themeId:currentThemeId,lyricsKey:lyricsSignature(song),lyricsSongId:editingSongId,lyricsSession:temporary?lyricSession.id:null});
+ pushLive({mode:'normal',slides,index,title:song.title,themeId:currentThemeId,lyricsKey:lyricsSignature(song),lyricsSongId:editingSongId,lyricsLayout:song.displayLayout,lyricsSession:temporary?lyricSession.id:null});
  $('lyricsPastePanel').open=false;rememberLyricsDraft();renderLyricsLive();
 }
 function addLyricsService(song=editorSong()){
  const slides=songToSlides(song);if(!slides.length){$('lyricsStatus').textContent='Add lyrics before adding to Service.';return;}
  const temporary=baseLyrics()||lyricSession.songs.some(s=>s.id===song.id);
- service.push({id:uid(),type:'song',title:song.title,slides,themeId:currentThemeId,lyricsKey:lyricsSignature(song),sessionOnly:temporary,lyricsSession:temporary?lyricSession.id:null});
+ service.push({id:uid(),type:'song',title:song.title,slides,themeId:currentThemeId,lyricsKey:lyricsSignature(song),lyricsLayout:LY.layout(song.displayLayout),sessionOnly:temporary,lyricsSession:temporary?lyricSession.id:null});
  LS.set(K.service,service);renderService();$('lyricsStatus').textContent=temporary?'Added to this session’s Service queue.':'Added to Service.';
 }
 $('songList').addEventListener('click',e=>{
@@ -1933,7 +1942,7 @@ $('serviceList').addEventListener('click', e => {
   LS.set(K.service, service);
   renderService();
 });
-function serviceFrame(item){return {themeId:themes.some(t=>t.id===item.themeId)?item.themeId:currentThemeId,lyricsSession:item.lyricsSession||null,lyricsKey:item.type==='song'?(item.lyricsKey||'service:'+item.id):null,itemId:item.id};}
+function serviceFrame(item){return {themeId:themes.some(t=>t.id===item.themeId)?item.themeId:currentThemeId,lyricsSession:item.lyricsSession||null,lyricsKey:item.type==='song'?(item.lyricsKey||'service:'+item.id):null,lyricsLayout:item.type==='song'?LY.layout(item.lyricsLayout):'full',itemId:item.id};}
 function presentServiceItems(items,startItem=0){const slides=[],frames=[];let startIndex=0;for(const [i,item] of items.entries()){if(i===startItem)startIndex=slides.length;for(const slide of item.slides){slides.push(slide);frames.push(serviceFrame(item));}}if(!slides.length||startIndex>=slides.length)return;pushLive({mode:'normal',slides,index:startIndex,title:items.length===1?items[0].title:'Service',...frames[startIndex],serviceFrames:frames});}
 function advanceLiveSlide(dir){if(live.mode!=='normal')return;const index=live.index+dir;if(index<0||index>=live.slides.length)return;const frame=live.serviceFrames?.[index];pushLive({index,...(frame?{...frame,themeId:themes.some(t=>t.id===frame.themeId)?frame.themeId:currentThemeId}:{}),strongsShowing:false,strongsCard:null,highlight:null});}
 $('btnLiveService').addEventListener('click',()=>{if(!service.length){alert('Service is empty.');return;}presentServiceItems(service);});

@@ -20,6 +20,7 @@
   }return result;}
 
  function serialize(sections){return sections.map(s=>(s.section?'['+s.section+']\n':'')+s.text.trim()).filter(Boolean).join('\n\n');}
+ function layout(value){return ['lower','transparent'].includes(value)?value:'full';}
  function ordered(song){const sections=parse(song.lyrics);const order=Array.isArray(song.order)&&song.order.length?song.order:sections.map((_,i)=>i);return order.filter(i=>Number.isInteger(i)&&sections[i]).map(i=>({...sections[i],sourceIndex:i}));}
  function slides(song){return ordered(song).map(s=>({text:s.text,label:song.title+(s.section?' — '+s.section:'')}));}
  function splitLines(sections,count=4){count=Number(count);if(!Number.isInteger(count)||count<1||count>12)throw Error('Choose 1–12 lines per slide.');return sections.flatMap(s=>{const lines=s.text.split('\n').map(x=>x.trim()).filter(Boolean).flatMap(line=>{if(line.length<=100)return [line];const parts=[];let current='';for(const word of line.split(/\s+/)){if(current&&current.length+word.length+1>70){parts.push(current);current='';}current+=(current?' ':'')+word;}if(current)parts.push(current);return parts;});const result=[];for(let i=0;i<lines.length;i+=count)result.push({...s,text:lines.slice(i,i+count).join('\n')});return result;});}
@@ -46,6 +47,6 @@
   text=lines.join('\n').replace(/^(Verse\s*\d*|Chorus\s*\d*|Bridge\s*\d*|Intro|Outro|Ending|Tag|Pre[- ]Chorus\s*\d*)\s*$/gim,'[$1]').trim();
   return {title,author:'',lyrics:text,source:credits?{name:'Imported text',credits}:null};
  }
- const api={parse,serialize,ordered,slides,splitLines,prepare,key,duplicate,operation,fromRecord,importText};
+ const api={layout,parse,serialize,ordered,slides,splitLines,prepare,key,duplicate,operation,fromRecord,importText};
  if(typeof module!=='undefined')module.exports=api;else scope.KOGGLyrics=api;
 })(typeof window!=='undefined'?window:globalThis);

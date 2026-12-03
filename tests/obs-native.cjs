@@ -6,12 +6,16 @@ test('native OBS transport: pairing, assets, leases, revocation and restart',{sk
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kogg-obs-test-')),root=path.join(tmp,'renderer');fs.mkdirSync(root);fs.writeFileSync(path.join(root,'files.txt'),'display.html\n');fs.writeFileSync(path.join(root,'display.html'),'<h1>Offline renderer</h1>');const config=path.join(tmp,'connection.json'),origin='https://kogg-presenter.pages.dev',base='http://127.0.0.1:18767';let child,lines;
  async function start(){child=spawn(exe,[root,config],{env:{...process.env,PATH:'C:\\Program Files\\obs-studio\\bin\\64bit;'+process.env.PATH},stdio:['pipe','pipe','pipe']});lines=readline.createInterface({input:child.stdout})[Symbol.asyncIterator]();const first=await lines.next();assert.equal(first.done,false);return JSON.parse(first.value);}
  async function stop(){const closed=new Promise(r=>child.once('exit',r));child.stdin.write('q\n');await closed;}
- async function request(p,{token,client='1'.repeat(32),body,extra={},site=origin}={}){return fetch(base+p,{method:body===undefined?'GET':'POST',headers:{Origin:site,...(token?{Authorization:'Bearer '+token,'X-Kogg-Client':client}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...extra},body:body===undefined?undefined:JSON.stringify(body)});}
+ async function request(p,{token,client='1'.repeat(32),body,extra={},site=origin}={}){
+  try{return await fetch(base+p,{method:body===undefined?'GET':'POST',headers:{Origin:site,...(token?{Authorization:'Bearer '+token,'X-Kogg-Client':client}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...extra},body:body===undefined?undefined:JSON.stringify(body)});}
+  catch(error){throw new Error(`OBS test request failed at ${p}`,{cause:error});}
+ }
  try{let initial=await start();assert.equal((await request('/v1/status')).status,200);assert.equal((await request('/v1/status',{site:'https://evil.example'})).status,403);assert.equal((await request('/display.html')).status,200);assert.equal((await request('/connection.json')).status,404);assert.equal((await request('/%2e%2e/connection.json')).status,404);
   const approval={id:'a'.repeat(32)},other={id:'b'.repeat(32)};
   assert.equal((await request('/v1/approve',{body:approval})).status,404);
   child.stdin.write('s\n');await lines.next();
-  assert.equal((await request('/v1/approve',{body:approval,site:'https://evil.example'})).status,403);
+  const preflight=await fetch(base+'/v1/approve',{method:'OPTIONS',headers:{Origin:'https://evil.example','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'}});
+  assert.equal(preflight.status,403);
   assert.equal((await request('/v1/approve',{body:approval})).status,202);
   assert.equal((await request('/v1/approve/status',{body:approval})).status,202);
   assert.equal((await request('/v1/approve',{body:other})).status,409);

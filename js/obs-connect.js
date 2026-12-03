@@ -4,18 +4,23 @@
  function create({fetch,storage,crypto,onStatus=()=>{},snapshot,setTimer=setTimeout,clearTimer=clearTimeout}){
   let saved={};try{saved=JSON.parse(storage.getItem(KEY))||{};}catch{}
   let token=/^[a-f0-9]{64}$/.test(saved.token||'')?saved.token:'',enabled=false,timer=null,pending=null,connecting=null,latest=0,ready=false,stopped=0;
+  let pairedWith=['code','approval'].includes(saved.pairedWith)?saved.pairedWith:'',reused=false;
   // Duplicating a browser tab copies sessionStorage. A fresh page identity prevents
   // both tabs from accidentally sharing the same presentation lease.
   const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
   const client=randomId();
-  const save=()=>{saved={token,enabled};try{storage.setItem(KEY,JSON.stringify(saved));}catch{}};
-  const status=(message,connected=false)=>{ready=connected;onStatus({message,connected});};
+  const save=()=>{saved={token,enabled,pairedWith};try{storage.setItem(KEY,JSON.stringify(saved));}catch{}};
+  const connectionLabel=()=>{
+   const method=pairedWith==='code'?'pairing code':pairedWith==='approval'?'OBS approval':'';
+   return reused?(method?`Saved pairing (${method})`:'Saved pairing'):method==='pairing code'?'Pairing code':'OBS approval';
+  };
+  const status=(message,connected=false)=>{ready=connected;onStatus({message,connected,connection:connected?connectionLabel():''});};
   async function request(path,body,authenticated=true,timeoutMs=5000){const controller=new AbortController(),timeout=setTimer(()=>controller.abort(),timeoutMs);try{
    const response=await fetch(BASE+'/v1/'+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(authenticated?{Authorization:'Bearer '+token,'X-Kogg-Client':client}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store'});
    let data={};try{data=await response.json();}catch{}
    if(!response.ok){const e=new Error(data.message||'OBS connection failed.');e.status=response.status;throw e;}return data;
   }finally{clearTimer(timeout);}}
-  function failure(error){if(error.status===401){enabled=false;token='';save();status('OBS pairing was removed. Click Output to reconnect.');}else if(error.status===409)status('Another KOGG tab is connected. Disconnect it first.');else if(error.status===413)status('This presentation exceeds the OBS transfer limit. Use a smaller background or logo, then retry.');else status('Waiting for OBS. Open OBS and allow local-network access if your browser asks. Retrying automatically.');}
+  function failure(error){if(error.status===401){enabled=false;token='';pairedWith='';save();status('OBS pairing was removed. Click Output to reconnect.');}else if(error.status===409)status('Another KOGG tab is connected. Disconnect it first.');else if(error.status===413)status('This presentation exceeds the OBS transfer limit. Use a smaller background or logo, then retry.');else status('Waiting for OBS. Open OBS and allow local-network access if your browser asks. Retrying automatically.');}
   async function publish(){if(!enabled||!token)return;latest++;if(pending)return pending;const epoch=stopped;
    pending=(async()=>{let sent=-1;while(enabled&&epoch===stopped&&sent!==latest){sent=latest;const packet=await snapshot();if(!enabled||epoch!==stopped)return;if(sent!==latest)continue;await request('state',packet);if(epoch===stopped)status('Connected to OBS · latest presentation sent.',true);}})().catch(e=>{if(epoch===stopped)failure(e);}).finally(()=>{pending=null;});return pending;
   }
@@ -60,7 +65,9 @@
      if(paired){
       if(!/^[a-f0-9]{64}$/.test(paired.token||''))throw new Error('Invalid pairing response.');
       token=paired.token;
+      pairedWith=code?'code':'approval';
      }
+     reused=!paired;
      enabled=true;
      save();
      await heartbeat();
@@ -75,7 +82,7 @@
   }
   async function disconnect(){enabled=false;stopped++;clearTimer(timer);await pending;try{if(token)await request('disconnect',{});}catch{}save();status('Disconnected from OBS. Your pairing is remembered on this device.');}
   function stop(){enabled=false;stopped++;clearTimer(timer);}
-  function resume(){if(saved.enabled&&token){ready=false;enabled=true;heartbeat();}}
+  function resume(){if(saved.enabled&&token){ready=false;enabled=true;reused=true;heartbeat();}}
   return {connect,output:()=>connect('',true),disconnect,publish,resume,stop,status:()=>({connected:ready,enabled})};
  }
  if(typeof module!=='undefined'){module.exports={create,BASE};return;}
@@ -83,9 +90,9 @@
  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}};
  let showOutputStatus=false;
  const api=create({fetch:window.fetch.bind(window),storage:localStorage,crypto:window.crypto,onStatus:s=>{
-  statusEl.textContent=s.message;
+  statusEl.textContent=s.connection?`${s.message} ${s.connection}.`:s.message;
   statusEl.dataset.connected=String(s.connected);
-  if(showOutputStatus)setObsOutputStatus(s.connected?'OBS connected':s.message);
+  if(showOutputStatus)setObsOutputStatus(s.connected?`OBS connected · ${s.connection}`:s.message);
  },snapshot:async()=>{
   const current=read('cp_live',{mode:'blank',slides:[],index:0}),themes=read('cp_themes',[]),ids=new Set([current.themeId,current.broadcast?.broadcastTheme,themes[0]?.id]);
   const packet={live:current,themes:themes.filter(t=>ids.has(t.id)),settings:window.KOGGLibrary.portableSettings(read('cp_settings',{})),assets:{}};

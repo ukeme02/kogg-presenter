@@ -70,5 +70,7 @@ test('the output renders all four toolbar layouts and restores a saved lyric lay
  assert.equal(node('body').classList['output-lower-background'],true);
  c.render({mode:'blank',slides:[],index:0,outputLayout:'full-transparent'});
  assert.equal(node('blankScreen').classList.on,false);
- assert.equal(M.displayLayout({...lyric,lyricsKey:null,outputLayout:'full-background',broadcast:{layout:'lower'}},{broadcast:true,overlay:true}),'broadcast-lower');
+ const broadcast={...lyric,lyricsKey:null,outputLayout:'full-background',broadcast:{layout:'lower'}};
+ assert.equal(M.displayLayout(broadcast,{broadcast:true,overlay:true}),'full-background');
+ assert.equal(M.displayLayout({...broadcast,outputLayout:null},{broadcast:true,overlay:true}),'broadcast-lower');
 });

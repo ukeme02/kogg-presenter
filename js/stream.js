@@ -8,10 +8,13 @@
  function notice(raw,live={}){const n=normalise(raw);if(!n.alert.trim())throw new Error('Type a notice before showing it.');return {...(live.mode==='blank'?{mode:'normal',slides:[],index:0}:{}),alert:{on:true,text:n.alert.trim(),duration:n.duration,motion:n.motion,notesKey:'stream-alert'}};}
  function route(state,broadcast=false){const config=normalise(state.broadcast||{}),out={...state};if(broadcast&&config.broadcastTheme)out.themeId=config.broadcastTheme;if((broadcast&&config.graphicsTarget==='room')||(!broadcast&&config.graphicsTarget==='stream')){out.lowerThird={on:false};out.alert={on:false};}return out;}
  const displayLayouts=['full-background','full-transparent','lower-background','lower-transparent'];
+ function lowerThirdSettings(raw={}){
+  const inset=(value,fallback)=>value!==''&&value!=null&&Number.isFinite(Number(value))?Math.max(0,Math.min(24,Number(value))):fallback;
+  return {slideInset:inset(raw.slideInset,2),showLabel:typeof raw.showLabel==='boolean'?raw.showLabel:null,
+   tagInset:inset(raw.tagInset,3),tagEdge:raw.tagEdge==='top'?'top':'bottom'};
+ }
  function displayLayout(state,{broadcast=false,overlay=false}={}){
-  if(!broadcast&&displayLayouts.includes(state.outputLayout)){
-   return overlay&&state.outputLayout==='full-background'?'full-transparent':state.outputLayout;
-  }
+  if(displayLayouts.includes(state.outputLayout))return state.outputLayout;
   const full=overlay?'full-transparent':'full-background';
   if(!['normal','blank'].includes(state.mode)||state.slides?.[state.index]?.media||state.strongsShowing)return full;
   if(state.lyricsKey&&state.lyricsLayout==='lower')return 'lower-background';
@@ -19,5 +22,5 @@
   if(broadcast&&!state.lyricsKey&&state.broadcast?.layout==='lower'&&state.mode==='normal')return 'broadcast-lower';
   return full;
  }
- const api={route,look,normalise,tag,notice,presets,outputUrl,displayLayouts,displayLayout};if(typeof module!=='undefined')module.exports=api;else scope.KOGGStream=api;
+ const api={route,look,normalise,tag,notice,presets,outputUrl,displayLayouts,displayLayout,lowerThirdSettings};if(typeof module!=='undefined')module.exports=api;else scope.KOGGStream=api;
 })(typeof window!=='undefined'?window:globalThis);

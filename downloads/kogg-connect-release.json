@@ -1,16 +1,16 @@
 {
-  "version": "0.1.5-preview",
+  "version": "0.1.6-preview",
   "platform": "Windows x64",
   "obs": "32.x",
   "status": "preview; hardware acceptance pending",
   "files": {
-    "kogg-connect-0.1.5-preview-windows-x64.exe": {
-      "bytes": 587776,
-      "sha256": "b1cc9a379fdb53e1a61503f0042ad45a67f55bc642426a741da0525ea7165f3e"
+    "kogg-connect-0.1.6-preview-windows-x64.exe": {
+      "bytes": 589312,
+      "sha256": "d48d50918edd595bd46aadb51dc6b8be2f96482cf5e82c96ca05a34398ce14b1"
     },
-    "kogg-connect-0.1.5-preview-windows-x64.zip": {
-      "bytes": 234440,
-      "sha256": "dd166610164df587b4f790cdb494b00a1ff57d432d1c4f3ed345f7ec8c315953"
+    "kogg-connect-0.1.6-preview-windows-x64.zip": {
+      "bytes": 235046,
+      "sha256": "a7d0c956ae3490fbe52ef8fc915db55c7fb7166aaef876d38e2ba3a32aee90a5"
     }
   }
 }

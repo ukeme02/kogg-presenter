@@ -7,9 +7,9 @@ A native OBS source that starts its connection with OBS and bundles KOGG's exist
 1. Close OBS and run the supplied Windows installer. Restart OBS.
 2. Sources → + → **KOGG Presenter**. Reuse **Add existing** across scenes.
 3. Click **Output** in KOGG Presenter and approve the first connection in OBS. Allow browser local-network access if prompted. Later clicks send to the source using the saved connection.
-4. Send a verse and inspect OBS's preview. Set the source's Output to full presentation, transparent text, separate broadcast, or name tags/alerts only. Fit the 1920 × 1080 source to your scene.
+4. Send a verse and inspect OBS's preview. Use **Display layout** in KOGG to choose full screen, transparency, or lower thirds. Choose **Source content** in OBS to receive the presentation, the separate broadcast feed, or name tags and notices only. Fit the 1920 × 1080 source to your scene.
 
-For lower thirds, choose Separate broadcast and set **Stream → Layouts → Lower third** in KOGG. Blank clears the presentation and overlays. For manual pairing, open the OBS source properties and click **Copy pairing code**. Paste it under **Stream → KOGG Connect** in KOGG. Copy gives you a fresh code if the previous one expired or was used. Disconnect in KOGG to blank the feed, or choose **Disconnect and forget all presenters** in OBS to revoke every saved pairing.
+Adjust **Space below** in **Display layout** to move the slide band. The **Name tag** controls set its text, edge, and alignment. Blank clears the presentation and overlays. For manual pairing, open the OBS source properties and click **Copy pairing code**. Paste it under **Stream → KOGG Connect** in KOGG. Copy gives you a fresh code if the previous one expired or was used. Disconnect in KOGG to blank the feed, or choose **Disconnect and forget all presenters** in OBS to revoke every saved pairing.
 
 The paired browser remembers the connection and retries after OBS restarts. Only one presenter tab can hold the ten-second renewable connection lease. Reusing the source in other scenes does not create another presenter window. Multiple source types can intentionally receive the same presentation.
 

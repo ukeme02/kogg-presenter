@@ -46,6 +46,17 @@ test('splitting rejects invalid counts and wraps long paragraphs without losing 
  const original=Array.from({length:130},(_,i)=>'word'+i).join(' '),parts=L.splitLines([{section:'Verse',text:original}],3);
  assert.ok(parts.length>3);assert.ok(parts.every(s=>s.text.split('\n').length<=3));assert.equal(parts.map(s=>s.text).join(' ').replace(/\s+/g,' '),original);
 });
+
+test('smart split balances short tails and respects stanza order and repeated sections',()=>{
+ const song={title:'Example',lyrics:'[Verse 1]\nFirst line\nSecond line.\nThird line\nFourth line\nFifth line\n\n[Chorus]\nRefrain',order:[0,1,0]};
+ const prepared=L.prepare(song,4,{smart:true}),sections=L.parse(prepared.lyrics);
+ assert.deepEqual(sections.map(s=>s.text),['First line\nSecond line.','Third line\nFourth line\nFifth line','Refrain']);
+ assert.deepEqual(prepared.order,[0,1,2,0,1]);
+ const paragraph=Array(46).fill('long lyric phrase').join(' ');
+ const wrapped=L.splitLines([{section:'Verse',text:paragraph}],3,{smart:true});
+ assert.ok(wrapped.every(s=>s.text.split('\n').length<=3));
+ assert.equal(wrapped.map(s=>s.text).join(' ').replace(/\s+/g,' '),paragraph);
+});
 test('parsing no longer invents chorus labels or hidden slide breaks',()=>{
  const raw=Array(11).fill('Repeated line').join('\n');assert.equal(L.parse(raw).length,1);assert.equal(L.parse(raw)[0].section,'');assert.equal(L.parse('Verse 1\nA\nChorus\nB')[1].section,'Chorus');
 });

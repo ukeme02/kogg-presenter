@@ -167,6 +167,25 @@ test('the Output button launches the display and starts OBS from the same click'
  assert.deepEqual(actions,['OBS','display']);
 });
 
+test('display layout controls move lower thirds and edit a tag across feeds without replacing the slide',async()=>{
+ const {elements,storage,context}=boot();await new Promise(resolve=>setImmediate(resolve));
+ vm.runInContext("pushLive({mode:'normal',slides:[{text:'Live verse',label:'Reference'}],index:0})",context);
+ elements.get('displayLayoutDialog').showModal=()=>{};
+ elements.get('btnDisplayLayout').click();
+ elements.get('displaySlideInset').value='1';elements.get('displaySlideInset').handlers.change[0]();
+ elements.get('displayShowReference').checked=false;elements.get('displayShowReference').handlers.change[0]();
+ elements.get('displayTagEdge').value='bottom';elements.get('displayTagEdge').handlers.change[0]();
+ elements.get('displayTagLine1').value='Speaker';elements.get('displayTagLine2').value='Topic';
+ elements.get('btnDisplayShowTag').click();
+ const live=JSON.parse(storage.get('cp_live'));
+ assert.equal(live.slides[0].text,'Live verse');
+ assert.equal(live.lowerThirdSettings.slideInset,1);
+ assert.equal(live.lowerThirdSettings.showLabel,false);
+ assert.equal(live.lowerThird.l1,'Speaker');
+ assert.equal(live.lowerThird.l2,'Topic');
+ assert.equal(require('../js/stream.js').route(live,true).lowerThird.on,true);
+});
+
 test('both Docks launchers close the menu on the second click',async()=>{const {elements}=boot();await new Promise(resolve=>setImmediate(resolve));for(const id of ['btnDocks','feDocks']){elements.get('dockMenu').hidden=true;elements.get(id).click();assert.equal(elements.get('dockMenu').hidden,false);elements.get(id).click();assert.equal(elements.get('dockMenu').hidden,true);}});
 
 test('output navigates before waiting for extended-screen permission',async()=>{const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));let permissionResolve,opened;const popup={closed:false,focus(){},moveTo(x,y){this.position=[x,y];},resizeTo(w,h){this.size=[w,h];}};context.location.hostname='kogg-presenter.pages.dev';context.location.href='https://kogg-presenter.pages.dev/';context.window.open=url=>{opened=url;return popup;};context.window.getScreenDetails=()=>new Promise(resolve=>{permissionResolve=resolve;});const opening=elements.get('btnOpenDisplay').handlers.click[0]();assert.equal(opened,'https://kogg-presenter.pages.dev/display');permissionResolve({currentScreen:{left:0,top:0},screens:[{left:0,top:0},{left:1920,top:0,width:1280,height:720}]});await opening;assert.deepEqual(popup.position,[1920,0]);assert.deepEqual(popup.size,[1280,720]);});

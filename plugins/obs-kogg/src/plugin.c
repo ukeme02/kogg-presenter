@@ -33,7 +33,8 @@ static bool approve_output(void) {
 static const char *name(void *unused) { (void)unused;return "KOGG Presenter"; }
 static void update(void *data,obs_data_t *settings) {
  kogg_source *s=data;char token[65],url[512];kogg_reader_key(token,sizeof(token));const char *feed=obs_data_get_string(settings,"feed");
- const char *q=!strcmp(feed,"full")?"":!strcmp(feed,"alerts")?"&overlay=1&layers=overlays":!strcmp(feed,"broadcast")?"&overlay=1&feed=broadcast":"&overlay=1";
+ const char *q=!strcmp(feed,"alerts")?"&overlay=1&layers=overlays":!strcmp(feed,"broadcast")?"&overlay=1&feed=broadcast":"";
+ if(!strcmp(feed,"transparent"))obs_data_set_string(settings,"feed","full");
  snprintf(url,sizeof(url),"http://127.0.0.1:%d/display.html?obsconnect=1%s#%s",KOGG_PORT,q,token);
  obs_data_t *d=obs_data_create();obs_data_set_string(d,"url",url);obs_data_set_int(d,"width",1920);obs_data_set_int(d,"height",1080);obs_data_set_int(d,"fps",30);obs_data_set_bool(d,"shutdown",false);obs_data_set_bool(d,"restart_when_active",false);obs_data_set_bool(d,"reroute_audio",false);
  if(s->browser)obs_source_update(s->browser,d);else{s->browser=obs_source_create_private("browser_source","KOGG bundled display",d);if(s->browser)obs_source_add_active_child(s->self,s->browser);}obs_data_release(d);
@@ -44,7 +45,7 @@ static void render(void *data,gs_effect_t *effect) { (void)effect;kogg_source *s
 static void enumerate(void *data,obs_source_enum_proc_t callback,void *param) { kogg_source *s=data;if(s->browser)callback(s->self,s->browser,param); }
 static uint32_t width(void *unused) { (void)unused;return 1920; }
 static uint32_t height(void *unused) { (void)unused;return 1080; }
-static void defaults(obs_data_t *s) { obs_data_set_default_string(s,"feed","transparent"); }
+static void defaults(obs_data_t *s) { obs_data_set_default_string(s,"feed","full"); }
 static void show_code(obs_properties_t *props) {
  char code[100];
  kogg_pair_code(code,sizeof(code));
@@ -95,8 +96,8 @@ static bool revoke(obs_properties_t *props,obs_property_t *p,void *unused) {
 static obs_properties_t *properties(void *data) {
  (void)data;obs_properties_t *p=obs_properties_create();obs_properties_add_text(p,"help","Click Output in KOGG Presenter and approve the first connection. Use this code in Stream only if you need to pair manually.",OBS_TEXT_INFO);char code[100];kogg_pair_code(code,sizeof(code));obs_properties_add_text(p,"pair",code,OBS_TEXT_INFO);
  obs_properties_add_button(p,"copycode","Copy pairing code",copy_code);obs_properties_add_button(p,"newcode","New pairing code",new_code);obs_properties_add_button(p,"revoke","Disconnect and forget all presenters",revoke);
- obs_property_t *feed=obs_properties_add_list(p,"feed","Output",OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_STRING);obs_property_list_add_string(feed,"Full presentation","full");obs_property_list_add_string(feed,"Transparent text and graphics","transparent");obs_property_list_add_string(feed,"Separate broadcast / lower thirds","broadcast");obs_property_list_add_string(feed,"Name tags and alerts only","alerts");
- obs_properties_add_text(p,"hint","Reuse this source in other scenes with Add existing. Choose the broadcast layout in KOGG Stream. Output is 1920 × 1080; fit to your OBS canvas.",OBS_TEXT_INFO);return p;
+ obs_property_t *feed=obs_properties_add_list(p,"feed","Source content",OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_STRING);obs_property_list_add_string(feed,"Presentation","full");obs_property_list_add_string(feed,"Separate broadcast","broadcast");obs_property_list_add_string(feed,"Name tags and notices only","alerts");
+ obs_properties_add_text(p,"hint","Set background, transparency and lower-third position in KOGG Presenter under Display layout. Reuse this source in other scenes with Add existing.",OBS_TEXT_INFO);return p;
 }
 static struct obs_source_info source={.id="kogg_presenter",.type=OBS_SOURCE_TYPE_INPUT,.output_flags=OBS_SOURCE_VIDEO|OBS_SOURCE_CUSTOM_DRAW|OBS_SOURCE_DO_NOT_DUPLICATE,.get_name=name,.create=create,.destroy=destroy,.get_width=width,.get_height=height,.get_defaults=defaults,.get_properties=properties,.update=update,.video_render=render,.enum_active_sources=enumerate,.icon_type=OBS_ICON_TYPE_BROWSER};
 bool obs_module_load(void) {

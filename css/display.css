@@ -143,7 +143,7 @@ body.overlay #screen { background: transparent !important; }
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 9vh;
+  bottom:calc(var(--lower-tag-inset,3vh) + var(--visible-alert-height,0px));
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -187,7 +187,7 @@ body.overlay #screen { background: transparent !important; }
 #notesAlert[hidden]{display:none}#notesAlertTrack{display:flex;width:max-content;white-space:nowrap}#notesAlertTrack>span{flex:0 0 auto;min-width:100vw;box-sizing:border-box;padding-inline:2vw}
 #notesAlertTrack.alert-moving{animation:notesAlertScroll 30s linear infinite;will-change:transform}
 #notesAlertTrack:not(.alert-moving){width:100%;white-space:normal;text-align:center;max-height:20vh;overflow:hidden}
-.has-notes-alert #lowerThird{bottom:12vh}@keyframes notesAlertScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes notesAlertScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 /* Scrolling is the explicitly selected alert function. Static notice is the
    in-app motion-free option; OS motion preferences still govern decorative effects. */
 
@@ -205,7 +205,8 @@ body.overlay #screen { background: transparent !important; }
 .has-notes-alert #screen{bottom:var(--notes-alert-height,8vh)}
 .has-notes-alert #slideText{height:calc(90vh - var(--notes-alert-height,8vh));max-height:calc(90vh - var(--notes-alert-height,8vh))}
 .has-notes-alert #slideLabel{bottom:calc(var(--notes-alert-height,8vh) + 1vh)}
-.has-notes-alert #lowerThird{bottom:calc(var(--notes-alert-height,8vh) + 3vh)}
+body.has-notes-alert{--visible-alert-height:var(--notes-alert-height,8vh)}
+#lowerThird[data-edge=top]{top:var(--lower-tag-inset,3vh);bottom:auto}
 
 /* Shared Stream designs are also understood by Notes name tags. */
 #lowerThird #ltBox{border-color:var(--lt-accent,#4f8cff);overflow-wrap:anywhere;min-width:0}
@@ -217,16 +218,19 @@ body.overlay #screen { background: transparent !important; }
 #lowerThird[data-style=centered] #ltBox{text-align:center;border-left:0;border-top:4px solid var(--lt-accent,#4f8cff);border-radius:18px}
 
 /* Keep live Scripture above an active name tag rather than behind it. */
-.has-live-tag #screen{bottom:var(--live-tag-clearance,27vh)}
+.has-live-tag:not(.live-tag-top) #screen{bottom:var(--live-tag-clearance,27vh)}
+.has-live-tag.live-tag-top #screen{top:var(--live-tag-clearance,27vh)}
 .has-live-tag #slideText{height:100%;max-height:100%}
-.has-live-tag #slideLabel{bottom:calc(var(--live-tag-clearance,27vh) + 1vh)}
+.has-live-tag:not(.live-tag-top) #slideLabel{bottom:calc(var(--live-tag-clearance,27vh) + 1vh)}
 
-/* Broadcast feed can compose the same passage independently of the room. */
-body.broadcast-lower #slideText{position:fixed;left:4vw;right:4vw;bottom:13vh;width:92vw;height:32vh;max-height:32vh;background:rgba(5,14,30,.88);border-radius:1vh;padding:2vh 3vw!important;border-left:.5vw solid #4f8cff}
-body.broadcast-lower #slideLabel{left:7vw;bottom:8vh;max-width:86vw;background:rgba(5,14,30,.88);padding:.6vh 1vw;border-radius:.4vh}
-body.broadcast-lower #lowerThird{top:4vh;bottom:auto;height:auto}body.broadcast-lower #ltBox{margin-top:0}
-
-body.broadcast-lower #screen{bottom:0}
+/* Keep lower-third slides clear of a bottom tag, an alert, or license credit. */
+html.has-live-tag:not(.live-tag-top) body{--lower-tag-clearance:var(--live-tag-clearance,18vh)}
+body:is(.output-lower,.broadcast-lower){
+  --lower-base:calc(var(--lower-slide-inset,2vh) + max(var(--visible-alert-height,0px),var(--lower-tag-clearance,0px)));
+  --lower-label-bottom:calc(var(--lower-base) + var(--lower-credit-space,0px));
+  --lower-text-bottom:calc(var(--lower-label-bottom) + var(--lower-label-space,6vh));
+}
+body:is(.output-lower,.broadcast-lower) #screen{inset:0}
 
 #mediaScreen{position:absolute;inset:0;background:#000;z-index:1}#mediaScreen img,#mediaScreen video{display:block;width:100%;height:100%;object-fit:contain}#mediaScreen[hidden],#mediaNotice[hidden]{display:none}#mediaNotice{position:fixed;z-index:30;bottom:25px;left:10%;width:80%;border:1px solid #fff;background:#182438;color:#fff;padding:16px;border-radius:10px;font:18px sans-serif;cursor:pointer}
 
@@ -234,13 +238,14 @@ body.broadcast-lower #screen{bottom:0}
 
 /* Lower-third output uses the same fitted text on a clear canvas. */
 html.output-clear,body.output-clear,body.output-clear #screen{background:transparent!important}
-body.output-lower #slideText{position:fixed;left:4vw;right:4vw;bottom:12vh;width:92vw;height:26vh!important;max-height:26vh;padding:2vh 3vw!important;background:rgba(5,14,30,.9);color:#fff;border-radius:1vh;align-items:center!important}
-body.output-lower #slideLabel{left:7vw;right:7vw;bottom:4vh;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(5,14,30,.9);color:#fff;padding:.6vh 1vw;border-radius:.4vh;opacity:1}
+body:is(.output-lower,.broadcast-lower) #slideText{position:fixed;left:4vw;right:4vw;bottom:var(--lower-text-bottom);width:92vw;height:26vh!important;max-height:26vh;padding:2vh 3vw!important;background:rgba(5,14,30,.9);color:#fff;border-radius:1vh;align-items:center!important}
+body:is(.output-lower,.broadcast-lower) #slideLabel{left:7vw;right:7vw;bottom:var(--lower-label-bottom);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(5,14,30,.9);color:#fff;padding:.6vh 1vw;border-radius:.4vh;opacity:1}
+body.broadcast-lower #slideText{border-left:.5vw solid #4f8cff}
 body.output-lower-transparent #slideText,body.output-lower-transparent #slideLabel{background:transparent}
 body.output-clear:not(.output-lower-background):not(.broadcast-lower) :is(#slideText,#slideLabel,#strongsCard,#countdown,#logoName){text-shadow:0 2px 4px #000,0 0 10px #000!important}
 body.output-clear #logoScreen::before{display:none}
 body.output-clear:not(.output-lower-background) #mediaScreen{background:transparent}
-body.output-lower :is(#mediaScreen,#strongsCard){position:fixed;inset:auto 4vw 6vh;width:92vw;height:36vh;max-width:none;max-height:36vh;box-sizing:border-box;border-radius:1vh}
+body.output-lower :is(#mediaScreen,#strongsCard){position:fixed;inset:auto 4vw var(--lower-base);width:92vw;height:36vh;max-width:none;max-height:36vh;box-sizing:border-box;border-radius:1vh}
 body.output-lower #strongsCard{padding:1vh 3vw;color:#fff!important}
 body.output-lower #strongsCard .sc-num,body.output-lower #strongsCard .sc-word{font-size:4vh}
 body.output-lower #strongsCard .sc-def{font-size:2.8vh}
@@ -248,8 +253,5 @@ body.output-lower #strongsCard .sc-lang,body.output-lower #strongsCard .sc-trans
 body.output-lower #strongsCard .sc-hint{display:none}
 body.output-lower #mediaScreen :is(img,video){object-fit:contain!important;border-radius:inherit}
 body.output-lower-background :is(#mediaScreen,#strongsCard){background:rgba(5,14,30,.9)}
-body.output-lower.has-notes-alert :is(#mediaScreen,#strongsCard){bottom:calc(var(--notes-alert-height,8vh) + 6vh)}
 body.has-notes-alert #scriptureCredit{bottom:calc(var(--notes-alert-height,8vh) + 1vh)}
-body.output-lower #lowerThird{top:4vh;bottom:auto;height:auto}
-body.output-lower.has-notes-alert #slideText{bottom:calc(var(--notes-alert-height,8vh) + 12vh)}
-body.output-lower.has-notes-alert #slideLabel{bottom:calc(var(--notes-alert-height,8vh) + 4vh)}
+body:is(.output-lower,.broadcast-lower) #scriptureCredit{bottom:var(--lower-base);color:#fff}

@@ -38,11 +38,59 @@
   'lower-transparent':$('displayLowerTransparent'),
   auto:$('displayUseSlide'),
  };
+ const displayControls={slideInset:'displaySlideInset',tagInset:'displayTagInset',tagEdge:'displayTagEdge',showLabel:'displayShowReference'};
+ function refreshInsetLabel(id){$(`${id}Value`).textContent=`${$(id).value}%`;}
+ for(const [key,id] of Object.entries(displayControls)){
+  const field=$(id);
+  if(key.endsWith('Inset'))field.addEventListener('input',()=>refreshInsetLabel(id));
+  field.addEventListener('change',()=>{
+   const value=key==='showLabel'?field.checked:field.value;
+   pushLive({lowerThirdSettings:M.lowerThirdSettings({...live.lowerThirdSettings,[key]:value})});
+  });
+ }
+ function setGraphicsTarget(target){
+  $('streamGraphicsTarget').value=target;
+  read();
+  pushLive({broadcast:{...live.broadcast,graphicsTarget:state.graphicsTarget}});
+ }
+ $('displayGraphicsTarget').addEventListener('change',()=>setGraphicsTarget($('displayGraphicsTarget').value));
+ $('displayTagPosition').addEventListener('change',()=>{
+  $('streamPosition').value=$('displayTagPosition').value;
+  read();
+  if(live.lowerThird?.on)pushLive({lowerThird:{...live.lowerThird,position:state.position}});
+ });
+ $('btnDisplayShowTag').addEventListener('click',()=>{
+  try{
+   const patch=M.tag({...state,...(live.lowerThird?.on?live.lowerThird:{}),position:$('displayTagPosition').value,l1:$('displayTagLine1').value,l2:$('displayTagLine2').value},live);
+   $('ltLine1').value=patch.lowerThird.l1;
+   $('ltLine2').value=patch.lowerThird.l2;
+   $('streamPosition').value=patch.lowerThird.position;
+   read();
+   pushLive(patch);
+   $('displayTagStatus').textContent='Name tag is live.';
+  }catch(error){$('displayTagStatus').textContent=error.message;}
+ });
+ $('btnDisplayHideTag').addEventListener('click',()=>{
+  pushLive({lowerThird:{...live.lowerThird,on:false}});
+  $('displayTagStatus').textContent='Name tag hidden.';
+ });
  $('btnDisplayLayout').addEventListener('click',()=>{
   const selected=M.displayLayouts.includes(live.outputLayout)?live.outputLayout:'auto';
   for(const [layout,button] of Object.entries(layoutButtons)){
    button.setAttribute('aria-pressed',String(layout===selected));
   }
+  const settings=M.lowerThirdSettings(live.lowerThirdSettings);
+  for(const [key,id] of Object.entries(displayControls)){
+   if(key==='showLabel')$(id).checked=settings.showLabel??outputPreviewTheme().showLabel!==false;
+   else $(id).value=String(settings[key]);
+   if(key.endsWith('Inset'))refreshInsetLabel(id);
+  }
+  const tag=live.lowerThird?.on?live.lowerThird:state;
+  $('displayTagLine1').value=tag.l1||'';
+  $('displayTagLine2').value=tag.l2||'';
+  $('displayTagPosition').value=M.look(tag).position;
+  $('displayGraphicsTarget').value=M.normalise(live.broadcast).graphicsTarget;
+  $('displayTagStatus').textContent='';
   layoutDialog.showModal();
  });
  $('btnCloseDisplayLayout').addEventListener('click',()=>layoutDialog.close());

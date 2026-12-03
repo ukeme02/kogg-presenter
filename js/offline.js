@@ -4,7 +4,71 @@
   let registration = null, started = false, readyState = false;const listeners=new Set();
   const status = () => document.getElementById('offlineStatus');
   const retry = () => document.getElementById('btnRetryOffline');
-  function show(message, failed = false) { status().textContent = message; retry().hidden = !failed; }
+  const $ = id => document.getElementById(id);
+  function show(message, failed = false) {
+    status().textContent = message;
+    retry().hidden = !failed;
+    $('btnAppUpdate').textContent = registration?.waiting ? 'Update ready' : 'Refresh app';
+  }
+  function waitForInstall(worker) {
+    if (!worker || worker.state !== 'installing') return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'redundant') reject(new Error('Update download failed. Try again while online.'));
+        else if (worker.state !== 'installing') resolve();
+      });
+    });
+  }
+  function activate(worker) {
+    const serviceWorker = navigator.serviceWorker;
+    return new Promise((resolve, reject) => {
+      const changed = () => { clearTimeout(timer);resolve(); };
+      const timer = setTimeout(() => {
+        serviceWorker.removeEventListener('controllerchange', changed);
+        reject(new Error('Close all KOGG and Output windows, then reopen to finish the update.'));
+      }, 4500);
+      serviceWorker.addEventListener('controllerchange', changed, { once: true });
+      worker.postMessage({type:'activate-update'});
+    });
+  }
+  function wireUpdateDialog() {
+    const dialog = $('appUpdateDialog'), message = $('appUpdateStatus');
+    const update = $('btnApplyAppUpdate'), repair = $('btnClearAppCache');
+    $('btnAppUpdate').addEventListener('click', () => {
+      message.textContent = registration?.waiting ? 'An update is ready. Open Output windows may need to be reopened.' : 'Check for updates and reload KOGG. Saved work and offline downloads stay.';
+      update.textContent = registration?.waiting ? 'Apply update & reload' : 'Check & reload';
+      dialog.showModal();
+    });
+    $('btnCloseAppUpdate').addEventListener('click', () => dialog.close());
+    function reloadAfter(action) {
+      return async () => {
+        if (navigator.onLine === false) { message.textContent = 'Go online before refreshing KOGG.'; return; }
+        update.disabled = repair.disabled = true;
+        try { await action();location.reload(); }
+        catch (error) { message.textContent = error.message || 'Refresh failed. Try again while online.'; }
+        finally { update.disabled = repair.disabled = false; }
+      };
+    }
+    update.addEventListener('click', reloadAfter(async () => {
+      message.textContent = 'Checking for updates…';
+      if (registration && !registration.waiting) {
+        await registration.update();
+        await waitForInstall(registration.installing);
+      }
+      if (registration?.waiting) await activate(registration.waiting);
+    }));
+    repair.addEventListener('click', reloadAfter(async () => {
+      message.textContent = 'Checking the connection…';
+      const response = await fetch(location.href, { method: 'HEAD', cache: 'no-store' });
+      if (!response.ok) throw new Error('KOGG is unreachable. Try again while online.');
+      message.textContent = 'Refreshing offline files…';
+      await registration?.unregister();
+      if (window.caches) {
+        const names = await caches.keys();
+        await Promise.all(names.filter(name => name.startsWith('kogg-presenter-')).map(name => caches.delete(name)));
+      }
+    }));
+  }
   function requestStatus() {
     const worker = registration?.installing || registration?.waiting || registration?.active;
     worker?.postMessage({type:'offline-status-request'});
@@ -12,6 +76,7 @@
   async function start() {
     if (started) return;
     started = true;
+    wireUpdateDialog();
     retry().addEventListener('click', async () => {
       show('Preparing offline…');
       try {
@@ -27,7 +92,7 @@
       const data = event.data;
       if (data?.type !== 'offline-status') return;
       readyState=data.ready===true;listeners.forEach(fn=>fn());
-      if (data.ready) show(registration?.waiting?'Update ready — close app and Output, then reopen after service':'Ready offline • 4 Bibles + basic hymnary');
+      if (data.ready) show(registration?.waiting?'Update ready':'Ready offline • 4 Bibles + basic hymnary');
       else if (data.error) show('Offline setup incomplete — retry while online', true);
       else show(`Preparing offline… ${data.done}/${data.total}`);
     });
@@ -39,7 +104,7 @@
         const worker = registration.installing;
         worker?.addEventListener('statechange', () => {
           if (worker.state === 'redundant') show('Offline setup incomplete — retry while online', true);
-          else {if(worker.state==='installed'&&registration.active)show('Update ready — close app and Output, then reopen after service');else requestStatus();}
+          else {if(worker.state==='installed'&&registration.active)show('Update ready');else requestStatus();}
         });
       });
       requestStatus();

@@ -27,6 +27,7 @@
     <button id="btnOpenDisplay" class="ctrl primary" title="Open the display and connect to KOGG Presenter in OBS on Windows">Output</button>
     <button id="btnDisplayLayout" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="displayLayoutDialog">Display layout</button>
     <button id="btnConnectPhone" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="phoneRemoteDialog">Connect phone</button>
+    <button id="btnAppUpdate" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="appUpdateDialog">Refresh app</button>
     <button id="btnScreens" class="ctrl" title="Choose which screen shows the output">🖥️</button>
     <div id="screenPicker" class="screen-picker" hidden>
       <p class="hint">Tap a screen to send the output there.</p>
@@ -200,8 +201,12 @@
         <label>One empty line = a new slide. Optional [Verse 1] / [Chorus] headings label slides.
           <textarea id="songLyrics" rows="6" placeholder="[Verse 1]&#10;First line&#10;Second line&#10;&#10;[Chorus]&#10;Chorus lines…" spellcheck="true" autocorrect="on" autocapitalize="sentences"></textarea>
         </label><p id="lyricsSource" class="hint"></p></details>
-        <label class="lyrics-display-option" for="lyricsDisplayLayout">Lyrics display<select id="lyricsDisplayLayout"><option value="full">Full screen</option><option value="lower">Lower third · background</option><option value="transparent">Lower third · transparent</option></select></label><p class="hint">Lower thirds leave the rest of the output transparent for video overlays.</p>
-        <div class="row lyrics-primary"><button id="btnLiveSong" class="primary">▶ Display first slide</button><button id="btnSaveSong">Save song</button><button id="btnAddLyricsService">+ Service</button></div><div class="lyrics-split-toolbar"><label for="lyricsLineCount">Lines per slide</label><select id="lyricsLineCount"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option></select><button id="btnLyricsSplitLines">Split slides</button></div><details class="lyrics-editor-tools"><summary>More editing tools</summary><div class="row"><button id="btnLyricsUndo">Undo</button><button id="btnLyricsDefaultOrder">Reset order</button><button id="btnCancelSong">Clear editor</button></div></details>
+        <div class="row lyrics-primary"><button id="btnLiveSong" class="primary">▶ Display first slide</button><button id="btnSaveSong">Save song</button><button id="btnAddLyricsService">+ Service</button></div>
+        <div class="lyrics-split-toolbar"><button id="btnLyricsSmartSplit">Smart split</button><label for="lyricsLineCount">Max lines</label><select id="lyricsLineCount"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option></select><button id="btnLyricsUndo">Undo</button></div>
+        <details class="lyrics-editor-tools"><summary>Song settings</summary>
+          <label class="lyrics-display-option" for="lyricsDisplayLayout">Saved layout<select id="lyricsDisplayLayout"><option value="full">Full screen</option><option value="lower">Lower third with background</option><option value="transparent">Lower third transparent</option></select></label>
+          <div class="row"><button id="btnLyricsSplitLines">Split at line limit</button><button id="btnLyricsDefaultOrder">Reset order</button><button id="btnCancelSong">Clear editor</button></div>
+        </details>
         <p id="lyricsStatus" role="status" class="hint"></p>
         <div id="songSlidesPreview" class="lyrics-slides"></div>
       </section>
@@ -304,8 +309,8 @@
         <a href="landing.html#display" target="_blank" rel="noopener">Screen setup guide ↗</a>
       </div></div>
       <div class="dock stream-graphics"><div class="dock-head">Broadcast graphics</div><div class="stream-body">
-        <div class="stream-tabs"><button data-stream-pane="layout" aria-pressed="false">Layouts</button><button data-stream-pane="tag" aria-pressed="true">Name tag</button><button data-stream-pane="notice" aria-pressed="false">Notice</button><button data-stream-pane="timer" aria-pressed="false">Countdown</button></div>
-        <div id="streamPane-layout" hidden><p class="hint">Keep a full-screen message in the room and shape a separate transparent feed for your stream.</p><label>Broadcast layout<select id="streamLayout"><option value="full">Full canvas</option><option value="lower">Lower third over camera</option></select></label><label>Broadcast theme<select id="streamTheme"><option value="">Use room theme</option></select></label><label>Name tags &amp; notices appear on<select id="streamGraphicsTarget"><option value="both">Room and stream</option><option value="stream">Stream only</option><option value="room">Room only</option></select></label><button id="streamApplyLayout" class="primary">Apply output layouts</button><p class="hint">In the OBS plugin, choose Separate broadcast. For the advanced bridge, copy its Separate broadcast URL. The room Output keeps its own theme and full-screen layout.</p></div>
+        <div class="stream-tabs"><button data-stream-pane="layout" aria-pressed="false">Feeds</button><button data-stream-pane="tag" aria-pressed="true">Name tag</button><button data-stream-pane="notice" aria-pressed="false">Notice</button><button data-stream-pane="timer" aria-pressed="false">Countdown</button></div>
+        <div id="streamPane-layout" hidden><p class="hint">Use Display layout for the format shared by all screens.</p><label>Separate broadcast default<select id="streamLayout"><option value="full">Full canvas</option><option value="lower">Lower third over camera</option></select></label><label>Broadcast theme<select id="streamTheme"><option value="">Use room theme</option></select></label><label>Name tags &amp; notices appear on<select id="streamGraphicsTarget"><option value="both">Room and stream</option><option value="stream">Stream only</option><option value="room">Room only</option></select></label><button id="streamApplyLayout" class="primary">Apply output layouts</button><p class="hint">The broadcast default applies when you choose Use slide settings. Select Separate broadcast as the source content in OBS to use its theme.</p></div>
         <div id="streamPane-tag"><label>Quick template<select id="streamPreset"><option value="minister">Now ministering</option><option value="speaker">Speaker</option><option value="welcome">Welcome</option><option value="notice">Announcement</option></select></label><button id="streamUsePreset">Use template</button>
           <label>Name / main line<input id="ltLine1" maxlength="160" placeholder="Minister name" spellcheck="true" autocorrect="on"></label><label>Supporting line<input id="ltLine2" maxlength="180" placeholder="Now ministering" spellcheck="true" autocorrect="on"></label>
           <div class="stream-options"><label>Design<select id="streamStyle"><option value="banner">Banner</option><option value="minimal">Minimal</option><option value="centered">Spotlight</option></select></label><label>Position<select id="streamPosition"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></label><label>Size<select id="streamSize"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></label><label>Accent<input id="streamAccent" type="color" value="#4f8cff"></label></div>
@@ -315,7 +320,7 @@
         <div id="streamPane-timer" hidden><p class="hint">Full-screen countdown replaces the presentation. It is not included in transparent feeds.</p><label>Minutes<input id="countdownMinutes" type="number" min="1" max="120" value="5"></label><div class="row"><button id="btnCountdown" class="primary">Start countdown</button><button id="btnEndCountdown">Stop</button></div></div>
         <p id="streamDraftStatus" class="hint"></p><p id="streamStatus" class="hint" role="status">Edit first, then Show. One active tag and one notice are shared with Notes.</p>
       </div></div>
-      <div class="dock stream-monitor"><div class="dock-head">On the output</div><div class="stream-body"><label>Preview feed<select id="streamMonitorFeed"><option value="room">Room projector</option><option value="broadcast">Separate broadcast</option></select></label><div id="streamPreview" class="stream-preview"></div><p id="streamLiveStatus" class="hint" role="status"></p><button id="streamClear">Clear tag &amp; notice</button><p class="hint">Both feeds follow the same live passage. Layouts controls where the graphics appear and how the separate broadcast is styled.</p></div></div>
+      <div class="dock stream-monitor"><div class="dock-head">On the output</div><div class="stream-body"><label>Preview feed<select id="streamMonitorFeed"><option value="room">Room projector</option><option value="broadcast">Separate broadcast</option></select></label><div id="streamPreview" class="stream-preview"></div><p id="streamLiveStatus" class="hint" role="status"></p><button id="streamClear">Clear tag &amp; notice</button><p class="hint">Both feeds follow the live passage. Use Display layout to change the format.</p></div></div>
     </div>
   </section>
 
@@ -609,6 +614,12 @@
   <p id="recoveryStatus" role="status"></p>
   </form>
 </section>
+<dialog id="appUpdateDialog" class="editor-dialog toolbar-dialog app-update-dialog" aria-labelledby="appUpdateTitle">
+  <header><h2 id="appUpdateTitle">Refresh app</h2><button id="btnCloseAppUpdate" type="button" autofocus>Close</button></header>
+  <p id="appUpdateStatus" class="hint" role="status">Check for the latest version and reopen KOGG. Saved work and offline downloads stay.</p>
+  <button id="btnApplyAppUpdate" class="primary" type="button">Check &amp; reload</button>
+  <details class="app-cache-repair"><summary>Repair offline files</summary><p class="hint">Use while online. KOGG will download its offline files again. Your saved work and settings stay.</p><button id="btnClearAppCache" type="button">Clear offline cache &amp; reload</button></details>
+</dialog>
 <dialog id="displayLayoutDialog" class="editor-dialog toolbar-dialog" aria-labelledby="displayLayoutTitle">
   <header>
     <h2 id="displayLayoutTitle">Display layout</h2>
@@ -621,6 +632,26 @@
     <button id="displayLowerTransparent" type="button" aria-pressed="false">Lower third transparent</button>
     <button id="displayUseSlide" type="button" aria-pressed="false">Use slide settings</button>
   </div>
+  <fieldset class="display-controls">
+    <legend>Lower-third slides</legend>
+    <label class="display-range" for="displaySlideInset">Space below <output id="displaySlideInsetValue" for="displaySlideInset">2%</output><input id="displaySlideInset" type="range" min="0" max="24" value="2"></label>
+    <label class="display-check"><input id="displayShowReference" type="checkbox" checked> Show slide reference</label>
+  </fieldset>
+  <details class="display-graphics">
+    <summary>Name tag</summary>
+    <div class="display-controls">
+      <label>Main line<input id="displayTagLine1" maxlength="160" placeholder="Speaker name"></label>
+      <label>Second line<input id="displayTagLine2" maxlength="180" placeholder="Title or message"></label>
+      <div class="display-control-row">
+        <label>Horizontal position<select id="displayTagPosition"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+        <label>Screen edge<select id="displayTagEdge"><option value="bottom">Bottom</option><option value="top">Top</option></select></label>
+      </div>
+      <label class="display-range" for="displayTagInset">Space from edge <output id="displayTagInsetValue" for="displayTagInset">3%</output><input id="displayTagInset" type="range" min="0" max="24" value="3"></label>
+      <label>Show graphics on<select id="displayGraphicsTarget"><option value="both">All displays</option><option value="room">Room only</option><option value="stream">Separate broadcast only</option></select></label>
+      <div class="row"><button id="btnDisplayShowTag" class="primary" type="button">Show / update tag</button><button id="btnDisplayHideTag" type="button">Hide tag</button></div>
+      <p id="displayTagStatus" class="hint" role="status"></p>
+    </div>
+  </details>
 </dialog>
 <dialog id="phoneRemoteDialog" class="editor-dialog toolbar-dialog phone-dialog" aria-labelledby="phoneRemoteTitle">
   <header>

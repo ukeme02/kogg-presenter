@@ -33,9 +33,20 @@ test('Output requests approval once and reuses the stored grant after reopening'
  await connecting;
  assert.equal(JSON.parse(x.requests.find(r=>r.path==='approve/status').body).id,id);
  assert.equal(x.api.status().connected,true);
+ assert.equal(x.events.at(-1).connection,'OBS approval');
  const reopened=setup('',{saved:x.store.get('cp_obs_connection')});
  await reopened.api.output();
  assert.deepEqual(reopened.requests.map(r=>r.path),['status','claim','status','state']);
+ assert.equal(reopened.events.at(-1).connection,'Saved pairing (OBS approval)');
+});
+
+test('OBS reports manual pairing and keeps the original method on reconnect',async()=>{
+ const x=setup();
+ await x.api.connect('1234abcd');
+ assert.equal(x.events.at(-1).connection,'Pairing code');
+ const reopened=setup('',{saved:x.store.get('cp_obs_connection')});
+ await reopened.api.output();
+ assert.equal(reopened.events.at(-1).connection,'Saved pairing (pairing code)');
 });
 
 test('Output leaves projector-only use quiet when OBS is absent and guides existing plugin installs',async()=>{

@@ -39,7 +39,7 @@ function withStrongsHtml(s) {
   return esc(String(s)).replace(/\[(G|H)(\d{1,5})]/g, '<sup class="sn" data-sn="$1$2" title="Tap — meaning on screen">$2</sup>').replace(/ {2,}/g, ' ');
 }
 function songToSlides(song) {
-  return window.KOGGLyrics.slides(!isHymnSong(song)&&!song.linesPerSlide?window.KOGGLyrics.prepare(song,4):song);
+  return window.KOGGLyrics.slides(!isHymnSong(song)&&!song.linesPerSlide?window.KOGGLyrics.prepare(song,4,{smart:true}):song);
 }
 function scriptureToSlides(books, bookIdx, chFrom, vFrom, vTo) {
   const book = books[bookIdx];
@@ -1236,8 +1236,7 @@ function renderDockMenu() {
     `<button data-dockkey="__fnav" class="dockmenu-item${fn ? ' on' : ''}">${fn ? '✓' : '◻'} 🧭 Slide switcher (floating)</button>` +
     `<button data-dockkey="__float" class="dockmenu-item${fp ? ' on' : ''}">${fp ? '✓' : '◻'} 🖥️ Floating display mirror</button>` +
    '<button data-dockkey="__all" class="dockmenu-item"><b>Show all</b></button>' +
-   '<button data-dockkey="__reset" class="dockmenu-item"><b>Reset layout</b></button>' +
-   '<button data-dockkey="__cache" class="dockmenu-item"><b>🧹 Clear offline cache & reload</b></button>';
+   '<button data-dockkey="__reset" class="dockmenu-item"><b>Reset layout</b></button>';
 }
 function lsShowFloatNav() { return LS.get(K.settings, {}).showFloatNav !== false; }
 function applyFloatNav() {
@@ -1293,15 +1292,6 @@ $('dockMenu').addEventListener('click', e => {
     applyDocks();
     refreshLock();
     flash($('feDocks'), 'Default layout ✓');
-    return;
-  }
-  if (key === '__cache') {
-    flash($('feDocks'), 'Clearing cache…');
-    (async () => {
-      try { if (window.caches) for (const n of await caches.keys()) await caches.delete(n); } catch (_) {}
-      try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (_) {}
-      location.reload();
-    })();
     return;
   }
   if (key === '__all') s.hiddenDocks = [];
@@ -1526,7 +1516,7 @@ function refreshLyricsMode(){
 function rememberLyricsDraft(){const d=editorSong();if(baseLyrics()){lyricSession.draft=d;saveLyricSession();}else LS.set('cp_lyrics_draft',d);lastLyricsDraft=JSON.stringify(d);}
 function lyricsHistory(){const d=JSON.stringify(editorSong());if(lyricsUndo.at(-1)!==d)lyricsUndo.push(d);if(lyricsUndo.length>30)lyricsUndo.shift();}
 function restoreLyricsDraft(d){
- if(d && !isHymnSong(d) && !d.linesPerSlide)d=LY.prepare(d,d.linesPerSlide||4);
+ if(d && !isHymnSong(d) && !d.linesPerSlide)d=LY.prepare(d,4,{smart:true});
  $('lyricsLineCount').value=String(d?.linesPerSlide||4);
  $('lyricsDisplayLayout').value=LY.layout(d?.displayLayout);
  editingSongId=d?.id||null;$('songTitle').value=d?.title&&d.title!=='Untitled'?d.title:'';$('songAuthor').value=d?.author||'';$('songLyrics').value=d?.lyrics||'';
@@ -1635,8 +1625,16 @@ function applyOutputLook(box,t=outputPreviewTheme()){
 }
 function fitProjectorPreview(box,theme=box._previewTheme||outputPreviewTheme()){
  const content=box.querySelector('.preview-content');if(!content||!box.clientWidth||!box.clientHeight)return;
+ const lower=box.classList.contains('preview-output-lower')||box.classList.contains('preview-broadcast-lower');
+ if(lower){
+  const label=box.querySelector('.preview-caption'),tag=box.querySelector('.preview-tag'),alert=box.querySelector('.preview-alert');
+  const alertHeight=alert?.offsetHeight||0;
+  const tagHeight=tag?.dataset.edge==='bottom'?(tag.offsetHeight||0)+box.clientHeight*(Number(tag.dataset.inset)+2.5)/100:0;
+  box.style.setProperty('--preview-lower-clearance',(alertHeight+tagHeight)+'px');
+  box.style.setProperty('--preview-label-clearance',label?`calc(${label.offsetHeight}px + .5%)`:'0px');
+ }
  const words=box.querySelector('.preview-words')||content;
- const maxH=box.clientHeight*(box.classList.contains('preview-output-lower') ? .22 : box.classList.contains('preview-broadcast-lower') ? .30 : box.classList.contains('preview-has-tag') ? .50 : box.classList.contains('preview-has-alert') ? .68 : .82),maxW=Math.ceil(box.clientWidth*(box.classList.contains('preview-output-lower')?.86:.92));let low=1,high=theme.fillScreen===false?box.clientHeight*(Number(theme.fontSize)||15)/100:box.clientHeight*.8;
+ const maxH=box.clientHeight*(lower ? .22 : box.classList.contains('preview-has-tag') ? .50 : box.classList.contains('preview-has-alert') ? .68 : .82),maxW=Math.ceil(box.clientWidth*(lower?.86:.92));let low=1,high=theme.fillScreen===false?box.clientHeight*(Number(theme.fontSize)||15)/100:box.clientHeight*.8;
  for(let i=0;i<11;i++){const mid=(low+high)/2;content.style.fontSize=mid+'px';if(words.scrollHeight<=maxH&&words.scrollWidth<=maxW)low=mid;else high=mid;}
  content.style.fontSize=(low*Math.max(.2,Math.min(1,Number(theme.fontScale)||1)))+'px';
 }
@@ -1644,16 +1642,20 @@ function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,fal
  box._previewTheme=theme;
  const layout=window.KOGGStream?.displayLayout(state,feed)||'full-background';
  const clear=layout!=='full-background';
+ const lower=layout.startsWith('lower-')||layout==='broadcast-lower';
+ const placement=window.KOGGStream?.lowerThirdSettings(state.lowerThirdSettings);
+ const showLabel=lower?(placement?.showLabel??(theme.showLabel!==false)):theme.showLabel!==false;
+ if(placement)box.style.setProperty?.('--preview-lower-inset',placement.slideInset+'%');
  box.classList.toggle('preview-broadcast-lower',layout==='broadcast-lower');
  box.classList.toggle('preview-output-lower',layout.startsWith('lower-'));
  box.classList.toggle('preview-output-transparent',layout.endsWith('-transparent'));
  if(clear)box.style.background='repeating-conic-gradient(#253047 0% 25%,#182235 0% 50%) 0/16px 16px';
  if(slide?.media && window.KOGGMediaDeck)html=window.KOGGMediaDeck.markup(slide);
  const visible=state.mode!=='blank',tagLook=window.KOGGStream?.look(state.lowerThird||{});
- const tagAttrs=tagLook?' data-style="'+tagLook.style+'" data-position="'+tagLook.position+'" data-size="'+tagLook.size+'" style="--lt-accent:'+tagLook.accent+'"':'';
+ const tagAttrs=tagLook?` data-style="${tagLook.style}" data-position="${tagLook.position}" data-size="${tagLook.size}" data-edge="${placement.tagEdge}" data-inset="${placement.tagInset}" style="--lt-accent:${tagLook.accent};--preview-tag-inset:${placement.tagInset}%"`:'';
  if(!clear&&(!visible||slide?.media))box.style.background='#000';
  if(state.mode==='logo')html='<img class="preview-logo" src="icons/kogg-symbol-white.svg" alt="KOGG logo">';
- const markup='<div class="preview-content"><div class="preview-words">'+(visible?html:'')+'</div></div>'+(visible&&slide&&!slide.media&&theme.showLabel!==false?'<small class="preview-caption">'+esc(slide.label||'')+'</small>':'')+
+ const markup='<div class="preview-content"><div class="preview-words">'+(visible?html:'')+'</div></div>'+(visible&&slide?.label&&!slide.media&&showLabel?'<small class="preview-caption">'+esc(slide.label)+'</small>':'')+
  (visible&&state.lowerThird?.on?'<div class="preview-tag"'+tagAttrs+'><b>'+esc(state.lowerThird.l1)+'</b><small>'+esc(state.lowerThird.l2||'')+'</small></div>':'')+
  (visible&&state.alert?.on?'<div class="preview-alert"><div class="preview-alert-track'+(state.alert.motion==='static'?'':' moving')+'" style="--alert-duration:'+Math.max(15,Math.min(90,Number(state.alert.duration)||30))+'s"><span>'+esc(state.alert.text)+'</span>'+(state.alert.motion==='static'?'':'<span aria-hidden="true">'+esc(state.alert.text)+'</span>')+'</div></div>':'');
  if(box._koggPreviewMarkup!==markup){box.innerHTML=markup;box._koggPreviewMarkup=markup;}
@@ -1738,8 +1740,16 @@ $('btnNewSong').addEventListener('click',()=>openSongEditor(null));
 $('btnCancelSong').addEventListener('click',()=>openSongEditor(null));
 $('btnLiveSong').addEventListener('click',()=>displayLyrics(0));
 $('btnAddLyricsService').addEventListener('click',()=>addLyricsService());
-$('btnLyricsSplitLines').addEventListener('click',()=>{const prepared=LY.prepare(editorSong(),Number($('lyricsLineCount').value));lyricsHistory();lyricsLoadToken++;restoreLyricsDraft(prepared);rememberLyricsDraft();$('lyricsStatus').textContent='Slides split. Your song order is preserved. Undo restores the previous version.';});
-$('songLyrics').addEventListener('paste',()=>setTimeout(()=>{const prepared=LY.prepare(editorSong(),Number($('lyricsLineCount').value));applyLyricsSections(LY.parse(prepared.lyrics));},0));
+function splitLyricsDraft(smart){
+ const song=editorSong();
+ if(!song.lyrics.trim()){$('lyricsStatus').textContent='Paste lyrics to make slides.';return;}
+ const prepared=LY.prepare(song,song.linesPerSlide,{smart});
+ lyricsHistory();lyricsLoadToken++;restoreLyricsDraft(prepared);rememberLyricsDraft();
+ $('lyricsStatus').textContent=`${prepared.order.length} slides ready. Undo restores the previous breaks.`;
+}
+$('btnLyricsSmartSplit').addEventListener('click',()=>splitLyricsDraft(true));
+$('btnLyricsSplitLines').addEventListener('click',()=>splitLyricsDraft(false));
+$('songLyrics').addEventListener('paste',()=>setTimeout(()=>splitLyricsDraft(true),0));
 $('btnLyricsDefaultOrder').addEventListener('click',()=>{lyricsHistory();lyricsOrder=LY.parse($('songLyrics').value).map((_,i)=>i);updateSongSlidesPreview();rememberLyricsDraft();});
 $('btnLyricsUndo').addEventListener('click',()=>{const previous=lyricsUndo.pop();if(previous){restoreLyricsDraft(JSON.parse(previous));rememberLyricsDraft();}});
 $('btnLyricsPrev').addEventListener('click',prev);$('btnLyricsNext').addEventListener('click',next);

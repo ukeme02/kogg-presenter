@@ -125,6 +125,7 @@ function render(state) {
   const broadcast=typeof BROADCAST!=='undefined'&&BROADCAST;
   if(typeof window!=='undefined'&&window.KOGGStream?.route)state=window.KOGGStream.route(state,broadcast);
   const layout=outputLayout(state),lower=layout.startsWith('lower-'),clear=layout!=='full-background';
+  const lowerSettings=typeof window!=='undefined'&&window.KOGGStream?.lowerThirdSettings(state.lowerThirdSettings);
   if(typeof document!=='undefined'){
     document.body.classList.toggle('broadcast-lower',layout==='broadcast-lower');
     document.body.classList.toggle('output-lower',lower);
@@ -132,9 +133,15 @@ function render(state) {
     document.body.classList.toggle('output-lower-transparent',layout==='lower-transparent');
     document.documentElement.classList.toggle('output-clear',clear);
     document.body.classList.toggle('output-clear',clear);
+    document.documentElement.classList.toggle('overlay',OVERLAY&&clear);
+    document.body.classList.toggle('overlay',OVERLAY&&clear);
+    if(lowerSettings){
+      document.documentElement.style?.setProperty?.('--lower-slide-inset',lowerSettings.slideInset+'vh');
+      document.documentElement.style?.setProperty?.('--lower-tag-inset',lowerSettings.tagInset+'vh');
+    }
   }
   renderNotesAlert(state.mode === 'blank' ? null : state.alert);
-  renderLowerThird(state.mode === 'blank' ? null : state.lowerThird);
+  renderLowerThird(state.mode === 'blank' ? null : state.lowerThird,lowerSettings);
   const blankOn = state.mode === 'blank' && !clear;
   $('countdown').classList.toggle('on', state.mode === 'countdown' && !OVERLAY);
   renderLogo(state);
@@ -157,6 +164,14 @@ function render(state) {
       if(slide.bullets)textEl.style.textAlign='left';   // always clean text — numbers live only in the operator preview
       const versionName=state.scripture?.versionName||(['nlt:NLT','api:NIV'].includes(slide.scriptureRef?.translation)?slide.scriptureRef.translation.split(':')[1]:'');
       labelEl.textContent = plain(slide.label) + (versionName?' • '+versionName:'');
+      if(lowerSettings&&(lower||layout==='broadcast-lower')){
+        const showLabel=(lowerSettings.showLabel??(t.showLabel!==false))&&!!labelEl.textContent;
+        labelEl.style.display=showSlide&&showLabel?'':'none';
+        labelEl.style.visibility=showLabel?'visible':'hidden';
+        const root=document.documentElement.style;
+        root?.setProperty?.('--lower-label-space',showLabel?`calc(${labelEl.offsetHeight || 0}px + 0.5vh)`:'0px');
+        root?.setProperty?.('--lower-credit-space',credit&&!credit.hidden?`calc(${credit.offsetHeight || 0}px + 0.8vh)`:'0px');
+      }
       textEl.style.fontSize = t.fontSize + 'vh';
       fitText(false,t.fillScreen!==false,displayNumber(t.fontScale,1,.2,1));
     }
@@ -230,19 +245,22 @@ function renderNotesAlert(alert){
  if(el.offsetHeight)document.documentElement?.style?.setProperty('--notes-alert-height',el.offsetHeight+'px');
 }
 
-function renderLowerThird(lt) {
+function renderLowerThird(lt,settings) {
   const on = !!(lt && lt.on && (lt.l1 || lt.l2));
   const el = $('lowerThird');
   const entering=el.classList.contains?.('lt-hidden')!==false;
   el.classList.toggle('lt-hidden', !on);
   document.documentElement.classList.toggle('has-live-tag',on);
+  const edge=settings?.tagEdge||'bottom';
+  document.documentElement.classList.toggle('live-tag-top',on&&edge==='top');
   if (on) {
     const look=window.KOGGStream?.look(lt);
     if(look){for(const k of ['style','position','size'])el.setAttribute('data-'+k,look[k]);el.style.setProperty('--lt-accent',look.accent);}
+    el.setAttribute('data-edge',edge);
     $('ltLine1').textContent = lt.l1 || '';
     $('ltLine2').textContent = lt.l2 || '';
     $('ltLine2').style.display = lt.l2 ? '' : 'none';
-    if(el.offsetHeight){const clearance=el.offsetHeight+(parseFloat(getComputedStyle(el).bottom)||0)+window.innerHeight*.025;document.documentElement.style.setProperty('--live-tag-clearance',clearance+'px');}
+    if(el.offsetHeight){const clearance=el.offsetHeight+(parseFloat(getComputedStyle(el)[edge])||0)+window.innerHeight*.025;document.documentElement.style.setProperty('--live-tag-clearance',clearance+'px');}
     if(entering){el.classList.remove('lt-animate');void el.offsetWidth;el.classList.add('lt-animate');}
   }
 }

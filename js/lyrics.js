@@ -23,8 +23,48 @@
  function layout(value){return ['lower','transparent'].includes(value)?value:'full';}
  function ordered(song){const sections=parse(song.lyrics);const order=Array.isArray(song.order)&&song.order.length?song.order:sections.map((_,i)=>i);return order.filter(i=>Number.isInteger(i)&&sections[i]).map(i=>({...sections[i],sourceIndex:i}));}
  function slides(song){return ordered(song).map(s=>({text:s.text,label:song.title+(s.section?' — '+s.section:'')}));}
- function splitLines(sections,count=4){count=Number(count);if(!Number.isInteger(count)||count<1||count>12)throw Error('Choose 1–12 lines per slide.');return sections.flatMap(s=>{const lines=s.text.split('\n').map(x=>x.trim()).filter(Boolean).flatMap(line=>{if(line.length<=100)return [line];const parts=[];let current='';for(const word of line.split(/\s+/)){if(current&&current.length+word.length+1>70){parts.push(current);current='';}current+=(current?' ':'')+word;}if(current)parts.push(current);return parts;});const result=[];for(let i=0;i<lines.length;i+=count)result.push({...s,text:lines.slice(i,i+count).join('\n')});return result;});}
- function prepare(song,count=4){const original=parse(song.lyrics),groups=original.map(s=>splitLines([s],count)),starts=[];let n=0;for(const g of groups){starts.push(n);n+=g.length;}const order=(song.order?.length?song.order:original.map((_,i)=>i)).filter(i=>Number.isInteger(i)&&groups[i]).flatMap(i=>groups[i].map((_,j)=>starts[i]+j));return {...song,lyrics:serialize(groups.flat()),order,linesPerSlide:count};}
+ function wrapLine(line,trigger,width){
+  if(line.length<=trigger)return [line];
+  const parts=[];
+  let current='';
+  for(const word of line.split(/\s+/)){
+   if(current&&current.length+word.length+1>width){parts.push(current);current='';}
+   current+=(current?' ':'')+word;
+  }
+  if(current)parts.push(current);
+  return parts;
+ }
+ function smartBreaks(lines,count){
+  const cost=new Array(lines.length+1).fill(Infinity),next=[];
+  cost[lines.length]=0;
+  for(let start=lines.length-1;start>=0;start--){
+   let length=0;
+   for(let end=start+1;end<=Math.min(start+count,lines.length);end++){
+    const line=lines[end-1],total=end-start;
+    length+=line.length;
+    const phraseBreak=end===lines.length?0:/[.!?…][”"'’)]*$/.test(line)?-5:/[,;:][”"'’)]*$/.test(line)?-2:0;
+    const orphan=total===1&&lines.length>1&&count>1?18:0;
+    const score=24+Math.pow(count-total,2)+orphan+phraseBreak+Math.max(0,length-count*50)/10+cost[end];
+    if(score<=cost[start]){cost[start]=score;next[start]=end;}
+   }
+  }
+  return next;
+ }
+ function splitLines(sections,count=4,{smart=false}={}){
+  count=Number(count);
+  if(!Number.isInteger(count)||count<1||count>12)throw Error('Choose 1–12 lines per slide.');
+  return sections.flatMap(section=>{
+   const lines=section.text.split('\n').map(line=>line.trim()).filter(Boolean).flatMap(line=>wrapLine(line,smart?72:100,smart?64:70));
+   const next=smart?smartBreaks(lines,count):null,result=[];
+   for(let start=0;start<lines.length;){
+    const end=next?next[start]:start+count;
+    result.push({...section,text:lines.slice(start,end).join('\n')});
+    start=end;
+   }
+   return result;
+  });
+ }
+ function prepare(song,count=4,options){const original=parse(song.lyrics),groups=original.map(s=>splitLines([s],count,options)),starts=[];let n=0;for(const g of groups){starts.push(n);n+=g.length;}const order=(song.order?.length?song.order:original.map((_,i)=>i)).filter(i=>Number.isInteger(i)&&groups[i]).flatMap(i=>groups[i].map((_,j)=>starts[i]+j));return {...song,lyrics:serialize(groups.flat()),order,linesPerSlide:count};}
 
  function key(song){return String(song.title||'').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+String(song.author||'').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');}
  function duplicate(songs,song){return songs.find(s=>s.id!==song.id && (key(s)===key(song) || String(s.lyrics).trim()===String(song.lyrics).trim()));}

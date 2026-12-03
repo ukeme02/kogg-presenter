@@ -62,6 +62,44 @@ test('expiry is enforced on commands even before a throttled heartbeat runs',asy
  assert.equal(x.count,0);assert.equal(await phone.command('next'),false);assert.match(x.operatorStatus.at(-1),/expired/);
  phone.stop();x.operator.stop();
 });
+
+test('an idle heartbeat confirms the current revision without resending or repainting the slide',async()=>{
+ const x=fixture(),phone=await x.connect(),count=x.states.length;
+ x.packets.length=0;
+ phone.wake();await settle();
+ assert.deepEqual(x.packets.map(p=>p.type),['hello','pulse']);
+ assert.equal(x.states.length,count);
+ x.setLive({text:'New slide from the laptop'});
+ phone.wake();await settle();
+ assert.equal(x.packets.at(-1).type,'state');
+ assert.equal(x.states.at(-1).state.text,'New slide from the laptop');
+ phone.disconnect();x.operator.stop();
+});
+
+test('bursts of laptop changes send the latest slide and skip intermediate snapshots',async()=>{
+ const x=fixture(),phone=await x.connect();
+ const original=x.clients[0].send;
+ let finish;
+ x.clients[0].send=async p=>{if(p.type==='state'&&p.text==='First change')await new Promise(r=>finish=r);await original(p);};
+ x.packets.length=0;
+ x.setLive({text:'First change'});const sending=x.operator.publish();await settle();
+ x.setLive({text:'Intermediate'});x.operator.publish();
+ x.setLive({text:'Latest'});x.operator.publish();
+ finish();await sending;
+ assert.deepEqual(x.packets.map(p=>p.text),['First change','Latest']);
+ x.operator.publish();await settle();assert.equal(x.packets.length,2);
+ phone.disconnect();x.operator.stop();
+});
+
+test('a stalled send cannot hold the command promise past its confirmation deadline',async()=>{
+ const x=fixture(),phone=await x.connect();
+ x.clients[1].send=()=>new Promise(()=>{});
+ const command=phone.command('next');await settle();
+ x.timers.find(t=>!t.cancelled&&t.ms===6000).fn();
+ assert.equal(await command,false);
+ assert.equal(x.states.at(-1).active,false);
+ phone.disconnect();x.operator.stop();
+});
 test('stopping during startup prevents opening a superseded connection',async()=>{
  let finish,connections=0;const operator=createOperator({canStart:()=>new Promise(r=>finish=r),transport:{createPair(){connections++;return {};},connect(){throw Error('must not connect');}},snapshot:()=>({})});
  const pending=operator.start();operator.stop();finish();await pending;assert.equal(connections,0);

@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v148';
+const CACHE = 'kogg-presenter-v149';
 const ASSETS = [
   './css/landing-editorial.css',
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
@@ -17,12 +17,12 @@ const OPTIONAL_ASSETS = ['./data/hymns-extra.json','./data/web.json','./data/asv
 const ASSET_HASHES = {
   "./css/landing-editorial.css": "a2bf45a2deac295d4a42123bf952f764c7c5d5d7ba6b16173b994a95110dc735",
   "./wifi-remote/index.html": "77886a43602fb1825b41f76ee30fc77730716928a6407b268b4bd62af6bbbb5f",
-  "./wifi-remote/sw.js": "6c5edfd3a2bc385edbc298715bba2722cc223b3f12a704214e32fa822d331d9a",
+  "./wifi-remote/sw.js": "1e64bafbaeaea1e65c927377fbb8094f64d471dda89f858d618b501e417cfa74",
   "./css/remote.css": "0f11fc5fcc0762265eecbec39f14db3f1e77255640f393cbfe4a3a631784d3c4",
   "./css/wifi-remote.css": "23cd80b84907376af0f559adb10c97a689eaff5058fb4753dc7729811b4c7480",
   "./js/wifi-transport.js": "50e7b0159df25a15576998eddff4826d8ee74265d299605538a94b692f6f1710",
   "./js/wifi-pairing.js": "e8b0d9a970b2dfe7682285c1954327bebfa0fcec417bb150a84efee0062e8fcb",
-  "./js/wifi-remote.js": "7b709235ad94d5c65afe57fcb7cf0901a6c964b916a8b4e850b09515c1697fc0",
+  "./js/wifi-remote.js": "fec6c4eb24b1d9841f449be43bb9be3bca2815b06de7eaf43f4f3076727aa648",
   "./js/wifi-remote-operator.js": "9342420e8019fb588b5ab294663d96699fd69cf27766e6a101089a38673e6b97",
   "./js/vendor/qrcode.js": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
   "./js/vendor/jsqr.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
@@ -64,8 +64,8 @@ const ASSET_HASHES = {
   "./js/stream.js": "7119a9dcb1bc86d29e61e58f6854121ed338a0190beb03fb6add534ed85bfbec",
   "./js/stream-deck.js": "0b50d00246742af77984704a55fe47eb475d0c8362cbf571a0c64c83af99ef1c",
   "./js/remote-operator.js": "356db0dd516a98d2e5f9ac48b196deebba48deb7c609cacabd380a147e596930",
-  "./js/cloud-transport.js": "89ae88f9b450f50c330052ee2562a300495a15b2ce7aaa72140700be8706f37b",
-  "./js/cloud-remote-session.js": "a49be4c50b89110a70bf6eb9b1a3c1c2dbce3fc5f47b47a79c9a4d21211f06f7",
+  "./js/cloud-transport.js": "2714206a89c96d47cfc524c4f94198f64c880818a9f2e7a47fa904534cf57719",
+  "./js/cloud-remote-session.js": "67ffce806a74c2451df725e699a342740e3273d821c5de936ed6ecf50b265dc9",
   "./js/cloud-remote-operator.js": "c57f49374b6cfcec56a245e1b727cfa127a5b977df28512cae517548083d2a44",
   "./js/rehearsal.js": "3ffad2100c3de696500bdf5213808d2ba18354d1c81c198d7198b2acfe1bc7c1",
   "./js/rehearsal-deck.js": "9ded76d2a063babe8e36819058cc57b595ae965df3627b47379b6208111bb2c7",

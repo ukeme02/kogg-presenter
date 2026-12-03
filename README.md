@@ -293,23 +293,17 @@ Lyrics search checks saved songs first, then automatically searches the connecte
 
 Use **Display layout** beside **Output** to set the format for room displays and OBS, move the lower-third slide band, and edit a name tag. In **Stream → Feeds**, set the optional theme and layout defaults for a separate broadcast feed. Choose **Separate broadcast** as the source content in OBS to receive that feed. With the advanced bridge, copy the **Browser Source → Separate broadcast** URL and keep the local operator running.
 
-### Phone remote on church Wi-Fi
+### Phone remote
 
-This optional remote uses the existing local bridge; the hosted website alone does not provide LAN remote control. The laptop needs Node.js for the bridge. Once running, no internet or account is needed.
+1. On the laptop, choose **Connect phone** in the top toolbar, then **Connect phone** in the dialog.
+2. Scan the QR code with the phone camera or open the copied pairing link. Both devices need internet. No account or installation is required.
+3. Use **Previous**, **Next**, **Blank**, and **Resume** on the phone. Keep the laptop console open and choose **Disconnect phones** when finished. The private link grants control until the session ends or expires.
 
-1. On the laptop, run `node tools/obs-relay.cjs --remote` and open `http://127.0.0.1:8766/`.
-2. In **Stream → Phone remote**, create a pairing link. If multiple network addresses are listed, select the one reachable from the church Wi-Fi.
-3. Open that private link on a phone connected to the same trusted network. Use Previous, Next, Blank and Resume. Keep the laptop operator open; another operator tab cannot take control while it is connected.
-4. **Disconnect phones** revokes all old links. Stopping the bridge also ends access. Opening the bridge without `--remote` keeps its previous loopback-only behavior.
+The online remote uses Supabase Realtime Broadcast. Each session has a random channel and AES-GCM key. Commands and current-slide snapshots travel encrypted between the devices without being saved to your library. The phone waits for the laptop to confirm each command.
 
-Allow the bridge through the laptop firewall on the intended private network if your OS asks. Guest networks with client isolation cannot connect the phone to the laptop. The remote uses local HTTP, so use a trusted network and keep pairing links private. The server restricts remote clients to the phone page and authenticated current-slide/control APIs; full output snapshots remain laptop-only.
+For direct Wi-Fi, expand **Connect without internet**. Open the console and phone setup page online once and wait for both offline-ready messages. With both devices on the same Wi-Fi, start pairing and scan the laptop's code with the phone, then scan the phone's reply with the laptop. You can also copy and paste the reply code. Keep both pages open. Guest networks with client isolation can prevent pairing.
 
-
-### Online phone remote with Sync
-
-Choose **Sync**, sign in, then use **Stream → Phone remote · online Sync → Start online remote**. Open the private pairing link on the phone and sign in there. Both devices need internet; the Node bridge is not used. Stop online remote, sign out, or leave Sync to revoke the operator session. The link itself grants presentation control, so share it only with your operator.
-
-The remote uses the existing Supabase Broadcast service as transport. Each short-lived session has a random channel and AES-GCM key; packets are encrypted on the sending device and authenticated/decrypted by the paired device. No remote commands or current-slide snapshots are written to the saved-library row. It does not require a new database table or RLS migration. A server acknowledgement is not shown as success: the phone waits for the operator's command acknowledgement. Keep device clocks accurate. If Realtime Broadcast is disabled in the Supabase project, connection reports an error and controls stay disabled.
+To use the optional local bridge, run `node tools/obs-relay.cjs --remote` on the laptop and open `http://127.0.0.1:8766/`. Open **Connect phone → Local bridge**, create a pairing link, and open it on a phone on the same trusted network. **Disconnect phones** or stopping the bridge revokes access. The bridge uses local HTTP and may need firewall permission on the private network.
 
 
 ### Private service rehearsal

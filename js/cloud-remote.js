@@ -1,10 +1,10 @@
 (()=>{'use strict';const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-command]')];let pair;
  try{const saved=location.hash.startsWith('#pair=')?decodeURIComponent(location.hash.slice(6)):sessionStorage.getItem('kogg-cloud-pair');if(saved){pair=JSON.parse(atob(saved));try{sessionStorage.setItem('kogg-cloud-pair',saved);}catch{}history.replaceState(null,'',location.pathname);}}catch{}
  const remote=window.KOGGCloudSession.createPhone({pair,transport:window.KOGGCloudTransport,
-  onForget(){try{sessionStorage.removeItem('kogg-cloud-pair');}catch{}},
+  onForget(){try{sessionStorage.removeItem('kogg-cloud-pair');}catch{}$('remoteReconnect').hidden=true;},
   onStatus(message){if($('remoteStatus').textContent!==message)$('remoteStatus').textContent=message;},
   onState(state,{active,pending}){
-   $('remoteConnection').textContent=active?'CONNECTED':pending?'SENDING':'NOT CONNECTED';$('remoteConnection').dataset.connected=String(active);
+   $('remoteConnection').textContent=pending?'SENDING':active?'CONNECTED':'NOT CONNECTED';$('remoteConnection').dataset.connected=String(active);
    $('remoteLabel').textContent=state?.label||'Your presentation will appear here';
    $('remoteText').textContent=state?.mode==='blank'?'Screen is blank':state?.mode==='logo'?'Logo screen':state?.text||'';
    $('remotePosition').textContent=state?.total?(state.index+1)+' / '+state.total:'';

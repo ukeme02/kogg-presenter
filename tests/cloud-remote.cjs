@@ -5,35 +5,31 @@ test('guest clients exchange paired packets without an account and Stop closes t
 test('expired pairing links cannot encrypt or decrypt control packets',async()=>{const pair=M.createPair();assert.ok(pair.expiresAt>Date.now());const packet=await M.seal(pair,{type:'hello'});const expired={...pair,expiresAt:Date.now()-1};await assert.rejects(M.open(expired,packet),/expired/);await assert.rejects(M.seal(expired,{type:'hello'}),/expired/);});
 
 
-test('guest factory is lazy, shares one isolated client and disables account persistence',async()=>{const fs=require('node:fs'),vm=require('node:vm');let calls=0,options;const client={};const win={KOGG_SUPABASE:{url:'https://example.supabase.co',anonKey:'public-test-key'},get KOGGSync(){throw Error('Do not touch Sync');},supabase:{createClient(url,key,o){calls++;assert.equal(url,'https://example.supabase.co');assert.equal(key,'public-test-key');options=o;return client;}}};vm.runInNewContext(fs.readFileSync('js/cloud-transport.js','utf8'),{window:win,TextEncoder,btoa,atob});assert.equal(calls,0);const [a,b]=await Promise.all([win.KOGGCloudTransport.getGuestClient(),win.KOGGCloudTransport.getGuestClient()]);assert.equal(a,client);assert.equal(b,client);assert.equal(calls,1);assert.equal(options.auth.persistSession,false);assert.equal(options.auth.autoRefreshToken,false);assert.equal(options.auth.detectSessionInUrl,false);assert.equal(options.auth.storageKey,'kogg-remote-guest');});
+test('guest factory is lazy, shares one isolated client and disables account persistence',async()=>{const fs=require('node:fs'),vm=require('node:vm');let calls=0,options;const client={};const win={KOGG_SUPABASE:{url:'https://example.supabase.co',anonKey:'public-test-key'},get KOGGSync(){throw Error('Do not touch Sync');},supabase:{createClient(url,key,o){calls++;assert.equal(url,'https://example.supabase.co');assert.equal(key,'public-test-key');options=o;return client;}}};vm.runInNewContext(fs.readFileSync('js/cloud-transport.js','utf8'),{window:win,TextEncoder,TextDecoder,btoa,atob});assert.equal(calls,0);const [a,b]=await Promise.all([win.KOGGCloudTransport.getGuestClient(),win.KOGGCloudTransport.getGuestClient()]);assert.equal(a,client);assert.equal(b,client);assert.equal(calls,1);assert.equal(options.auth.persistSession,false);assert.equal(options.auth.autoRefreshToken,false);assert.equal(options.auth.detectSessionInUrl,false);assert.equal(options.auth.storageKey,'kogg-remote-guest');});
 
-test('missing deployment configuration fails before loading any remote tools',async()=>{const fs=require('node:fs'),vm=require('node:vm');const win={get document(){throw Error('Must not download tools');}};vm.runInNewContext(fs.readFileSync('js/cloud-transport.js','utf8'),{window:win,TextEncoder,btoa,atob});await assert.rejects(win.KOGGCloudTransport.getGuestClient(),/not configured/);});
+test('missing deployment configuration fails before loading any remote tools',async()=>{const fs=require('node:fs'),vm=require('node:vm');const win={get document(){throw Error('Must not download tools');}};vm.runInNewContext(fs.readFileSync('js/cloud-transport.js','utf8'),{window:win,TextEncoder,TextDecoder,btoa,atob});await assert.rejects(win.KOGGCloudTransport.getGuestClient(),/not configured/);});
 
-test('outage fails before loading the SDK and a later retry can connect',async()=>{
+test('known offline devices skip the SDK and a Realtime failure can be retried directly',async()=>{
  const fs=require('node:fs'),vm=require('node:vm');
- let fetches=0,clients=0,online=false;
- const channel={on(){return this;},subscribe(callback){callback('SUBSCRIBED');}};
+ let clients=0,joinStatus='CHANNEL_ERROR',removed=0;
+ const channel=()=>({on(){return this;},subscribe(callback){callback(joinStatus);}});
  const win={
   KOGG_SUPABASE:{url:'https://example.supabase.co',anonKey:'public-test-key'},
-  async fetch(url,{headers,signal}){
-   fetches++;
-   assert.equal(url.pathname,'/auth/v1/health');
-   assert.equal(headers.apikey,'public-test-key');
-   assert.equal(signal.aborted,false);
-   if(!online)throw new TypeError('DNS lookup failed');
-   return {ok:true};
-  },
-  supabase:{createClient(){clients++;return {channel:()=>channel,removeChannel(){}};}}
+  navigator:{onLine:false},
+  async fetch(){assert.fail('Pairing should join Realtime without a separate health request.');},
+  supabase:{createClient(){clients++;return {channel,removeChannel(){removed++;}};}}
  };
  vm.runInNewContext(fs.readFileSync('js/cloud-transport.js','utf8'),{
-  window:win,TextEncoder,btoa,atob,crypto,AbortController,URL,setTimeout,clearTimeout
+  window:win,TextEncoder,TextDecoder,btoa,atob,crypto,setTimeout,clearTimeout
  });
  const transport=win.KOGGCloudTransport,pair=transport.createPair();
- await assert.rejects(transport.connect(pair,()=>{}),/Connect without internet/);
+ await assert.rejects(transport.connect(pair,()=>{}),/pair over Wi-Fi/);
  assert.equal(clients,0);
- online=true;
+ win.navigator.onLine=true;
+ await assert.rejects(transport.connect(pair,()=>{}),/Connect without internet/);
+ assert.equal(removed,1);
+ joinStatus='SUBSCRIBED';
  const session=await transport.connect(pair,()=>{});
- assert.equal(fetches,2);
  assert.equal(clients,1);
  session.close();
 });

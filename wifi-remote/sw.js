@@ -1,5 +1,5 @@
 /* Small independent phone cache: no Bible library or cloud SDK download. */
-const CACHE='kogg-wifi-remote-v143';
+const CACHE='kogg-wifi-remote-v149';
 const FILES=['./','../css/remote.css','../css/wifi-remote.css','../fonts/NunitoSans-Variable.woff2','../icons/kogg-symbol-white.svg','../icons/icon.svg','../js/wifi-transport.js','../js/wifi-pairing.js','../js/cloud-remote-session.js','../js/wifi-remote.js','../js/vendor/qrcode.js','../js/vendor/jsqr.js'];
 const key=input=>{const u=new URL(input,self.location.href);u.hash='';u.search='';if(u.pathname.endsWith('/wifi-remote/index.html')||u.pathname.endsWith('/wifi-remote/index'))u.pathname=u.pathname.replace(/index(?:\.html)?$/,'');return u.href;};
 const clean=r=>r.redirected?new Response(r.body,{status:r.status,statusText:r.statusText,headers:r.headers}):r;

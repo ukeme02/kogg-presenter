@@ -3138,10 +3138,13 @@ function toggleExplorer(force){const settings=LS.get(K.settings,{});settings.sho
 function applyOperatorTheme(light) {
   document.body.classList.toggle('light', light);
   $('feTheme').textContent = light ? '☀' : '🌙';
-  LS.set(K.settings, Object.assign(LS.get(K.settings, {}), { light }));
 }
-$('feTheme').addEventListener('click', () =>
-  applyOperatorTheme(!document.body.classList.contains('light')));
+applyOperatorTheme(LS.get(K.settings, {})?.light !== false);
+$('feTheme').addEventListener('click', () => {
+  const light = !document.body.classList.contains('light');
+  applyOperatorTheme(light);
+  LS.set(K.settings, { ...LS.get(K.settings, {}), light });
+});
 
 /* Strong's numbers — the toggle controls the tap-to-define word numbers
    in the "On the projector" preview (the projector itself always shows
@@ -3504,7 +3507,6 @@ rebuildCustomOptions();      // custom versions must exist in the select before 
 rebuildConnectedOptions();   // licensed connected versions (NLT/NIV managed; other API.Bible editions with your key)
 renderLicensedControls();
 if (savedSettings.currentTranslation && [...$('translationSelect').options].some(o => o.value === savedSettings.currentTranslation)) $('translationSelect').value = savedSettings.currentTranslation;
-if (savedSettings.light) applyOperatorTheme(true);
 
 /* first run: quietly add the bundled public-domain starter hymns */
 (async function seedStarterHymns() {

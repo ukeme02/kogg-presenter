@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v143';
+const CACHE = 'kogg-presenter-v144';
 const ASSETS = [
   './css/landing-editorial.css',
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
@@ -31,8 +31,8 @@ const ASSET_HASHES = {
   "./js/media.js": "e6ee2ab9c19eb553a91bc736c42d095554d67b32550f5638f94b2caae758d0cb",
   "./js/media-deck.js": "f66a3bb4ac806f1a2f44fe3c475c20032fe63914a6bfe16a9587ce75f1ab947d",
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
-  "./": "52bcd8ddd713f9047533386a9b3cdccd8e763b875c635273c35830cb1f5e0fd7",
-  "./index.html": "52bcd8ddd713f9047533386a9b3cdccd8e763b875c635273c35830cb1f5e0fd7",
+  "./": "6689cfd2d9cec54aff4a513fb4aac68aa8d8981b1e75ffc4edf66987ae54c926",
+  "./index.html": "6689cfd2d9cec54aff4a513fb4aac68aa8d8981b1e75ffc4edf66987ae54c926",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
   "./landing.html": "2e474672a0ab511fcc18e3edcba3ea9d58a6efa9871127d7373070403756c646",
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
@@ -44,7 +44,7 @@ const ASSET_HASHES = {
   "./js/landing-tour.js": "9d4a74a9c470a38a31b68d9b10893502d461a5428401d72ccb1a0203a65fec3e",
   "./js/landing-experience.js": "69cee2145444bb1cf4f1ac16c7e3be6e6ddae0e5ef66ec3b93f4f89c4fe9a62e",
   "./css/landing-experience.css": "160a8a532061ddbe0211dfc5cbb0eb149d06e2d08a7c9de4214acb2a874cd477",
-  "./js/app.js": "c928bd8cd9c76a170b1a911957544d6c5c5a6aba3cd6b8ecf4caab50c5b18727",
+  "./js/app.js": "08bc2cd44f5b4d26b989237677754e35a76079478920b95e865142029ad5e041",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "bc4bd5d1fc4b3773e0443fe1be275cb4682944f39bcf1e3933a7256506b19676",
   "./js/sync.js": "d447cd697db6291039db9f961e2f86b157e54b9073e13cc517aa1311c1c8c083",
@@ -83,7 +83,7 @@ const ASSET_HASHES = {
   "./data/hymnary-sources.txt": "9b2bf737a72571c502c81769d25cd5b6888e55e9c546b87c8a07774484429361",
   "./data/bible-sources.txt": "0679761749aabaf2388a0f55760fc6fd6e0c258a6980c06f1c4371a4df7f2292",
   "./fonts/NunitoSans-Variable.woff2": "2aa25c4d77cd59bc487ac0318544c175a33b8fd3cf6df4583854b07dcf9497a5",
-  "./manifest.webmanifest": "609a751b1c2f44b406ffd2dc0713f1aa901cccd5af1ce3fe06cf2ee64a66cfb6",
+  "./manifest.webmanifest": "a641166bcd0ca03155b460d58c6443ac7398eb3aa4c3ff43f69f6368b1b217e2",
   "./icons/kogg-symbol.svg": "182327147c07285aa5d839c0fa4701d1dd3f35a2018d821e0f90c84c19a0a4ca",
   "./icons/kogg-symbol-light.svg": "22f7fe9f168bb86ecb27a83c4749504f0132c73bf502f54901f5c543b0712fd2",
   "./icons/kogg-symbol-white.svg": "0578bc70b82a13978981edd3292e18f3795f008b10647a1140c096a84d39617e",

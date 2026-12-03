@@ -1,6 +1,19 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8'),app=fs.readFileSync('js/app.js','utf8');
 
+test('the operator defaults to light and reopens with the chosen mode',()=>{
+ const {context,elements,storage}=boot();
+ assert.equal(context.document.body.classList.contains('light'),true);
+ assert.equal(elements.get('feTheme').textContent,'☀');
+ elements.get('feTheme').click();
+ assert.equal(JSON.parse(storage.get('cp_settings')).light,false);
+ const reopened=boot({saved:new Map([['cp_settings',storage.get('cp_settings')]])});
+ assert.equal(reopened.context.document.body.classList.contains('light'),false);
+ assert.equal(reopened.elements.get('feTheme').textContent,'🌙');
+ reopened.elements.get('feTheme').click();
+ assert.equal(JSON.parse(reopened.storage.get('cp_settings')).light,true);
+});
+
 test('a delayed Strong’s lookup cannot overlay a newer output, and the latest word click wins',async()=>{
  const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));
  await vm.runInContext('goLiveScripture({bookIdx:42,ch:3,vFrom:16,vTo:16})',context);
@@ -113,6 +126,11 @@ function boot({recognition,session=new Map(),saved=new Map()}={}){
  for(const id of groups){const group=elements.get(id),descriptor=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(group,'innerHTML',{get(){return descriptor.get.call(this);},set(value){this.options=[];descriptor.set.call(this,value);elements.get('translationSelect').options=[...baseOptions,...groups.flatMap(key=>elements.get(key).options)];}});}
  const storage=new Map([['cp_settings',JSON.stringify({mode:'local',starterSeeded:true,hymnPackVersion:'traditional-basic-v1'})],...saved]);
  const document={getElementById:id=>elements.get(id)||null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>new Element(),addEventListener(){},removeEventListener(){},body:new Element(),head:new Element()};
+ const bodyClasses=new Set();
+ document.body.classList={
+  toggle(name,on){if(on)bodyClasses.add(name);else bodyClasses.delete(name);},
+  contains:name=>bodyClasses.has(name),
+ };
  const context=vm.createContext({console,document,window:{matchMedia:()=>({matches:false}),SpeechRecognition:recognition,innerWidth:1280,innerHeight:720,KOGGSync:{configured:false},KOGGMedia:require('../js/media.js'),KOGGLibrary:require('../js/library.js'),KOGGScripture:require('../js/scripture-tools.js'),KOGGContent:require('../js/content.js'),KOGGBibleDownloads:require('../js/bible-downloads.js'),KOGGNotes:require('../js/notes.js'),KOGGSlides:require('../js/slides.js'),KOGGStream:require('../js/stream.js'),KOGGLyrics:require('../js/lyrics.js'),KOGGLyricsSources:require('../js/lyrics-sources.js'),addEventListener(){}},navigator:{onLine:false,userAgent:'Audit',platform:'',maxTouchPoints:0},location:{href:'http://127.0.0.1/index.html',protocol:'http:',pathname:'/index.html',search:'',hash:''},sessionStorage:{getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)},AbortController,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},setTimeout:()=>1,clearTimeout(){},URL,URLSearchParams,Blob,requestAnimationFrame(){},getComputedStyle:()=>({}),alert(){},confirm:()=>true,Event:class{constructor(type){this.type=type;}},fetch:async file=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(file,'utf8'))})});
  const sources=require('../js/lyrics-sources.js');context.window.KOGGLyricsSources={...sources,search:(q,o)=>sources.search(q,{...o,fetcher:(...a)=>context.fetch(...a)}),lookup:(song,o)=>sources.lookup(song,{...o,fetcher:(...a)=>context.fetch(...a)}),importLink:(raw,o)=>sources.importLink(raw,{...o,fetcher:(...a)=>context.fetch(...a)})};
  context.window.fetch=(...args)=>context.fetch(...args);context.window.crypto=require('node:crypto').webcrypto;

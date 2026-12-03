@@ -20,13 +20,13 @@
   const status=message=>o.onStatus?.(message);
   function refresh(){const next=o.snapshot();if(JSON.stringify(next)!==JSON.stringify(view)){view=next;revision++;}return {type:'state',...view,revision};}
   async function publish(){const session=connection;if(!session||!ready)return;const state=refresh();try{await session.send(state);}catch{if(session===connection)status('Connection interrupted. Reconnecting…');}}
-  function stop(message='Online remote stopped. Create a new link to connect again.'){
+  function stop(message='Phone disconnected.'){
    generation++;const old=connection;connection=null;ready=false;busy=false;lastPhone=0;clear(timer);handled.clear();o.onLink?.('');status(message);
    // The laptop stops accepting commands immediately, even if revocation cannot be delivered.
    closeAfter(old,{type:'ended'},set,clear);
   }
   async function start(){
-   stop('Connecting online remote…');const run=generation;let session;
+   stop('Connecting…');const run=generation;let session;
    try{
     await o.canStart?.();if(run!==generation)return;const pair=o.transport.createPair();
     const receive=async packet=>{
@@ -55,7 +55,7 @@
      if(state==='SUBSCRIBED'&&connection){status('Connection restored. Waiting for the phone…');publish();}
     });
     if(run!==generation){session.close();return;}
-    connection=session;ready=true;revision=0;view={};refresh();o.onLink?.(pair);status('Scan the code or open the private link on your phone. No account needed.');
+    connection=session;ready=true;revision=0;view={};refresh();o.onLink?.(pair);if(o.pairingMessage!==false)status('Scan the QR code with your phone camera.');
     function tick(){if(run!==generation)return;if(expired(pair,now)){stop('Pairing expired. Start a new online remote.');return;}if(lastPhone&&now()-lastPhone>STALE_MS){lastPhone=0;status('Phone is not responding. Its controls will reconnect when it returns.');}timer=set(tick,HEARTBEAT_MS);}
     tick();await publish();
    }catch(error){if(session)session.close();if(run===generation){connection=null;ready=false;o.onLink?.('');status(error.message);}}

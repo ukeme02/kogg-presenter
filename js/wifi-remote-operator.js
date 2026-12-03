@@ -1,25 +1,60 @@
 (()=>{'use strict';
  const status=$('wifiStatus'),offer=$('wifiOffer'),reply=$('wifiReply'),qr=$('wifiCode'),steps=$('wifiSteps');let peer=null,remote=null,scanStop=null,run=0;
+ const start=$('wifiStart'),stopButton=$('wifiStop'),manual=$('wifiManual');
  const snapshot=()=>KOGGCloudSession.snapshot(live);
  const stopCamera=()=>{scanStop?.();scanStop=null;$('wifiCancelScan').hidden=true;};
- function stop(){run++;stopCamera();remote?.stop('Wi-Fi remote stopped.');peer?.close();peer=null;remote=null;offer.value='';reply.value='';qr.replaceChildren();steps.hidden=true;$('wifiStop').disabled=true;$('wifiStart').disabled=false;status.textContent='Stopped. The projected slide is unchanged.';}
- async function accept(value){try{if(!peer)throw Error('Start pairing first.');await peer.accept(value);reply.value='';stopCamera();status.textContent='Reply received. Connecting directly over Wi-Fi…';}catch(error){status.textContent=error.message;}}
- $('wifiStart').addEventListener('click',async()=>{
-  stop();const current=run;$('wifiStart').disabled=true;$('wifiStop').disabled=false;status.textContent='Preparing your Wi-Fi code…';
+ function clearPairing(){
+  stopCamera();
+  offer.value='';reply.value='';qr.replaceChildren();steps.hidden=true;manual.open=false;
+ }
+ function showIdle(){
+  clearPairing();
+  start.hidden=false;start.disabled=false;stopButton.hidden=true;
+ }
+ function stop(){
+  run++;remote?.stop('Wi-Fi remote stopped.');peer?.close();peer=null;remote=null;
+  showIdle();status.textContent='Wi-Fi remote stopped.';
+ }
+ async function accept(value){
+  const endpoint=peer;
+  try{
+   if(!endpoint)throw Error('Start Wi-Fi pairing first.');
+   await endpoint.accept(value);
+   if(endpoint!==peer||steps.hidden)return;
+   reply.value='';stopCamera();status.textContent='Reply received. Connecting…';
+  }catch(error){if(endpoint===peer)status.textContent=error.message;}
+ }
+ start.addEventListener('click',async()=>{
+  stop();const current=run;start.hidden=true;stopButton.hidden=false;
   const transport={createPair:()=>({expiresAt:Date.now()+12*60*60*1000}),async connect(pair,receive,onStatus){
-   peer=KOGGWiFiTransport.create({onPacket:receive,onStatus});const endpoint=peer;
+   peer=KOGGWiFiTransport.create({onPacket:receive,onStatus(value){
+    onStatus(value);
+    if(current===run&&value==='closed'){showIdle();status.textContent='Wi-Fi connection closed. Start pairing again.';}
+   }});const endpoint=peer;
    const token=await endpoint.offer();if(current!==run){endpoint.close();throw Error('Pairing stopped.');}
    const url=new URL('wifi-remote/',location.href);url.hash='offer='+token;offer.value=url.href;steps.hidden=false;
-   try{await KOGGWiFiUI.qr(qr,url.href,()=>current===run);}catch{status.textContent='Use the copy-code option; the QR could not be displayed.';}
+   try{await KOGGWiFiUI.qr(qr,url.href,()=>current===run&&!steps.hidden);}
+   catch{if(current===run&&!steps.hidden){manual.open=true;status.textContent='QR unavailable. Copy the pairing link instead.';}}
    if(current!==run)throw Error('Pairing stopped.');
-   status.textContent='1. On the phone, open the saved Wi-Fi remote and scan this code. 2. Scan its reply here.';
+   if(!manual.open)status.textContent='Waiting for the phone’s reply.';
    return endpoint.ready;
   }};
-  remote=KOGGCloudSession.createOperator({transport,snapshot,execute:action=>KOGGRemoteOperator.execute(action),onStatus:message=>{if(current!==run)return;status.textContent=message.replace(/online/gi,'Wi-Fi');},onLink:pair=>{if(current!==run||!pair)return;steps.hidden=true;offer.value='';reply.value='';qr.replaceChildren();stopCamera();status.textContent='Direct Wi-Fi connected. No internet or bridge needed.';}});
-  await remote.start();if(current===run)$('wifiStart').disabled=false;
+  let connected=false;
+  remote=KOGGCloudSession.createOperator({
+   transport,snapshot,pairingMessage:false,execute:action=>KOGGRemoteOperator.execute(action),
+   onStatus:message=>{if(current===run)status.textContent=message;},
+   onLink:pair=>{
+    if(current!==run||!pair)return;
+    connected=true;clearPairing();stopButton.textContent='Disconnect Wi-Fi phone';
+    status.textContent='Phone connected over Wi-Fi.';
+   }
+  });
+  stopButton.textContent='Stop Wi-Fi pairing';
+  await remote.start();
+  if(current===run&&!connected)showIdle();
  });
- $('wifiStop').addEventListener('click',stop);
- $('wifiScan').addEventListener('click',()=>{stopCamera();$('wifiCancelScan').hidden=false;status.textContent='Hold the phone’s reply code in front of this laptop’s camera.';scanStop=KOGGWiFiUI.scanner($('wifiCamera'),accept,error=>{status.textContent=error.message;$('wifiCancelScan').hidden=true;},{facingMode:'user'});});
+ stopButton.addEventListener('click',stop);
+ $('wifiScan').addEventListener('click',()=>{stopCamera();$('wifiCancelScan').hidden=false;status.textContent='Hold the phone’s reply code in front of this laptop’s camera.';scanStop=KOGGWiFiUI.scanner($('wifiCamera'),accept,error=>{status.textContent=error.message;manual.open=true;$('wifiCancelScan').hidden=true;},{facingMode:'user'});});
  $('wifiCancelScan').addEventListener('click',stopCamera);
  $('wifiUseReply').addEventListener('click',()=>accept(reply.value));$('wifiCopy').addEventListener('click',()=>KOGGWiFiUI.copy(offer,status));
  $('wifiPrepare').addEventListener('click',async()=>{const url=new URL('wifi-remote/',location.href);$('wifiPreparePanel').hidden=false;await KOGGWiFiUI.qr($('wifiPrepareCode'),url.href).catch(error=>{status.textContent=error.message;});});

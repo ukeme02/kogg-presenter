@@ -17,5 +17,5 @@
  window.addEventListener('pagehide',()=>remote.stop('Disconnected.'));
  window.addEventListener('pageshow',event=>{if(event.persisted)remote.wake();});window.addEventListener('online',()=>remote.wake());
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)remote.wake();});
- if(pair){$('remoteReconnect').hidden=false;remote.start();}else{remote.stop('On the laptop, open Stream → Phone remote → Online. Scan its QR code to connect. No account needed.');$('remoteReconnect').hidden=true;}
+ if(pair){$('remoteReconnect').hidden=false;remote.start();}else{remote.stop('On the laptop, open Stream → Phone remote → Connect phone. Scan its QR code to connect. No account needed.');$('remoteReconnect').hidden=true;}
 })();

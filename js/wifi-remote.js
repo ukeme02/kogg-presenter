@@ -1,14 +1,22 @@
 (()=>{'use strict';const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-command]')];let peer=null,remote=null,scanStop=null,run=0;
  const status=message=>{$('remoteStatus').textContent=message;};
  const stopCamera=()=>{scanStop?.();scanStop=null;$('wifiCancelScan').hidden=true;};
- function reset(){run++;stopCamera();remote?.disconnect();peer?.close();remote=null;peer=null;$('wifiReply').value='';$('wifiReplyCode').replaceChildren();$('wifiReplyStep').hidden=true;$('wifiScanStep').hidden=false;$('wifiPairing').hidden=false;$('wifiControls').hidden=true;$('wifiUseOffer').disabled=false;status('Scan a new code from Stream → Phone remote · direct Wi-Fi on the laptop.');}
+ function reset(){run++;stopCamera();remote?.disconnect();peer?.close();remote=null;peer=null;$('wifiReply').value='';$('wifiReplyCode').replaceChildren();$('wifiReplyStep').hidden=true;$('wifiScanStep').hidden=false;$('wifiPairing').hidden=false;$('wifiControls').hidden=true;$('wifiUseOffer').disabled=false;status('Scan a new code from Stream → Phone remote → Connect without internet on the laptop.');}
  async function pair(token){
   reset();const current=run;status('Creating your reply…');$('wifiUseOffer').disabled=true;
   const transport={async connect(pair,receive,onStatus){
    peer=KOGGWiFiTransport.create({onPacket:receive,onStatus});const endpoint=peer;const answer=await endpoint.answer(token);if(current!==run){endpoint.close();throw Error('Pairing stopped.');}
    $('wifiOffer').value='';$('wifiReply').value=answer;$('wifiScanStep').hidden=true;$('wifiReplyStep').hidden=false;
-   try{await KOGGWiFiUI.qr($('wifiReplyCode'),answer,()=>current===run);}catch{status('QR unavailable. Use Copy reply code.');}
-   if(current!==run)throw Error('Pairing stopped.');status('Show this reply code to the laptop’s camera.');return endpoint.ready;
+   try{
+    await KOGGWiFiUI.qr($('wifiReplyCode'),answer,()=>current===run&&!$('wifiReplyStep').hidden);
+    if(current===run)status('Show this reply code to the laptop’s camera.');
+   }catch{if(current===run)status('QR unavailable. Use Copy reply code.');}
+   if(current!==run)throw Error('Pairing stopped.');
+   try{return await endpoint.ready;}
+   catch(error){
+    if(current===run){$('wifiReplyStep').hidden=true;$('wifiScanStep').hidden=false;}
+    throw error;
+   }
   }};
   remote=KOGGCloudSession.createPhone({pair:{expiresAt:Date.now()+12*60*60*1000},transport,onStatus:message=>{if(current===run)status(message);},onState:(state,{active,pending})=>{
    if(current!==run)return;$('remoteConnection').textContent=active?'DIRECT WI-FI':pending?'SENDING':'NOT CONNECTED';$('remoteConnection').dataset.connected=String(active);

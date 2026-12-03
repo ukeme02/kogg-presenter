@@ -573,6 +573,26 @@ test('paired remote Next crosses into and out of scheduled video using shared pl
  await vm.runInContext("window.KOGGRemoteOperator.execute('next')",context);assert.equal(JSON.parse(storage.get('cp_live')).mediaControl,null);assert.equal(JSON.parse(storage.get('cp_live')).index,2);
 });
 
+test('paired remote browses and presents decks, jumps to a slide or spoken reference, and resumes from logo',async()=>{
+ const {context,storage}=boot();await new Promise(r=>setImmediate(r));
+ vm.runInContext(fs.readFileSync('js/remote-operator.js','utf8'),context);
+ const run=source=>vm.runInContext(source,context),read=()=>JSON.parse(storage.get('cp_live'));
+ run(`service=[{id:'opening',title:'Opening words',type:'text',slides:[{text:'Welcome',label:'Welcome'},{text:'Good morning',label:'Greeting'}]}]; LS.set(K.plans,{'Evening service':service});`);
+ const decks=await run(`window.KOGGRemoteOperator.execute('deck-list','evening',0)`);
+ assert.equal(decks.total,1);assert.equal(decks.decks[0].type,'Saved service');
+ await run(`window.KOGGRemoteOperator.execute('select-deck',${JSON.stringify(decks.decks[0].id)})`);
+ assert.equal(read().slides[0].text,'Welcome');
+ await run(`window.KOGGRemoteOperator.execute('jump','slide two')`);assert.equal(read().index,1);
+ await run(`window.KOGGRemoteOperator.execute('logo')`);assert.equal(read().mode,'logo');
+ await run(`window.KOGGRemoteOperator.execute('resume')`);assert.equal(read().mode,'normal');assert.equal(read().index,1);
+ await run(`window.KOGGRemoteOperator.execute('jump','John chapter three verse sixteen')`);
+ assert.equal(read().title,'John 3:16');
+ await assert.rejects(run(`window.KOGGRemoteOperator.execute('jump','John 999:999')`),/valid reference/);
+ assert.equal(read().title,'John 3:16');
+ run(`LS.set(K.plans,{})`);
+ await assert.rejects(run(`window.KOGGRemoteOperator.execute('select-deck',${JSON.stringify(decks.decks[0].id)})`),/no longer available/);
+});
+
 
 test('Windows presenter never advertises its private host as an OBS bridge',async()=>{
  const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));

@@ -2,9 +2,22 @@
 (function(scope){'use strict';
  const failed=['CHANNEL_ERROR','TIMED_OUT','CLOSED','closed'];
  const actions=['next','previous','blank','resume'];
+ const extendedActions=['jump','logo','deck-list','select-deck','play-video','pause-video','restart-video'];
+ function validCommand(action,value,offset,extended){
+  if(actions.includes(action))return true;
+  if(!extended||!extendedActions.includes(action))return false;
+  if(action==='jump'||action==='select-deck')return typeof value==='string'&&value.length<=(action==='jump'?100:240)&&value.trim().length>0;
+  if(action==='deck-list')return typeof value==='string'&&value.length<=100&&Number.isSafeInteger(offset)&&offset>=0;
+  return true;
+ }
  const HEARTBEAT_MS=2000,STALE_MS=7000,ACK_MS=6000,CLOSE_MS=1000;
  const expired=(pair,now)=>pair?.expiresAt && now()>=pair.expiresAt;
- function snapshot(live){return {mode:live.mode,index:live.index||0,total:live.slides?.length||0,scripture:!!live.scripture,label:String(live.slides?.[live.index]?.label||live.title||'No slide').slice(0,200),text:String(live.slides?.[live.index]?.text||'').slice(0,2500)};}
+ function snapshot(live){
+  const slide=live.slides?.[live.index],title=String(live.title||'').slice(0,200);
+  return {mode:live.mode,index:live.index||0,total:live.slides?.length||0,scripture:!!live.scripture,
+   video:live.mode==='normal'&&slide?.media?.kind==='video'?(live.mediaControl?.playing?'playing':'paused'):'',
+   title,label:String(slide?.label||title||'No slide').slice(0,200),text:String(slide?.text||'').slice(0,2500)};
+ }
  // Revoke locally first; network delivery must never prevent transport cleanup.
  function closeAfter(session,packet,set,clear){
   if(!session)return;
@@ -18,7 +31,7 @@
   let connection=null,generation=0,revision=0,view={},busy=false,timer=null,lastPhone=0,ready=false,publishing=null,published=-1;
   const handled=new Map();
   const status=message=>o.onStatus?.(message);
-  function refresh(){const next=o.snapshot(),keys=Object.keys(next);if(keys.length!==Object.keys(view).length||keys.some(key=>next[key]!==view[key])){view=next;revision++;}return {type:'state',...view,revision};}
+  function refresh(){const next=o.snapshot(),keys=Object.keys(next);if(keys.length!==Object.keys(view).length||keys.some(key=>next[key]!==view[key])){view=next;revision++;}return {type:'state',...view,extended:!!o.extended,revision};}
   async function sendState(session,state){
    await session.send(state);
    if(session===connection)published=Math.max(published,state.revision);
@@ -64,11 +77,12 @@
      lastPhone=now();
      if(!handled.has(packet.id)){
       const task=(async()=>{
-       let error='';refresh();
+       let error='',catalog;refresh();
        if(busy)error='Another command is still finishing.';
-       else if(packet.revision!==revision)error='Output changed. Review the preview and try again.';
-       else if(!actions.includes(packet.action))error='Unsupported command.';
-       else {busy=true;try{await o.execute(packet.action);}catch(e){error=e.message||'The command could not finish.';}finally{if(run===generation)busy=false;}}
+       else if(packet.action!=='deck-list'&&packet.revision!==revision)error='Output changed. Review the preview and try again.';
+       else if(!validCommand(packet.action,packet.value,packet.offset,o.extended))error='Unsupported command.';
+       else {busy=true;try{catalog=await o.execute(packet.action,packet.value,packet.offset);}catch(e){error=e.message||'The command could not finish.';}finally{if(run===generation)busy=false;}}
+       if(packet.action==='deck-list'&&!error)return {type:'ack',id:packet.id,ok:true,message:'Choose a deck to display.',catalog};
        return {type:'ack',id:packet.id,ok:!error,message:error||'Operator confirmed.',state:refresh()};
       })();
       handled.set(packet.id,task);if(handled.size>200)handled.delete(handled.keys().next().value);
@@ -116,7 +130,7 @@
      if(packet.type==='ended'){stop('The laptop ended this session. Scan a new pairing code to reconnect.',true);return;}
      if(packet.type==='state')accept(packet);
      else if(packet.type==='pulse'&&lastState&&packet.revision===revision)accept(lastState);
-     else if(packet.type==='ack'&&pending?.id===packet.id){if(packet.state)accept(packet.state);clear(pending.timer);pending.resolve(packet.ok);pending=null;status(packet.message||'Operator confirmed.');draw();}
+     else if(packet.type==='ack'&&pending?.id===packet.id){if(packet.state)accept(packet.state);clear(pending.timer);pending.resolve(packet.ok);pending=null;status(packet.message||'Operator confirmed.');draw();if(packet.ok&&packet.catalog)o.onCatalog?.(packet.catalog);}
     },state=>{
      if(run!==generation)return;
      ready=state==='SUBSCRIBED';
@@ -140,16 +154,18 @@
    const task=Promise.resolve().then(()=>session.send(packet)).catch(()=>{}).finally(()=>{if(pinging===task)pinging=null;});
    pinging=task;
   }
-  async function command(action){
+  async function command(action,value,offset=0){
    if(expired(pair,now)){stop('Pairing expired. Scan a new code from the laptop.',true);return false;}
    if(!active()||pending)return false;
-   if(!actions.includes(action))return false;
+   if(!validCommand(action,value,offset,lastState?.extended))return false;
    if(['next','previous'].includes(action)&&lastState?.mode!=='normal')return false;
    const run=generation,id=(o.uuid||(()=>crypto.randomUUID()))(),session=connection;
    let resolve;const result=new Promise(r=>resolve=r);
    pending={id,resolve,timer:set(()=>{if(pending?.id!==id)return;pending=null;seen=0;status('No confirmation received. Check the laptop before trying again.');draw();resolve(false);},ACK_MS)};
    status('Sending…');draw();
    const packet={type:'command',id,action,revision};
+   if(['jump','select-deck','deck-list'].includes(action))packet.value=value.trim();
+   if(action==='deck-list')packet.offset=offset;
    // A transport failure may arrive after delivery. Keep the acknowledgement window open.
    Promise.resolve().then(()=>{if(run===generation&&pending?.id===id)return session.send(packet);}).catch(()=>{
     if(run===generation&&pending?.id===id)status('Waiting for confirmation from the laptop…');

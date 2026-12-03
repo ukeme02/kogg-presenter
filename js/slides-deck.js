@@ -67,5 +67,6 @@
  if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{preview();renderLive();});observer.observe($('titleSlidePreview'));observer.observe($('titleSlideLive'));}
  document.fonts?.ready?.then(()=>{preview();renderLive();});
  $('slidesViewDesign').addEventListener('click',()=>view(false));$('slidesViewLive').addEventListener('click',()=>view(true));
- window.KOGGSlideDeck={load,renderLive};load();
+ const firstSlide=()=>state.items.find(item=>item.title.trim());
+ window.KOGGSlideDeck={load,renderLive,hasContent:()=>!!firstSlide(),present:()=>{const item=firstSlide();if(item)display(item.id);}};load();
 })();

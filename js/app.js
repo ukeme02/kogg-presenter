@@ -1965,7 +1965,8 @@ $('serviceList').addEventListener('click', e => {
 });
 function serviceFrame(item){return {themeId:themes.some(t=>t.id===item.themeId)?item.themeId:currentThemeId,lyricsSession:item.lyricsSession||null,lyricsKey:item.type==='song'?(item.lyricsKey||'service:'+item.id):null,lyricsLayout:item.type==='song'?LY.layout(item.lyricsLayout):'full',itemId:item.id};}
 function presentServiceItems(items,startItem=0){const slides=[],frames=[];let startIndex=0;for(const [i,item] of items.entries()){if(i===startItem)startIndex=slides.length;for(const slide of item.slides){slides.push(slide);frames.push(serviceFrame(item));}}if(!slides.length||startIndex>=slides.length)return;pushLive({mode:'normal',slides,index:startIndex,title:items.length===1?items[0].title:'Service',...frames[startIndex],serviceFrames:frames});}
-function advanceLiveSlide(dir){if(live.mode!=='normal')return;const index=live.index+dir;if(index<0||index>=live.slides.length)return;const frame=live.serviceFrames?.[index];pushLive({index,...(frame?{...frame,themeId:themes.some(t=>t.id===frame.themeId)?frame.themeId:currentThemeId}:{}),strongsShowing:false,strongsCard:null,highlight:null});}
+function showLiveSlide(index){if(live.mode!=='normal'||!Number.isInteger(index)||index<0||index>=live.slides.length)return false;const frame=live.serviceFrames?.[index];pushLive({index,...(frame?{...frame,themeId:themes.some(t=>t.id===frame.themeId)?frame.themeId:currentThemeId}:{}),strongsShowing:false,strongsCard:null,highlight:null});return true;}
+function advanceLiveSlide(dir){showLiveSlide(live.index+dir);}
 $('btnLiveService').addEventListener('click',()=>{if(!service.length){alert('Service is empty.');return;}presentServiceItems(service);});
 $('btnClearService').addEventListener('click', () => {
   if (confirm('Clear the whole service plan?')) { service = []; LS.set(K.service, service); renderService(); }

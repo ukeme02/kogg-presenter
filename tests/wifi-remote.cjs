@@ -44,7 +44,7 @@ test('standalone phone cache reopens without a server and excludes Bible/cloud d
  const context=vm.createContext({URL,Response,Promise,caches:{open:async()=>({put:async(k,v)=>cache.set(k,v),match:async k=>cache.get(k)?.clone()}),keys:async()=>[],delete:async()=>{}},fetch:async url=>{if(offline)throw Error('offline');calls.push(url);return new Response('saved '+url);},self:{location:{href:'https://example.test/wifi-remote/sw.js',origin:'https://example.test'},clients:{claim:async()=>{}},addEventListener:(n,fn)=>handlers[n]=fn}});
  vm.runInContext(fs.readFileSync('wifi-remote/sw.js','utf8'),context);let task;handlers.install({waitUntil:p=>task=p});await task;
  assert.ok(calls.some(x=>x.endsWith('/js/vendor/jsqr.js')));assert.equal(calls.some(x=>/supabase|data\/|cloud-transport/.test(x)),false);offline=true;
- for(const path of ['/wifi-remote/','/wifi-remote/index.html','/js/wifi-transport.js','/js/vendor/jsqr.js']){handlers.fetch({request:{method:'GET',url:'https://example.test'+path},respondWith:p=>task=p});assert.equal((await task).status,200);}
+ for(const path of ['/wifi-remote/','/wifi-remote/index.html','/js/wifi-transport.js','/js/vendor/jsqr.js','/js/remote-tools.js']){handlers.fetch({request:{method:'GET',url:'https://example.test'+path},respondWith:p=>task=p});assert.equal((await task).status,200);}
  handlers.message({data:{type:'wifi-ready'},source:{postMessage:m=>messages.push(m)},waitUntil:p=>task=p});await task;assert.equal(messages.at(-1).ready,true);
 });
 test('cancelling camera while permission is pending releases any stream that arrives later',async()=>{

@@ -297,11 +297,13 @@ Use **Display layout** beside **Output** to set the format for room displays and
 
 1. On the laptop, choose **Connect phone** in the top toolbar, then **Connect phone** in the dialog.
 2. Scan the QR code with the phone camera or open the copied pairing link. Both devices need internet. No account or installation is required.
-3. Use **Previous**, **Next**, **Blank**, and **Resume** on the phone. Keep the laptop console open and choose **Disconnect phones** when finished. The private link grants control until the session ends or expires.
+3. Tap **Choose deck** to browse the laptop’s current service, saved plans, slides, songs and hymns. Selecting a deck sends it live. Use **Previous**, **Next**, **Show logo**, **Blank screen**, and **Resume slides**. The jump field accepts a Scripture reference or a slide number. Video controls appear when a video is live.
+4. Tap **Speak** in a supported phone browser to say one command, such as “Next”, “Find deck Amazing Grace”, “Slide three” or “John three sixteen”. Your browser may need internet to recognise speech. You can type a reference or use the buttons whenever speech is unavailable.
+5. Keep the laptop console open and choose **Disconnect phone** when finished. The private link grants control until the session ends or expires.
 
 The online remote uses Supabase Realtime Broadcast. Each session has a random channel and AES-GCM key. Commands and current-slide snapshots travel encrypted between the devices without being saved to your library. The phone waits for the laptop to confirm each command.
 
-For direct Wi-Fi, expand **Connect without internet**. Open the console and phone setup page online once and wait for both offline-ready messages. With both devices on the same Wi-Fi, start pairing and scan the laptop's code with the phone, then scan the phone's reply with the laptop. You can also copy and paste the reply code. Keep both pages open. Guest networks with client isolation can prevent pairing.
+For direct Wi-Fi, expand **Connect without internet**. Open the console and phone setup page online once and wait for both offline-ready messages. With both devices on the same Wi-Fi, start pairing and scan the laptop's code with the phone, then scan the phone's reply with the laptop. You can also copy and paste the reply code. Keep both pages open. Deck selection, typing and presentation buttons work offline. Guest networks with client isolation can prevent pairing.
 
 To use the optional local bridge, run `node tools/obs-relay.cjs --remote` on the laptop and open `http://127.0.0.1:8766/`. Open **Connect phone → Local bridge**, create a pairing link, and open it on a phone on the same trusted network. **Disconnect phones** or stopping the bridge revokes access. The bridge uses local HTTP and may need firewall permission on the private network.
 

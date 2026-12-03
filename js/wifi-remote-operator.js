@@ -41,7 +41,7 @@
   }};
   let connected=false;
   remote=KOGGCloudSession.createOperator({
-   transport,snapshot,pairingMessage:false,execute:action=>KOGGRemoteOperator.execute(action),
+   transport,snapshot,pairingMessage:false,extended:true,execute:(...args)=>KOGGRemoteOperator.execute(...args),
    onStatus:message=>{if(current===run)status.textContent=message;},
    onLink:pair=>{
     if(current!==run||!pair)return;

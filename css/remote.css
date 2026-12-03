@@ -5,3 +5,12 @@
 .remote-heading{margin:28px 0 12px}.remote-heading h1{font-size:clamp(24px,6vw,32px);line-height:1.2;letter-spacing:-.04em;margin:0 0 16px}.connection-badge{display:inline-flex;padding:6px 10px;border:1px solid #50617b;border-radius:30px;font-size:10px;letter-spacing:.08em;color:#bfd0e5}.connection-badge[data-connected=true]{color:#a3efcd;border-color:#518771;background:#183c30}.remote-preview{min-height:200px;aspect-ratio:16/10;display:flex;flex-direction:column;justify-content:center}.remote-preview p{font-size:clamp(17px,4.5vw,22px);margin:16px 0;overflow:auto;min-height:0;scrollbar-width:thin}.remote-preview>span{font-weight:700;flex-shrink:0}.remote-nav button{min-height:70px}.remote-secondary button{min-height:54px;font-size:13px}.remote-secondary button[data-command=resume]{background:#1d3559}.reconnect{padding:8px 18px;min-height:44px;font-size:13px;margin-bottom:15px}.help{line-height:1.65}main{padding-bottom:max(24px,env(safe-area-inset-bottom))}button:not(:disabled):active{transform:scale(.98)}
 
 .remote-preview{width:100%;min-width:0;max-width:100%;min-height:170px}.remote-nav{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+
+.remote-display,#remoteVideo{display:flex;gap:8px}.remote-display button,#remoteVideo button{flex:1;min-width:0}
+#remoteDeckTitle:not(:empty){margin-bottom:4px}
+#remoteTools{margin-top:16px}#remoteTools button{min-height:48px;padding:10px 12px}
+#remoteTools .remote-nav:has(#remoteSpeak[hidden]) #remoteDeckToggle{grid-column:1/-1}
+#remoteSpeak[aria-pressed="true"]{background:#703349;border-color:#e2a3b9}
+#remoteDecks{margin-top:12px;padding:12px;border:1px solid #354b6b;border-radius:12px;background:#0b1220}
+.remote-form{margin-top:16px}.remote-form label{display:block;margin-bottom:5px;font-size:13px;font-weight:700}.remote-form>div{display:flex;gap:8px}.remote-form input{flex:1;min-width:0;padding:8px 10px;font:inherit;color:inherit;background:#080d17;border:1px solid #526b8c;border-radius:10px}.remote-form input::placeholder{color:#a9bdd8}.remote-form input:focus-visible{outline:2px solid #9cbfff;outline-offset:2px}
+#remoteDeckForm{margin-top:0}.remote-decks{display:grid;gap:6px}.remote-decks button{text-align:left;background:#1d3559;overflow-wrap:anywhere}.remote-decks small{margin-top:3px}

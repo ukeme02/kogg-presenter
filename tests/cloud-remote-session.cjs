@@ -1,18 +1,43 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{createOperator,createPhone}=require('../js/cloud-remote-session.js');
 const settle=()=>new Promise(r=>setImmediate(r));
-function fixture(){
+function fixture(extended=false){
  let time=100000,pair,live={mode:'normal',index:0,total:3,label:'First',text:'One'},executions=0,delay=null;
  const timers=[],clients=[],packets=[],phoneStatus=[],operatorStatus=[],states=[],auth=[];
  const setTimer=(fn,ms)=>{const t={fn,ms};timers.push(t);return t;},clearTimer=t=>{if(t)t.cancelled=true;};
  const transport={createPair:()=>({topic:'test-session',expiresAt:time+100000}),async connect(pair,receive,status){const c={receive,status,closed:false,async send(packet){if(c.closed)throw Error('closed');packets.push(packet);await Promise.all(clients.filter(x=>x!==c&&!x.closed).map(x=>x.receive(packet)));},close(){c.closed=true;status('closed');}};clients.push(c);status('SUBSCRIBED');return c;}};
- const operator=createOperator({transport,now:()=>time,setTimer,clearTimer,snapshot:()=>({...live}),async execute(action){executions++;if(delay)await delay;if(action==='next')live={...live,index:live.index+1,text:'Two'};if(action==='previous')live={...live,index:live.index-1};if(action==='blank')live={...live,mode:'blank'};if(action==='resume')live={...live,mode:'normal'};},onLink:p=>pair=p,onStatus:s=>operatorStatus.push(s)});
- let phone;async function connect(){await operator.start();phone=createPhone({pair,transport,now:()=>time,setTimer,clearTimer,uuid:()=>crypto.randomUUID(),onStatus:s=>phoneStatus.push(s),onState:(state,flags)=>states.push({state,...flags}),onForget:()=>auth.push('forgot')});await phone.start();await settle();return phone;}
- return {operator,connect,get phone(){return phone},clients,packets,timers,states,phoneStatus,operatorStatus,auth,get count(){return executions},get live(){return live},setDelay:p=>delay=p,advance:n=>time+=n,setLive:x=>live={...live,...x}};
+ const catalogs=[];
+ const operator=createOperator({transport,extended,now:()=>time,setTimer,clearTimer,snapshot:()=>({...live}),async execute(action,value,offset){executions++;if(delay)await delay;if(action==='next')live={...live,index:live.index+1,text:'Two'};if(action==='previous')live={...live,index:live.index-1};if(action==='blank')live={...live,mode:'blank'};if(action==='resume')live={...live,mode:'normal'};if(action==='select-deck'||action==='jump')live={...live,label:value};if(action==='deck-list')return {decks:[{id:'song:g',title:value}],offset,total:20};},onLink:p=>pair=p,onStatus:s=>operatorStatus.push(s)});
+ let phone;async function connect(){await operator.start();phone=createPhone({pair,transport,now:()=>time,setTimer,clearTimer,uuid:()=>crypto.randomUUID(),onStatus:s=>phoneStatus.push(s),onState:(state,flags)=>states.push({state,...flags}),onCatalog:data=>catalogs.push(data),onForget:()=>auth.push('forgot')});await phone.start();await settle();return phone;}
+ return {operator,connect,get phone(){return phone},clients,packets,timers,states,phoneStatus,operatorStatus,auth,catalogs,get count(){return executions},get live(){return live},setDelay:p=>delay=p,advance:n=>time+=n,setLive:x=>live={...live,...x}};
 }
 test('phone follows live state, confirms next and supports explicit blank/resume',async()=>{
  const x=fixture(),phone=await x.connect();assert.equal(x.states.at(-1).active,true);assert.match(x.operatorStatus.at(-1),/Phone connected/);
  assert.equal(await phone.command('next'),true);assert.equal(x.live.index,1);assert.equal(x.states.at(-1).state.index,1);assert.equal(x.states.at(-1).pending,false);
  await phone.command('blank');assert.equal(x.live.mode,'blank');assert.equal(await phone.command('next'),false);await phone.command('resume');assert.equal(x.live.mode,'normal');phone.disconnect();x.operator.stop();
+});
+test('catalog requests are read-only, and the paired phone can present a selected deck or reference',async()=>{
+ const x=fixture(true),phone=await x.connect();
+ assert.equal(x.states.at(-1).state.extended,true);
+ x.setLive({text:'A newer slide on the laptop'});
+ assert.equal(await phone.command('deck-list','Grace',10),true);
+ assert.deepEqual(x.catalogs,[{decks:[{id:'song:g',title:'Grace'}],offset:10,total:20}]);
+ assert.equal(x.live.text,'A newer slide on the laptop');
+ phone.wake();await settle();
+ assert.equal(await phone.command('select-deck','song:g'),true);
+ assert.equal(x.live.label,'song:g');
+ assert.equal(await phone.command('jump','John 3:16'),true);
+ assert.equal(x.live.label,'John 3:16');
+ assert.equal(await phone.command('jump','x'.repeat(101)),false);
+ assert.equal(await phone.command('deck-list','',-1),false);
+ phone.disconnect();x.operator.stop();
+});
+test('a basic operator still navigates but never accepts extended commands',async()=>{
+ const x=fixture(),phone=await x.connect();
+ assert.equal(await phone.command('select-deck','song:g'),false);
+ assert.equal(await phone.command('deck-list',''),false);
+ assert.equal(x.count,0);
+ assert.equal(await phone.command('next'),true);
+ phone.disconnect();x.operator.stop();
 });
 test('asynchronous command is confirmed only after completion and duplicate IDs execute once',async()=>{
  const x=fixture(),phone=await x.connect();let finish;x.setDelay(new Promise(r=>finish=r));const action=phone.command('next');await settle();

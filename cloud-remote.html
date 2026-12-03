@@ -1,10 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>KOGG · Online phone remote</title><meta name="theme-color" content="#101725"><link rel="icon" href="icons/icon.svg"><link rel="stylesheet" href="css/remote.css"></head><body><main>
 <header><img src="icons/kogg-symbol-white.svg" width="36" height="36" alt=""><div><b>KOGG Presenter</b><small>Phone remote · online</small></div></header>
-<div class="remote-heading"><h1>The next moment.<br>At your fingertips.</h1><span id="remoteConnection" class="connection-badge" data-connected="false">NOT CONNECTED</span></div>
+<div class="remote-heading"><h1>Phone remote</h1><span id="remoteConnection" class="connection-badge" data-connected="false">NOT CONNECTED</span></div>
 
 <p id="remoteStatus" role="status" aria-live="polite">Connecting…</p><button id="remoteReconnect" class="reconnect" hidden>Reconnect</button>
-<section class="remote-preview" aria-label="Current presentation"><span id="remoteLabel">Your presentation will appear here</span><p id="remoteText"></p><small id="remotePosition"></small></section>
-<div class="remote-nav"><button data-command="previous" disabled>← Previous</button><button data-command="next" disabled>Next →</button></div><div class="remote-nav remote-secondary"><button data-command="blank" disabled>Blank screen</button><button data-command="resume" disabled>Resume slides</button></div>
+<section class="remote-preview" aria-label="Current presentation"><small id="remoteDeckTitle"></small><span id="remoteLabel">Your presentation will appear here</span><p id="remoteText"></p><small id="remotePosition"></small></section>
+<div class="remote-nav"><button data-command="previous" disabled>← Previous</button><button data-command="next" disabled>Next →</button></div>
+<div class="remote-nav remote-secondary remote-display"><button data-command="blank" disabled>Blank screen</button><button id="remoteLogo" data-command="logo" hidden disabled>Show logo</button><button data-command="resume" disabled>Resume slides</button></div>
+<div id="remoteTools" hidden>
+ <div id="remoteVideo" class="remote-nav remote-secondary" hidden><button data-command="play-video">Play video</button><button data-command="pause-video">Pause video</button><button data-command="restart-video">Restart video</button></div>
+ <div class="remote-nav remote-secondary"><button type="button" id="remoteDeckToggle" aria-expanded="false" aria-controls="remoteDecks">Choose deck</button><button type="button" id="remoteSpeak" aria-pressed="false">Speak</button></div>
+ <p id="remoteVoiceStatus" class="help" role="status" hidden></p>
+ <section id="remoteDecks" aria-label="Available decks" hidden>
+  <form id="remoteDeckForm" class="remote-form"><label for="remoteDeckSearch">Find a deck</label><div><input id="remoteDeckSearch" type="search" maxlength="100" placeholder="Song, slides, or service" autocomplete="off"><button id="remoteDeckSubmit" type="submit">Search</button></div></form>
+  <p id="remoteDeckStatus" class="help" role="status"></p><div id="remoteDeckList" class="remote-decks"></div>
+  <div id="remoteDeckPages" class="remote-nav remote-secondary" hidden><button id="remoteDeckPrev" type="button">Earlier decks</button><button id="remoteDeckNext" type="button">More decks</button></div>
+ </section>
+ <form id="remoteJump" class="remote-form"><label for="remoteJumpInput">Jump to Scripture or slide number</label><div><input id="remoteJumpInput" maxlength="100" placeholder="John 3:16 or slide 3" autocomplete="off" enterkeyhint="go"><button type="submit" id="remoteJumpButton">Go live</button></div></form>
+</div>
 <p class="help">No account needed. Keep the laptop open and both devices online. Controls pause if the connection drops. Every tap waits for the laptop’s confirmation.</p><button id="remoteDisconnect">Disconnect this phone</button>
-</main><script src="js/supabase-config.js"></script><script src="js/cloud-transport.js"></script><script src="js/cloud-remote-session.js"></script><script src="js/cloud-remote.js"></script></body></html>
+</main><script src="js/supabase-config.js"></script><script src="js/cloud-transport.js"></script><script src="js/cloud-remote-session.js"></script><script src="js/remote-tools.js"></script><script src="js/cloud-remote.js"></script></body></html>

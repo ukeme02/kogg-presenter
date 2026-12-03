@@ -1916,8 +1916,19 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 
 /* One connection task at a time; no extra runtime or navigation library. */
 .stream-connect-panel{display:flex;flex-direction:column;gap:9px;min-width:0}
-.stream-connect-panel[hidden],.cloud-pair-content[hidden]{display:none!important}
-.stream-connect-panel>.cloud-pair{margin-top:0;border-top:0;padding-top:0}
+.cloud-pair-content[hidden]{display:none!important}
+.toolbar-trigger{white-space:nowrap}
+.phone-dialog{box-sizing:border-box}
+.toolbar-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.toolbar-dialog h2{margin:0}
+.output-layout-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.output-layout-options button{min-height:44px;text-align:left}
+.output-layout-options [aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#displayUseSlide{grid-column:1/-1}
+@media(max-width:425px){.output-layout-options{grid-template-columns:1fr}}
+.phone-dialog .hint{margin:10px 0}
+.phone-dialog .wifi-pair textarea{min-height:0}
+.phone-dialog .row{flex-wrap:wrap}
 .cloud-pair-link details{margin:10px 0}.cloud-pair-link summary{cursor:pointer}
 .cloud-pair-link>button{margin-top:10px}
 .cloud-pair .hint:empty,.wifi-pair .hint:empty{display:none}
@@ -1945,10 +1956,10 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 
 #extraBiblePanel:not([hidden]){display:flex;flex-direction:column;overflow:hidden}#extraBiblePanel #extraBibleButtons{min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:1}#extraBibleStatus,#extraBibleProgress{flex:none}
 
-/* Mirror the lyrics output band; checkerboard indicates transparent video area. */
-.preview-lyrics-lower .preview-content{position:absolute;box-sizing:border-box;left:4%;bottom:12%;width:92%;height:26%;max-height:26%;padding:0 3%;margin:0;display:flex;align-items:center;justify-content:center;background:rgba(5,14,30,.9);color:#fff;border-radius:4px}
-.preview-lyrics-lower .preview-caption{left:7%;right:7%;bottom:4%;padding:.3% 1%;color:#fff;background:rgba(5,14,30,.9)}
-.preview-lyrics-transparent .preview-content,.preview-lyrics-transparent .preview-caption{background:transparent;text-shadow:0 1px 3px #000,0 0 6px #000}
-.preview-lyrics-lower .preview-tag{top:4%;bottom:auto}
-.preview-lyrics-lower.preview-has-alert .preview-content{bottom:20%}
-.preview-lyrics-lower.preview-has-alert .preview-caption{bottom:12%}
+/* Mirror the output band; checkerboard indicates transparent video area. */
+.preview-output-lower .preview-content{position:absolute;box-sizing:border-box;left:4%;bottom:12%;width:92%;height:26%;max-height:26%;padding:0 3%;margin:0;display:flex;align-items:center;justify-content:center;background:rgba(5,14,30,.9);color:#fff;border-radius:4px}
+.preview-output-lower .preview-caption{left:7%;right:7%;bottom:4%;padding:.3% 1%;color:#fff;background:rgba(5,14,30,.9)}
+.preview-output-transparent .preview-content,.preview-output-transparent .preview-caption{background:transparent;text-shadow:0 1px 3px #000,0 0 6px #000}
+.preview-output-lower .preview-tag{top:4%;bottom:auto}
+.preview-output-lower.preview-has-alert .preview-content{bottom:20%}
+.preview-output-lower.preview-has-alert .preview-caption{bottom:12%}

@@ -37,3 +37,38 @@ test('Lyrics slides carry the same yellow emphasis mechanism as Notes on the out
  assert.doesNotMatch(c.renderSlideText(slide,{...state,index:1}),/<mark/);
  assert.doesNotMatch(c.renderSlideText({...slide,text:'Changed line'},state),/<mark/);
 });
+
+test('the output renders all four toolbar layouts and restores a saved lyric layout',()=>{
+ const M=require('../js/stream.js'),nodes=new Map();
+ const node=id=>{
+  if(!nodes.has(id))nodes.set(id,{style:{},classList:{toggle(key,value){this[key]=value;},add(key){this[key]=true;}}});
+  return nodes.get(id);
+ };
+ const c=vm.createContext({
+  window:{KOGGStream:M,addEventListener(){}},
+  document:{getElementById:node,body:node('body'),documentElement:node('html'),addEventListener(){}},
+  location:{search:''},navigator:{},URLSearchParams,localStorage:{getItem:()=>null},setInterval(){},requestAnimationFrame(){},
+  getComputedStyle:()=>({fontSize:'60'})
+ });
+ vm.runInContext(fs.readFileSync('js/display.js','utf8'),c);
+ const slide={text:'Live verse',label:'Scripture 1:1'};
+ for(const [layout,lower,clear,band] of [
+  ['full-background',false,false,false],['full-transparent',false,true,false],
+  ['lower-background',true,true,true],['lower-transparent',true,true,false]
+ ]){
+  c.render({mode:'normal',slides:[slide],index:0,outputLayout:layout});
+  assert.equal(node('body').classList['output-lower'],lower);
+  assert.equal(node('html').classList['output-clear'],clear);
+  assert.equal(node('body').classList['output-lower-background'],band);
+  assert.equal(node('screen').style.background==='transparent',clear);
+  assert.equal(node('slideContent').innerHTML,'Live verse');
+ }
+ const lyric={mode:'normal',slides:[slide],index:0,lyricsKey:'song',lyricsLayout:'lower'};
+ c.render({...lyric,outputLayout:'full-transparent'});
+ assert.equal(node('body').classList['output-lower'],false);
+ c.render(lyric);
+ assert.equal(node('body').classList['output-lower-background'],true);
+ c.render({mode:'blank',slides:[],index:0,outputLayout:'full-transparent'});
+ assert.equal(node('blankScreen').classList.on,false);
+ assert.equal(M.displayLayout({...lyric,lyricsKey:null,outputLayout:'full-background',broadcast:{layout:'lower'}},{broadcast:true,overlay:true}),'broadcast-lower');
+});

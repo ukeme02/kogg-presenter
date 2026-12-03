@@ -625,8 +625,31 @@ test('Quick Go retains saved lyric layouts and previews reflect the actual lower
  const song={id:'quick-layout',title:'Quick layout',lyrics:'One line',displayLayout:'transparent',linesPerSlide:4};
  vm.runInContext('quickGoLive({type:"song",song:'+JSON.stringify(song)+'})',context);
  let state=JSON.parse(storage.get('cp_live'));assert.equal(state.lyricsLayout,'transparent');assert.ok(state.lyricsKey);
- assert.equal(elements.get('lyricsLiveText').classList.contains('preview-lyrics-lower'),true);
- assert.equal(elements.get('lyricsLiveText').classList.contains('preview-lyrics-transparent'),true);
+ assert.equal(elements.get('lyricsLiveText').classList.contains('preview-output-lower'),true);
+ assert.equal(elements.get('lyricsLiveText').classList.contains('preview-output-transparent'),true);
  vm.runInContext('pushLive({slides:[{label:"Notice",text:"Full screen"}],index:0})',context);
- assert.equal(elements.get('lyricsLiveText').classList.contains('preview-lyrics-lower'),false);
+ assert.equal(elements.get('lyricsLiveText').classList.contains('preview-output-lower'),false);
+});
+
+test('toolbar layout updates current output without replacing the slide and follows across decks',async()=>{
+ const {context,elements,storage}=boot();
+ await new Promise(resolve=>setImmediate(resolve));
+ await vm.runInContext("goLiveScripture({bookIdx:0,ch:1,vFrom:1,vTo:1})",context);
+ const before=JSON.parse(storage.get('cp_live'));
+ const dialog=elements.get('displayLayoutDialog');
+ dialog.showModal=()=>{dialog.open=true;};
+ dialog.close=()=>{dialog.open=false;};
+ elements.get('btnDisplayLayout').click();
+ assert.equal(dialog.open,true);
+ elements.get('displayLowerTransparent').click();
+ const after=JSON.parse(storage.get('cp_live'));
+ assert.equal(dialog.open,false);
+ assert.equal(after.outputLayout,'lower-transparent');
+ assert.deepEqual(after.slides,before.slides);
+ assert.equal(after.index,before.index);
+ vm.runInContext("pushLive({slides:[{label:'Notice',text:'Next deck'}],notesKey:'note',index:0})",context);
+ assert.equal(JSON.parse(storage.get('cp_live')).outputLayout,'lower-transparent');
+ elements.get('btnDisplayLayout').click();
+ elements.get('displayUseSlide').click();
+ assert.equal(JSON.parse(storage.get('cp_live')).outputLayout,null);
 });

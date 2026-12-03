@@ -1,11 +1,22 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-for(const mode of ['base','local','sync'])test('operator pairing in '+mode+' generates a QR without sign-in and clears it when revoked',async()=>{
- const ids=['cloudRemoteStatus','cloudRemoteLink','cloudRemoteCode','cloudRemoteSteps','cloudRemoteCopy','cloudRemoteStop','cloudRemoteStart','cloudRemotePairing'];
- const nodes=new Map(ids.map(id=>[id,{value:'',hidden:false,innerHTML:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn;},replaceChildren(){this.innerHTML='';}}]));let callbacks;
+for(const mode of ['base','local','sync'])test('operator pairing in '+mode+' opens from the toolbar, reuses the pairing, and clears it when revoked',async()=>{
+ const ids=['cloudRemoteStatus','cloudRemoteLink','cloudRemoteCode','cloudRemoteSteps','cloudRemoteCopy','cloudRemoteStop','cloudRemoteStart','cloudRemotePairing','phoneRemoteDialog','btnConnectPhone','btnStreamPhone','btnClosePhoneRemote','wifiStop'];
+ const nodes=new Map(ids.map(id=>[id,{value:'',hidden:false,innerHTML:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn;},replaceChildren(){this.innerHTML='';}} ]));
+ const dialog=nodes.get('phoneRemoteDialog');dialog.showModal=()=>{dialog.open=true;};dialog.close=()=>{dialog.open=false;};
+ nodes.get('wifiStop').hidden=true;let starts=0;
  const pair={topic:'00000000-1111-2222-3333-444444444444',secret:'A'.repeat(44),expiresAt:Date.now()+60000};
- const context={window:{qrcode:require('../js/vendor/qrcode.js'),KOGGCloudSession:{createOperator(o){callbacks=o;return {start:async()=>{await o.canStart?.();return o.onLink(pair);},stop:()=>o.onLink('')};}},addEventListener(){}},$:id=>nodes.get(id),live:{},workMode:()=>mode,location:{protocol:'https:',href:'https://kogg-presenter.pages.dev/'},URL,btoa,navigator:{}};
+ const context={window:{qrcode:require('../js/vendor/qrcode.js'),KOGGCloudSession:{createOperator(o){return {start:async()=>{starts++;return o.onLink(pair);},stop:()=>o.onLink('')};}},addEventListener(){}},$:id=>nodes.get(id),live:{},workMode:()=>mode,location:{protocol:'https:',href:'https://kogg-presenter.pages.dev/'},URL,btoa,navigator:{}};
  vm.runInNewContext(fs.readFileSync('js/cloud-remote-operator.js','utf8'),context);
- await nodes.get('cloudRemoteStart').handlers.click();const link=new URL(nodes.get('cloudRemoteLink').value);assert.equal(link.pathname,'/cloud-remote.html');assert.equal(link.search,'');assert.match(link.hash,/^#pair=/);assert.match(nodes.get('cloudRemoteCode').innerHTML,/<svg/);assert.equal(nodes.get('cloudRemoteCode').hidden,false);assert.equal(nodes.get('cloudRemoteSteps').hidden,true);assert.equal(nodes.get('cloudRemotePairing').hidden,false);assert.equal(nodes.get('cloudRemoteStart').hidden,true);
+ nodes.get('btnStreamPhone').handlers.click();assert.equal(dialog.open,true);assert.equal(starts,0);
+ nodes.get('btnClosePhoneRemote').handlers.click();
+ nodes.get('wifiStop').hidden=false;
+ await nodes.get('btnConnectPhone').handlers.click();assert.equal(dialog.open,true);assert.equal(starts,0,'do not start online while a Wi-Fi remote is active');
+ nodes.get('btnClosePhoneRemote').handlers.click();
+ nodes.get('wifiStop').hidden=true;
+ await nodes.get('btnConnectPhone').handlers.click();assert.equal(dialog.open,true);assert.equal(starts,1);
+ const link=new URL(nodes.get('cloudRemoteLink').value);assert.equal(link.pathname,'/cloud-remote.html');assert.equal(link.search,'');assert.match(link.hash,/^#pair=/);assert.match(nodes.get('cloudRemoteCode').innerHTML,/<svg/);assert.equal(nodes.get('cloudRemoteCode').hidden,false);assert.equal(nodes.get('cloudRemoteSteps').hidden,true);assert.equal(nodes.get('cloudRemotePairing').hidden,false);assert.equal(nodes.get('cloudRemoteStart').hidden,true);
+ nodes.get('btnClosePhoneRemote').handlers.click();assert.equal(dialog.open,false);
+ await nodes.get('btnConnectPhone').handlers.click();assert.equal(dialog.open,true);assert.equal(starts,1);assert.equal(nodes.get('cloudRemoteLink').value,link.href);
  nodes.get('cloudRemoteStop').handlers.click();assert.equal(nodes.get('cloudRemoteLink').value,'');assert.equal(nodes.get('cloudRemoteCode').hidden,true);assert.equal(nodes.get('cloudRemoteCopy').disabled,true);assert.equal(nodes.get('cloudRemotePairing').hidden,true);assert.equal(nodes.get('cloudRemoteStart').hidden,false);
 });
 test('search inputs and every credential input have separate form owners in operator markup',()=>{

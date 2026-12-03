@@ -232,11 +232,24 @@ body.broadcast-lower #screen{bottom:0}
 
 #lowerThird{z-index:10}
 
-/* Lyrics output uses the same fitted text, with a transparent canvas around the band. */
-html.lyrics-overlay,body.lyrics-overlay,body.lyrics-overlay #screen{background:transparent!important}
-body.lyrics-lower #slideText{position:fixed;left:4vw;right:4vw;bottom:12vh;width:92vw;height:26vh!important;max-height:26vh;padding:2vh 3vw!important;background:rgba(5,14,30,.9);color:#fff;border-radius:1vh;align-items:center!important}
-body.lyrics-lower #slideLabel{left:7vw;right:7vw;bottom:4vh;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(5,14,30,.9);color:#fff;padding:.6vh 1vw;border-radius:.4vh;opacity:1}
-body.lyrics-transparent #slideText,body.lyrics-transparent #slideLabel{background:transparent;text-shadow:0 2px 4px #000,0 0 10px #000!important}
-body.lyrics-lower #lowerThird{top:4vh;bottom:auto;height:auto}
-body.lyrics-lower.has-notes-alert #slideText{bottom:calc(var(--notes-alert-height,8vh) + 12vh)}
-body.lyrics-lower.has-notes-alert #slideLabel{bottom:calc(var(--notes-alert-height,8vh) + 4vh)}
+/* Lower-third output uses the same fitted text on a clear canvas. */
+html.output-clear,body.output-clear,body.output-clear #screen{background:transparent!important}
+body.output-lower #slideText{position:fixed;left:4vw;right:4vw;bottom:12vh;width:92vw;height:26vh!important;max-height:26vh;padding:2vh 3vw!important;background:rgba(5,14,30,.9);color:#fff;border-radius:1vh;align-items:center!important}
+body.output-lower #slideLabel{left:7vw;right:7vw;bottom:4vh;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(5,14,30,.9);color:#fff;padding:.6vh 1vw;border-radius:.4vh;opacity:1}
+body.output-lower-transparent #slideText,body.output-lower-transparent #slideLabel{background:transparent}
+body.output-clear:not(.output-lower-background):not(.broadcast-lower) :is(#slideText,#slideLabel,#strongsCard,#countdown,#logoName){text-shadow:0 2px 4px #000,0 0 10px #000!important}
+body.output-clear #logoScreen::before{display:none}
+body.output-clear:not(.output-lower-background) #mediaScreen{background:transparent}
+body.output-lower :is(#mediaScreen,#strongsCard){position:fixed;inset:auto 4vw 6vh;width:92vw;height:36vh;max-width:none;max-height:36vh;box-sizing:border-box;border-radius:1vh}
+body.output-lower #strongsCard{padding:1vh 3vw;color:#fff!important}
+body.output-lower #strongsCard .sc-num,body.output-lower #strongsCard .sc-word{font-size:4vh}
+body.output-lower #strongsCard .sc-def{font-size:2.8vh}
+body.output-lower #strongsCard .sc-lang,body.output-lower #strongsCard .sc-translit{font-size:2.3vh}
+body.output-lower #strongsCard .sc-hint{display:none}
+body.output-lower #mediaScreen :is(img,video){object-fit:contain!important;border-radius:inherit}
+body.output-lower-background :is(#mediaScreen,#strongsCard){background:rgba(5,14,30,.9)}
+body.output-lower.has-notes-alert :is(#mediaScreen,#strongsCard){bottom:calc(var(--notes-alert-height,8vh) + 6vh)}
+body.has-notes-alert #scriptureCredit{bottom:calc(var(--notes-alert-height,8vh) + 1vh)}
+body.output-lower #lowerThird{top:4vh;bottom:auto;height:auto}
+body.output-lower.has-notes-alert #slideText{bottom:calc(var(--notes-alert-height,8vh) + 12vh)}
+body.output-lower.has-notes-alert #slideLabel{bottom:calc(var(--notes-alert-height,8vh) + 4vh)}

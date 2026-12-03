@@ -16,7 +16,7 @@ test('style and timing values are constrained before being rendered',()=>{
 test('graphics-only output hides scripture and definitions while rendering tags and notices',()=>{
  const src=fs.readFileSync('js/display.js','utf8'),start=src.indexOf('function render(state)'),end=src.indexOf('/* word highlight',start),nodes=new Map();
  const node=id=>{if(!nodes.has(id))nodes.set(id,{style:{},classList:{toggle(k,v){this[k]=v;}}});return nodes.get(id);};let tag,notice;
- const c=vm.createContext({$:node,OVERLAY:true,OVERLAYS_ONLY:true,textEl:node('text'),labelEl:node('label'),contentEl:node('content'),renderNotesAlert:x=>notice=x,renderLowerThird:x=>tag=x,renderLogo(){},applyTheme:()=>({fontSize:15}),renderSlideText:()=>'',plain:x=>x,fitText(){},displayNumber:()=>1});
+ const c=vm.createContext({$:node,outputLayout:()=> 'full-transparent',OVERLAY:true,OVERLAYS_ONLY:true,textEl:node('text'),labelEl:node('label'),contentEl:node('content'),renderNotesAlert:x=>notice=x,renderLowerThird:x=>tag=x,renderLogo(){},applyTheme:()=>({fontSize:15}),renderSlideText:()=>'',plain:x=>x,fitText(){},displayNumber:()=>1});
  vm.runInContext(src.slice(start,end),c);c.render({mode:'normal',slides:[{text:'Verse',label:'Reference'}],index:0,strongsShowing:true,strongsCard:{word:'test'},lowerThird:{on:true,l1:'Name'},alert:{on:true,text:'Notice'}});
  assert.equal(node('text').style.display,'none');assert.equal(node('label').style.display,'none');assert.equal(node('strongsCard').classList.on,false);assert.equal(tag.l1,'Name');assert.equal(notice.text,'Notice');
  c.render({mode:'blank',slides:[],index:0});assert.equal(tag,null);assert.equal(notice,null);

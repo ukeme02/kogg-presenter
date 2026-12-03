@@ -7,5 +7,17 @@
  function tag(raw,live={}){const n=normalise(raw);if(!n.l1.trim()&&!n.l2.trim())throw new Error('Type a name or message before showing the graphic.');return {...(live.mode==='blank'?{mode:'normal',slides:[],index:0}:{}),lowerThird:{on:true,l1:n.l1.trim(),l2:n.l2.trim(),...look(n),notesKey:'stream-tag'}};}
  function notice(raw,live={}){const n=normalise(raw);if(!n.alert.trim())throw new Error('Type a notice before showing it.');return {...(live.mode==='blank'?{mode:'normal',slides:[],index:0}:{}),alert:{on:true,text:n.alert.trim(),duration:n.duration,motion:n.motion,notesKey:'stream-alert'}};}
  function route(state,broadcast=false){const config=normalise(state.broadcast||{}),out={...state};if(broadcast&&config.broadcastTheme)out.themeId=config.broadcastTheme;if((broadcast&&config.graphicsTarget==='room')||(!broadcast&&config.graphicsTarget==='stream')){out.lowerThird={on:false};out.alert={on:false};}return out;}
- const api={route,look,normalise,tag,notice,presets,outputUrl};if(typeof module!=='undefined')module.exports=api;else scope.KOGGStream=api;
+ const displayLayouts=['full-background','full-transparent','lower-background','lower-transparent'];
+ function displayLayout(state,{broadcast=false,overlay=false}={}){
+  if(!broadcast&&displayLayouts.includes(state.outputLayout)){
+   return overlay&&state.outputLayout==='full-background'?'full-transparent':state.outputLayout;
+  }
+  const full=overlay?'full-transparent':'full-background';
+  if(!['normal','blank'].includes(state.mode)||state.slides?.[state.index]?.media||state.strongsShowing)return full;
+  if(state.lyricsKey&&state.lyricsLayout==='lower')return 'lower-background';
+  if(state.lyricsKey&&state.lyricsLayout==='transparent')return 'lower-transparent';
+  if(broadcast&&!state.lyricsKey&&state.broadcast?.layout==='lower'&&state.mode==='normal')return 'broadcast-lower';
+  return full;
+ }
+ const api={route,look,normalise,tag,notice,presets,outputUrl,displayLayouts,displayLayout};if(typeof module!=='undefined')module.exports=api;else scope.KOGGStream=api;
 })(typeof window!=='undefined'?window:globalThis);

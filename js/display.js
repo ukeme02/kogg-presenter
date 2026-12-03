@@ -54,8 +54,9 @@ async function preloadBg(id) {
   if (v) {
     bgCache.set(id, v);
     const state = getLive();       // re-render with the image
-    applyTheme(state);
-    applyBackdrops(state);
+    const clear=outputLayout(state)!=='full-background';
+    applyTheme(state,clear);
+    applyBackdrops(state,clear);
   }
 }
 
@@ -63,12 +64,14 @@ function displayNumber(value,fallback,min,max){const n=Number(value);return valu
 function themeBackground(t){const src=themeBgUrl(t),dim=displayNumber(t.dim,0,0,100)/100,shade=`linear-gradient(rgba(0,0,0,${dim}),rgba(0,0,0,${dim}))`;
  return src?`${shade},url("${src}") center/${t.imageFit==='contain'?'contain':'cover'} no-repeat ${t.bg?.startsWith('#')?t.bg:'#000'}`:`${shade},${t.bg?.startsWith('#')?`linear-gradient(${t.bg},${t.bg})`:t.bg||'#000'}`;
 }
-function lyricsLayout(state){
-  return state.lyricsKey && !state.strongsShowing && !state.slides?.[state.index]?.media && ['normal','blank'].includes(state.mode) && ['lower','transparent'].includes(state.lyricsLayout) ? state.lyricsLayout : 'full';
+function outputLayout(state){
+  if(OVERLAYS_ONLY)return 'full-transparent';
+  return window.KOGGStream?.displayLayout(state,{broadcast:BROADCAST,overlay:OVERLAY})
+    || (OVERLAY?'full-transparent':'full-background');
 }
-function applyTheme(state) {
+function applyTheme(state,clear=OVERLAY) {
   const t = themeById(getThemes(), state.themeId);
-  if (OVERLAY || lyricsLayout(state)!=='full') {
+  if (clear) {
     screenEl.style.background = 'transparent';   // OBS composites over video
   } else {
     screenEl.style.background=themeBackground(t);
@@ -121,17 +124,18 @@ function render(state) {
   }
   const broadcast=typeof BROADCAST!=='undefined'&&BROADCAST;
   if(typeof window!=='undefined'&&window.KOGGStream?.route)state=window.KOGGStream.route(state,broadcast);
-  const lyricLayout=OVERLAYS_ONLY?'full':lyricsLayout(state),lyricLower=lyricLayout!=='full';
+  const layout=outputLayout(state),lower=layout.startsWith('lower-'),clear=layout!=='full-background';
   if(typeof document!=='undefined'){
-    document.body.classList.toggle('broadcast-lower',broadcast&&!state.lyricsKey&&state.broadcast?.layout==='lower'&&state.mode==='normal');
-    document.body.classList.toggle('lyrics-lower',lyricLower);
-    document.body.classList.toggle('lyrics-transparent',lyricLayout==='transparent');
-    document.documentElement.classList.toggle('lyrics-overlay',lyricLower);
-    document.body.classList.toggle('lyrics-overlay',lyricLower);
+    document.body.classList.toggle('broadcast-lower',layout==='broadcast-lower');
+    document.body.classList.toggle('output-lower',lower);
+    document.body.classList.toggle('output-lower-background',layout==='lower-background');
+    document.body.classList.toggle('output-lower-transparent',layout==='lower-transparent');
+    document.documentElement.classList.toggle('output-clear',clear);
+    document.body.classList.toggle('output-clear',clear);
   }
   renderNotesAlert(state.mode === 'blank' ? null : state.alert);
   renderLowerThird(state.mode === 'blank' ? null : state.lowerThird);
-  const blankOn = state.mode === 'blank' && !OVERLAY && !lyricLower;   // "blank" means show nothing in OBS overlay mode
+  const blankOn = state.mode === 'blank' && !clear;
   $('countdown').classList.toggle('on', state.mode === 'countdown' && !OVERLAY);
   renderLogo(state);
   $('blankScreen').classList.toggle('on', blankOn);
@@ -144,7 +148,7 @@ function render(state) {
   textEl.style.display = showSlide && !card ? '' : 'none';
   labelEl.style.display = showSlide && !card ? '' : 'none';
   if (state.mode === 'normal' && !mediaOn) {
-    const t = applyTheme(state);
+    const t = applyTheme(state,clear);
     if (card) {
       renderStrongsCard(card, t);   // the projector shows the word meaning — the verse stays queued
     } else {
@@ -156,10 +160,8 @@ function render(state) {
       textEl.style.fontSize = t.fontSize + 'vh';
       fitText(false,t.fillScreen!==false,displayNumber(t.fontScale,1,.2,1));
     }
-  } else if (lyricLower) {
-    screenEl.style.background='transparent';
   } else if (!OVERLAY) {
-    applyBackdrops(state);
+    applyBackdrops(state,clear);
   }
   if(typeof usageReporter!=='undefined')usageReporter?.view(showSlide&&!card?state:{mode:'blank'});
 }
@@ -245,10 +247,10 @@ function renderLowerThird(lt) {
   }
 }
 
-function applyBackdrops(state) {
+function applyBackdrops(state,clear=OVERLAY) {
   const t = themeById(getThemes(), state.themeId);
   if (OVERLAY) return;
-  if(state.mode==='countdown'||state.mode==='logo'){const el=$(state.mode==='logo'?'logoScreen':'countdown');el.style.background=themeBackground(t);el.style.color=state.mode==='logo'?'#f3f7ff':t.textColor;}
+  if(state.mode==='countdown'||state.mode==='logo'){const el=$(state.mode==='logo'?'logoScreen':'countdown');el.style.background=clear?'transparent':themeBackground(t);el.style.color=state.mode==='logo'?'#f3f7ff':t.textColor;}
 }
 
 /* countdown ticker */

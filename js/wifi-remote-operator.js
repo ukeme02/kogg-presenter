@@ -56,6 +56,7 @@
  stopButton.addEventListener('click',stop);
  $('wifiScan').addEventListener('click',()=>{stopCamera();$('wifiCancelScan').hidden=false;status.textContent='Hold the phone’s reply code in front of this laptop’s camera.';scanStop=KOGGWiFiUI.scanner($('wifiCamera'),accept,error=>{status.textContent=error.message;manual.open=true;$('wifiCancelScan').hidden=true;},{facingMode:'user'});});
  $('wifiCancelScan').addEventListener('click',stopCamera);
+ $('phoneRemoteDialog').addEventListener('close',stopCamera);
  $('wifiUseReply').addEventListener('click',()=>accept(reply.value));$('wifiCopy').addEventListener('click',()=>KOGGWiFiUI.copy(offer,status));
  $('wifiPrepare').addEventListener('click',async()=>{const url=new URL('wifi-remote/',location.href);$('wifiPreparePanel').hidden=false;await KOGGWiFiUI.qr($('wifiPrepareCode'),url.href).catch(error=>{status.textContent=error.message;});});
  window.KOGGWiFiRemote={publish:()=>remote?.publish(),stop};window.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera();});

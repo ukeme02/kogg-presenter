@@ -16,7 +16,7 @@
   $('streamInstructions').textContent=state.method==='plugin'?'Pair this browser with the KOGG source in OBS. No separate bridge process is needed.':browser?'For software that accepts a Browser Source: start the optional local bridge, open its KOGG operator, then add the URL below.':instructions[state.platform];
   const status=window.KOGGRelay?.status?.();$('streamConnection').textContent=status?.message||(local?'Bridge not checked yet.':'Open KOGG through the local bridge to check its connection. Window Capture works directly from this website.');
  }
- function renderLive(){if(!state)return;themeChoices();connection();const broadcast=$('streamMonitorFeed').value==='broadcast',routed=M.route(live,broadcast),slide=routed.mode==='normal'?routed.slides?.[routed.index]:null,box=$('streamPreview'),theme=themeById(routed.themeId);applyOutputLook(box,theme);box.classList.toggle('preview-broadcast-lower',broadcast&&!live.lyricsKey&&live.broadcast?.layout==='lower');projectorPreview(box,slide?esc(stripStrongs(slide.text)):'',slide,routed,theme);$('streamLiveStatus').textContent=(broadcast?'Broadcast':'Room')+': '+routed.mode+' · tag '+(routed.lowerThird?.on?'on':'off')+' · notice '+(routed.alert?.on?'on':'off');}
+ function renderLive(){if(!state)return;themeChoices();connection();const broadcast=$('streamMonitorFeed').value==='broadcast',routed=M.route(live,broadcast),slide=routed.mode==='normal'?routed.slides?.[routed.index]:null,box=$('streamPreview'),theme=themeById(routed.themeId);applyOutputLook(box,theme);projectorPreview(box,slide?esc(stripStrongs(slide.text)):'',slide,routed,theme,{broadcast,overlay:broadcast});$('streamLiveStatus').textContent=(broadcast?'Broadcast':'Room')+': '+routed.mode+' · tag '+(routed.lowerThird?.on?'on':'off')+' · notice '+(routed.alert?.on?'on':'off');}
  $('streamApplyLayout').addEventListener('click',()=>{read();pushLive({broadcast:{layout:state.layout,broadcastTheme:state.broadcastTheme,graphicsTarget:state.graphicsTarget}});$('streamStatus').textContent='Output layouts applied. Use the Separate broadcast Browser Source for the stream.';});
  $('streamMonitorFeed').addEventListener('change',renderLive);
  function act(fn,message){try{read();pushLive(fn(state,live));$('streamStatus').textContent=message;}catch(err){$('streamStatus').textContent=err.message;}}
@@ -30,7 +30,28 @@
  $('streamOpenOutput').addEventListener('click',()=>openDisplayWindow());
  $('streamCheck').addEventListener('click',async()=>{const b=$('streamCheck');b.disabled=true;$('streamConnection').textContent='Checking…';try{await window.KOGGRelay?.check?.();connection();}finally{b.disabled=false;}});
  $('btnCopyObs').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('obsUrl').value);$('streamStatus').textContent='Source URL copied.';}catch{$('obsUrl').focus();$('obsUrl').select();$('streamStatus').textContent='Select and copy the source URL above.';}});
- document.querySelectorAll('[data-stream-connection]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-stream-connection]').forEach(x=>{const selected=x===b;x.setAttribute('aria-pressed',String(selected));$('streamConnect-'+x.dataset.streamConnection).hidden=!selected;});}));
+ const layoutDialog=$('displayLayoutDialog');
+ const layoutButtons={
+  'full-background':$('displayFullBackground'),
+  'full-transparent':$('displayFullTransparent'),
+  'lower-background':$('displayLowerBackground'),
+  'lower-transparent':$('displayLowerTransparent'),
+  auto:$('displayUseSlide'),
+ };
+ $('btnDisplayLayout').addEventListener('click',()=>{
+  const selected=M.displayLayouts.includes(live.outputLayout)?live.outputLayout:'auto';
+  for(const [layout,button] of Object.entries(layoutButtons)){
+   button.setAttribute('aria-pressed',String(layout===selected));
+  }
+  layoutDialog.showModal();
+ });
+ $('btnCloseDisplayLayout').addEventListener('click',()=>layoutDialog.close());
+ for(const [layout,button] of Object.entries(layoutButtons)){
+  button.addEventListener('click',()=>{
+   pushLive({outputLayout:layout==='auto'?null:layout});
+   layoutDialog.close();
+  });
+ }
  document.querySelectorAll('[data-stream-pane]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-stream-pane]').forEach(x=>{const selected=x===b;x.setAttribute('aria-pressed',String(selected));$('streamPane-'+x.dataset.streamPane).hidden=!selected;});}));
  document.querySelectorAll('[data-tools-page]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tools-page]').forEach(x=>{const selected=x===b;x.setAttribute('aria-pressed',String(selected));$('tools-'+x.dataset.toolsPage).hidden=!selected;});}));
  window.KOGGStreamDeck={load,renderLive};load();

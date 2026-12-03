@@ -25,6 +25,8 @@
     <button id="btnLogo" class="ctrl" title="Logo screen (Alt+L)">Logo</button>
     <span id="outputStatus" class="hint" role="status" aria-live="polite"></span>
     <button id="btnOpenDisplay" class="ctrl primary" title="Open output screen">Output</button>
+    <button id="btnDisplayLayout" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="displayLayoutDialog">Display layout</button>
+    <button id="btnConnectPhone" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="phoneRemoteDialog">Connect phone</button>
     <button id="btnScreens" class="ctrl" title="Choose which screen shows the output">🖥️</button>
     <div id="screenPicker" class="screen-picker" hidden>
       <p class="hint">Tap a screen to send the output there.</p>
@@ -288,8 +290,8 @@
   <section id="tab-stream" class="tab-panel">
     <div class="stream-deck">
       <div class="dock stream-connections"><div class="dock-head">Connect your screens</div><div class="stream-body">
-        <div class="stream-tabs" role="group" aria-label="Connection setup"><button data-stream-connection="broadcast" aria-pressed="true" aria-controls="streamConnect-broadcast">Broadcast</button><button data-stream-connection="phone" aria-pressed="false" aria-controls="streamConnect-phone">Phone remote</button></div>
-        <div id="streamConnect-broadcast" class="stream-connect-panel">
+        <button id="btnStreamPhone" type="button" aria-haspopup="dialog" aria-controls="phoneRemoteDialog">Phone remote</button>
+        <div>
         <label>Streaming with<select id="streamPlatform"><option value="obs">OBS Studio</option><option value="youtube">YouTube Live</option><option value="facebook">Facebook Live</option><option value="streamyard">StreamYard</option><option value="other">Another platform</option></select></label>
         <label>Connection method<select id="streamMethod"><option value="capture">Capture Output window · easiest</option><option value="plugin">KOGG Connect · OBS plugin preview</option><option value="browser">Advanced · local bridge</option></select></label>
         <p id="streamInstructions" class="hint"></p><button id="streamOpenOutput" class="primary">Open / focus Output</button>
@@ -298,53 +300,6 @@
           <p class="hint">Use the operator on the local bridge too. The hosted website alone cannot sync with OBS’s separate browser. Set the source to your canvas size, e.g. 1920 × 1080.</p>
           <button id="streamCheck">Check bridge connection</button><p id="streamConnection" class="hint" role="status"></p>
         </div><p class="hint">KOGG supplies visuals. Start and manage the broadcast in OBS or your streaming platform. No stream key is needed here.</p>
-        </div>
-        <div id="streamConnect-phone" class="stream-connect-panel" hidden>
-          <section class="cloud-pair" aria-label="Online phone remote">
-            <p id="cloudRemoteSteps" class="hint">Both devices need internet. No account needed.</p>
-            <button id="cloudRemoteStart" class="primary">Connect phone</button>
-            <p id="cloudRemoteStatus" class="hint" role="status" aria-live="polite"></p>
-            <div id="cloudRemotePairing" class="cloud-pair-content" hidden>
-              <div id="cloudRemoteCode" class="remote-code" role="img" aria-label="Private phone pairing QR code" hidden></div>
-              <div class="cloud-pair-link">
-                <details>
-                  <summary>Use a link instead</summary>
-                  <input id="cloudRemoteLink" type="url" readonly autocomplete="off" data-1pignore="true" data-lpignore="true" aria-label="Private phone pairing link">
-                  <button id="cloudRemoteCopy" disabled>Copy private link</button>
-                </details>
-                <button id="cloudRemoteStop" disabled>Disconnect phone</button>
-              </div>
-            </div>
-          </section>
-          <details class="remote-pair wifi-pair" id="wifiRemoteOptions">
-            <summary>Connect without internet</summary>
-            <p class="hint">Use the same Wi-Fi. Open the phone page online once and wait for <strong>Phone ready offline</strong>.</p>
-            <button id="wifiPrepare">Show phone page QR</button>
-            <a href="wifi-remote/" target="_blank" rel="noopener">Open phone page ↗</a>
-            <div id="wifiPreparePanel" hidden><div id="wifiPrepareCode" class="remote-code" role="img" aria-label="Open the phone page"></div></div>
-            <div class="row"><button id="wifiStart" class="primary">Start Wi-Fi pairing</button><button id="wifiStop" hidden>Stop Wi-Fi pairing</button></div>
-            <p id="wifiStatus" class="hint" role="status"></p>
-            <div id="wifiSteps" hidden>
-              <p class="hint">Scan this from the phone page, then scan the phone’s reply here.</p>
-              <div id="wifiCode" class="remote-code" role="img" aria-label="Private direct Wi-Fi pairing QR code"></div>
-              <button id="wifiScan">Scan phone reply</button><button id="wifiCancelScan" hidden>Stop camera</button>
-              <video id="wifiCamera" autoplay muted playsinline hidden></video>
-              <details id="wifiManual">
-                <summary>Pair without cameras</summary>
-                <label>Pairing link<textarea id="wifiOffer" readonly rows="2" aria-label="Private Wi-Fi pairing link"></textarea></label>
-                <button id="wifiCopy">Copy pairing link</button>
-                <label>Reply code<textarea id="wifiReply" rows="2" autocomplete="off" autocapitalize="none" spellcheck="false" data-1pignore="true" data-lpignore="true" placeholder="Paste the phone’s reply code"></textarea></label>
-                <button id="wifiUseReply">Connect reply</button>
-              </details>
-            </div>
-          </details>
-          <details class="remote-pair" id="bridgePhoneOptions" hidden>
-            <summary>Local bridge</summary>
-            <button id="remotePair">Create pairing link</button><label id="remoteNetworkLabel" hidden>Network address<select id="remoteNetwork"></select></label>
-            <input id="remotePairLink" readonly aria-label="Private phone pairing link">
-            <div class="row"><button id="remoteCopy">Copy link</button><button id="remoteRevoke">Disconnect phones</button></div>
-            <p id="remotePairStatus" role="status" class="hint">Run the bridge with --remote to enable phone pairing.</p>
-          </details>
         </div>
         <a href="landing.html#display" target="_blank" rel="noopener">Screen setup guide ↗</a>
       </div></div>
@@ -654,6 +609,70 @@
   <p id="recoveryStatus" role="status"></p>
   </form>
 </section>
+<dialog id="displayLayoutDialog" class="editor-dialog toolbar-dialog" aria-labelledby="displayLayoutTitle">
+  <header>
+    <h2 id="displayLayoutTitle">Display layout</h2>
+    <button id="btnCloseDisplayLayout" type="button" autofocus>Close</button>
+  </header>
+  <div class="output-layout-options" role="group" aria-label="Output layout">
+    <button id="displayFullBackground" type="button" aria-pressed="false">Full screen with background</button>
+    <button id="displayFullTransparent" type="button" aria-pressed="false">Full screen transparent</button>
+    <button id="displayLowerBackground" type="button" aria-pressed="false">Lower third with background</button>
+    <button id="displayLowerTransparent" type="button" aria-pressed="false">Lower third transparent</button>
+    <button id="displayUseSlide" type="button" aria-pressed="false">Use slide settings</button>
+  </div>
+</dialog>
+<dialog id="phoneRemoteDialog" class="editor-dialog toolbar-dialog phone-dialog" aria-labelledby="phoneRemoteTitle">
+  <header>
+    <h2 id="phoneRemoteTitle">Phone remote</h2>
+    <button id="btnClosePhoneRemote" type="button" autofocus>Close</button>
+  </header>
+  <section class="cloud-pair" aria-label="Online phone remote">
+    <p id="cloudRemoteSteps" class="hint">Both devices need internet. No account needed.</p>
+    <button id="cloudRemoteStart" class="primary">Connect phone</button>
+    <p id="cloudRemoteStatus" class="hint" role="status" aria-live="polite"></p>
+    <div id="cloudRemotePairing" class="cloud-pair-content" hidden>
+      <div id="cloudRemoteCode" class="remote-code" role="img" aria-label="Private phone pairing QR code" hidden></div>
+      <div class="cloud-pair-link">
+        <details>
+          <summary>Use a link instead</summary>
+          <input id="cloudRemoteLink" type="url" readonly autocomplete="off" data-1pignore="true" data-lpignore="true" aria-label="Private phone pairing link">
+          <button id="cloudRemoteCopy" disabled>Copy private link</button>
+        </details>
+        <button id="cloudRemoteStop" disabled>Disconnect phone</button>
+      </div>
+    </div>
+  </section>
+  <details class="remote-pair wifi-pair" id="wifiRemoteOptions">
+    <summary>Connect without internet</summary>
+    <p class="hint">Use the same Wi-Fi. Open the phone page online once and wait for <strong>Phone ready offline</strong>.</p>
+    <button id="wifiPrepare">Show phone page QR</button>
+    <a href="wifi-remote/" target="_blank" rel="noopener">Open phone page ↗</a>
+    <div id="wifiPreparePanel" hidden><div id="wifiPrepareCode" class="remote-code" role="img" aria-label="Open the phone page"></div></div>
+    <div class="row"><button id="wifiStart" class="primary">Start Wi-Fi pairing</button><button id="wifiStop" hidden>Stop Wi-Fi pairing</button></div>
+    <p id="wifiStatus" class="hint" role="status"></p>
+    <div id="wifiSteps" hidden>
+      <p class="hint">Scan this from the phone page, then scan the phone’s reply here.</p>
+      <div id="wifiCode" class="remote-code" role="img" aria-label="Private direct Wi-Fi pairing QR code"></div>
+      <button id="wifiScan">Scan phone reply</button><button id="wifiCancelScan" hidden>Stop camera</button>
+      <video id="wifiCamera" autoplay muted playsinline hidden></video>
+      <details id="wifiManual">
+        <summary>Pair without cameras</summary>
+        <label>Pairing link<textarea id="wifiOffer" readonly rows="2" aria-label="Private Wi-Fi pairing link"></textarea></label>
+        <button id="wifiCopy">Copy pairing link</button>
+        <label>Reply code<textarea id="wifiReply" rows="2" autocomplete="off" autocapitalize="none" spellcheck="false" data-1pignore="true" data-lpignore="true" placeholder="Paste the phone’s reply code"></textarea></label>
+        <button id="wifiUseReply">Connect reply</button>
+      </details>
+    </div>
+  </details>
+  <details class="remote-pair" id="bridgePhoneOptions" hidden>
+    <summary>Local bridge</summary>
+    <button id="remotePair">Create pairing link</button><label id="remoteNetworkLabel" hidden>Network address<select id="remoteNetwork"></select></label>
+    <input id="remotePairLink" readonly aria-label="Private phone pairing link">
+    <div class="row"><button id="remoteCopy">Copy link</button><button id="remoteRevoke">Disconnect phones</button></div>
+    <p id="remotePairStatus" role="status" class="hint">Run the bridge with --remote to enable phone pairing.</p>
+  </details>
+</dialog>
 <script src="js/supabase-config.js"></script>
 <script src="js/idb.js"></script>
 <script src="js/library.js"></script>

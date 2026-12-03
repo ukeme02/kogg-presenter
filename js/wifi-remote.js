@@ -1,7 +1,7 @@
 (()=>{'use strict';const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-command]')];let peer=null,remote=null,scanStop=null,run=0;
  const status=message=>{$('remoteStatus').textContent=message;};
  const stopCamera=()=>{scanStop?.();scanStop=null;$('wifiCancelScan').hidden=true;};
- function reset(){run++;stopCamera();remote?.disconnect();peer?.close();remote=null;peer=null;$('wifiReply').value='';$('wifiReplyCode').replaceChildren();$('wifiReplyStep').hidden=true;$('wifiScanStep').hidden=false;$('wifiPairing').hidden=false;$('wifiControls').hidden=true;$('wifiUseOffer').disabled=false;status('Scan a new code from Stream → Phone remote → Connect without internet on the laptop.');}
+ function reset(){run++;stopCamera();remote?.disconnect();peer?.close();remote=null;peer=null;$('wifiReply').value='';$('wifiReplyCode').replaceChildren();$('wifiReplyStep').hidden=true;$('wifiScanStep').hidden=false;$('wifiPairing').hidden=false;$('wifiControls').hidden=true;$('wifiUseOffer').disabled=false;status('Scan a new code from Connect phone → Connect without internet on the laptop.');}
  async function pair(token){
   reset();const current=run;status('Creating your reply…');$('wifiUseOffer').disabled=true;
   const transport={async connect(pair,receive,onStatus){

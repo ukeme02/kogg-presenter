@@ -1636,20 +1636,22 @@ function applyOutputLook(box,t=outputPreviewTheme()){
 function fitProjectorPreview(box,theme=box._previewTheme||outputPreviewTheme()){
  const content=box.querySelector('.preview-content');if(!content||!box.clientWidth||!box.clientHeight)return;
  const words=box.querySelector('.preview-words')||content;
- const maxH=box.clientHeight*(box.classList.contains('preview-lyrics-lower') ? .22 : box.classList.contains('preview-broadcast-lower') ? .30 : box.classList.contains('preview-has-tag') ? .50 : box.classList.contains('preview-has-alert') ? .68 : .82),maxW=Math.ceil(box.clientWidth*(box.classList.contains('preview-lyrics-lower')?.86:.92));let low=1,high=theme.fillScreen===false?box.clientHeight*(Number(theme.fontSize)||15)/100:box.clientHeight*.8;
+ const maxH=box.clientHeight*(box.classList.contains('preview-output-lower') ? .22 : box.classList.contains('preview-broadcast-lower') ? .30 : box.classList.contains('preview-has-tag') ? .50 : box.classList.contains('preview-has-alert') ? .68 : .82),maxW=Math.ceil(box.clientWidth*(box.classList.contains('preview-output-lower')?.86:.92));let low=1,high=theme.fillScreen===false?box.clientHeight*(Number(theme.fontSize)||15)/100:box.clientHeight*.8;
  for(let i=0;i<11;i++){const mid=(low+high)/2;content.style.fontSize=mid+'px';if(words.scrollHeight<=maxH&&words.scrollWidth<=maxW)low=mid;else high=mid;}
  content.style.fontSize=(low*Math.max(.2,Math.min(1,Number(theme.fontScale)||1)))+'px';
 }
-function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,false)||live,theme=outputPreviewTheme()){
+function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,false)||live,theme=outputPreviewTheme(),feed){
  box._previewTheme=theme;
- const lyricLower=!!state.lyricsKey && !state.strongsShowing && !slide?.media && ['normal','blank'].includes(state.mode) && ['lower','transparent'].includes(state.lyricsLayout);
- box.classList.toggle('preview-lyrics-lower',lyricLower);
- box.classList.toggle('preview-lyrics-transparent',lyricLower&&state.lyricsLayout==='transparent');
- if(lyricLower)box.style.background='repeating-conic-gradient(#253047 0% 25%,#182235 0% 50%) 0/16px 16px';
+ const layout=window.KOGGStream?.displayLayout(state,feed)||'full-background';
+ const clear=layout!=='full-background';
+ box.classList.toggle('preview-broadcast-lower',layout==='broadcast-lower');
+ box.classList.toggle('preview-output-lower',layout.startsWith('lower-'));
+ box.classList.toggle('preview-output-transparent',layout.endsWith('-transparent'));
+ if(clear)box.style.background='repeating-conic-gradient(#253047 0% 25%,#182235 0% 50%) 0/16px 16px';
  if(slide?.media && window.KOGGMediaDeck)html=window.KOGGMediaDeck.markup(slide);
  const visible=state.mode!=='blank',tagLook=window.KOGGStream?.look(state.lowerThird||{});
  const tagAttrs=tagLook?' data-style="'+tagLook.style+'" data-position="'+tagLook.position+'" data-size="'+tagLook.size+'" style="--lt-accent:'+tagLook.accent+'"':'';
- if(!visible||slide?.media)box.style.background='#000';
+ if(!clear&&(!visible||slide?.media))box.style.background='#000';
  if(state.mode==='logo')html='<img class="preview-logo" src="icons/kogg-symbol-white.svg" alt="KOGG logo">';
  const markup='<div class="preview-content"><div class="preview-words">'+(visible?html:'')+'</div></div>'+(visible&&slide&&!slide.media&&theme.showLabel!==false?'<small class="preview-caption">'+esc(slide.label||'')+'</small>':'')+
  (visible&&state.lowerThird?.on?'<div class="preview-tag"'+tagAttrs+'><b>'+esc(state.lowerThird.l1)+'</b><small>'+esc(state.lowerThird.l2||'')+'</small></div>':'')+

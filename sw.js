@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v145';
+const CACHE = 'kogg-presenter-v146';
 const ASSETS = [
   './css/landing-editorial.css',
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
@@ -34,7 +34,7 @@ const ASSET_HASHES = {
   "./": "01b3aa4959e780a116dc8b3b149a2ecc615a5d37df11c4e155a470b3b1017032",
   "./index.html": "01b3aa4959e780a116dc8b3b149a2ecc615a5d37df11c4e155a470b3b1017032",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "150f3fbf434d48347c014ae54e19e03de12a445dd2fb9c896abdbfe8a74afca9",
+  "./landing.html": "ed81791ea9473e771cfad2738e1e61487722d0f1fc4df323bb3569578f607a13",
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "365879eea78c15c81dfb1682ac02aa1adcf1b29a6c80b043fa24451733b2db7c",

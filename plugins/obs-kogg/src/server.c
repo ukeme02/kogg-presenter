@@ -38,7 +38,13 @@ static bool random_hex(char *out, unsigned bytes) {
 static bool equal(const char *a,const char *b) { size_t n=strlen(a);if(n!=strlen(b))return false;unsigned d=0;for(size_t i=0;i<n;i++)d|=(unsigned char)a[i]^(unsigned char)b[i];return !d; }
 static void save_key(void) { obs_data_t *d=obs_data_create();obs_data_set_string(d,"token",writer_key);obs_data_save_json_safe(d,config_path,"tmp","bak");obs_data_release(d); }
 void kogg_new_code(void) { AcquireSRWLockExclusive(&lock);if(!random_hex(pair_code,4))pair_code[0]=0;pair_until=GetTickCount64()+600000;attempts=0;ReleaseSRWLockExclusive(&lock); }
-void kogg_pair_code(char *out,unsigned size) { AcquireSRWLockShared(&lock);snprintf(out,size,"%s",GetTickCount64()<pair_until?pair_code:"Expired - click New pairing code");ReleaseSRWLockShared(&lock); }
+bool kogg_pair_code(char *out,unsigned size) {
+ AcquireSRWLockShared(&lock);
+ bool valid=pair_code[0]&&GetTickCount64()<pair_until;
+ snprintf(out,size,"%s",valid?pair_code:"Select Copy pairing code for a fresh code");
+ ReleaseSRWLockShared(&lock);
+ return valid;
+}
 void kogg_reader_key(char *out,unsigned size) { snprintf(out,size,"%s",reader_key); }
 void kogg_reader_count(int delta) { InterlockedExchangeAdd(&readers,delta); }
 void kogg_revoke(void) { AcquireSRWLockExclusive(&lock);if(!random_hex(writer_key,32))writer_key[0]=0;owner[0]=0;approval=APPROVAL_NONE;free(snapshot);snapshot=NULL;revision++;save_key();ReleaseSRWLockExclusive(&lock);kogg_new_code(); }

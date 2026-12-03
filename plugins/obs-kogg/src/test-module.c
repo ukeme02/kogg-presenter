@@ -16,9 +16,9 @@ int main(int argc,char **argv){
  obs_module_t *module=NULL;int result=obs_open_module(&module,argv[1],argv[2]);
  if(result||!obs_init_module(module)){fprintf(stderr,"Plugin load failed: %d\n",result);obs_shutdown();return 3;}
  obs_properties_t *props=obs_get_source_properties("kogg_presenter");
- obs_property_t *pair=obs_properties_get(props,"pair"),*feed=obs_properties_get(props,"feed");
- int ok=pair&&strlen(obs_property_description(pair))==8&&feed&&obs_property_list_item_count(feed)==4;
- printf("KOGG source registration and four output choices: %s\n",ok?"PASS":"FAIL");
+ obs_property_t *pair=obs_properties_get(props,"pair"),*feed=obs_properties_get(props,"feed"),*copy=obs_properties_get(props,"copycode");
+ int ok=pair&&strlen(obs_property_description(pair))==8&&feed&&obs_property_list_item_count(feed)==4&&copy&&obs_property_get_type(copy)==OBS_PROPERTY_BUTTON;
+ printf("KOGG source registration, copy button and four output choices: %s\n",ok?"PASS":"FAIL");
  obs_source_t *source=obs_source_create("kogg_presenter","Isolated KOGG test",NULL,NULL),*child=NULL;
  obs_source_enum_active_sources(source,child_found,&child);ok=ok&&child;
  if(child){obs_source_inc_showing(source);ok=ok&&obs_source_showing(child);obs_source_dec_showing(source);ok=ok&&!obs_source_showing(child);}

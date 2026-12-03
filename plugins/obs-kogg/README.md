@@ -9,7 +9,7 @@ A native OBS source that starts its connection with OBS and bundles KOGG's exist
 3. Click **Output** in KOGG Presenter and approve the first connection in OBS. Allow browser local-network access if prompted. Later clicks send to the source using the saved connection.
 4. Send a verse and inspect OBS's preview. Set the source's Output to full presentation, transparent text, separate broadcast, or name tags/alerts only. Fit the 1920 × 1080 source to your scene.
 
-For lower thirds, choose Separate broadcast and set **Stream → Layouts → Lower third** in KOGG. Blank clears the presentation and overlays. If you need to pair manually, use the eight-character code in the OBS source properties under **Stream → KOGG Connect**. Disconnect in KOGG to blank the feed, or choose **Disconnect and forget all presenters** in OBS to revoke every saved pairing.
+For lower thirds, choose Separate broadcast and set **Stream → Layouts → Lower third** in KOGG. Blank clears the presentation and overlays. For manual pairing, open the OBS source properties and click **Copy pairing code**. Paste it under **Stream → KOGG Connect** in KOGG. Copy gives you a fresh code if the previous one expired or was used. Disconnect in KOGG to blank the feed, or choose **Disconnect and forget all presenters** in OBS to revoke every saved pairing.
 
 The paired browser remembers the connection and retries after OBS restarts. Only one presenter tab can hold the ten-second renewable connection lease. Reusing the source in other scenes does not create another presenter window. Multiple source types can intentionally receive the same presentation.
 

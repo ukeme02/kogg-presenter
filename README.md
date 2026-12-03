@@ -11,7 +11,7 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 - **[Windows presenter 0.1.2 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.1.2-preview)** — about 8.4 MB, with KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns included. Windows 10/11 x64 and installed Edge required; no Node or server setup. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/landing#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
 - **[KOGG Presenter v139](https://github.com/ukeme02/kogg-presenter/releases/tag/v139)** — private service media Sync, web ZIP, source and checksums. Scheduled images/videos sync up to 50 MiB per file; prepare the destination online before going offline.
-- **[KOGG Connect 0.1.4 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.4-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
+- **[KOGG Connect 0.1.5 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.5-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
 The web ZIP needs HTTPS or localhost hosting; it is not a desktop installer. The OBS installer

@@ -45,11 +45,56 @@ static void enumerate(void *data,obs_source_enum_proc_t callback,void *param) { 
 static uint32_t width(void *unused) { (void)unused;return 1920; }
 static uint32_t height(void *unused) { (void)unused;return 1080; }
 static void defaults(obs_data_t *s) { obs_data_set_default_string(s,"feed","transparent"); }
-static bool new_code(obs_properties_t *props,obs_property_t *p,void *unused) { (void)p;(void)unused;kogg_new_code();char code[100];kogg_pair_code(code,sizeof(code));obs_property_set_description(obs_properties_get(props,"pair"),code);return true; }
-static bool revoke(obs_properties_t *props,obs_property_t *p,void *unused) { kogg_revoke();return new_code(props,p,unused); }
+static void show_code(obs_properties_t *props) {
+ char code[100];
+ kogg_pair_code(code,sizeof(code));
+ obs_property_set_description(obs_properties_get(props,"pair"),code);
+}
+static bool new_code(obs_properties_t *props,obs_property_t *p,void *unused) {
+ (void)p;(void)unused;
+ kogg_new_code();
+ show_code(props);
+ obs_property_set_description(obs_properties_get(props,"copycode"),"Copy pairing code");
+ return true;
+}
+static bool copy_code(obs_properties_t *props,obs_property_t *p,void *unused) {
+ (void)unused;
+ char code[100];
+ if(!kogg_pair_code(code,sizeof(code))){
+  kogg_new_code();
+  kogg_pair_code(code,sizeof(code));
+  show_code(props);
+ }
+ bool copied=false;
+ HWND window=GetActiveWindow();
+ if(strlen(code)==8&&window){
+  HGLOBAL payload=GlobalAlloc(GMEM_MOVEABLE,9*sizeof(wchar_t));
+  if(payload){
+   wchar_t *clipboard_text=GlobalLock(payload);
+   if(clipboard_text){
+    for(unsigned i=0;i<9;i++)clipboard_text[i]=(unsigned char)code[i];
+    GlobalUnlock(payload);
+    if(OpenClipboard(window)){
+     copied=EmptyClipboard()&&SetClipboardData(CF_UNICODETEXT,payload)!=NULL;
+     CloseClipboard();
+    }
+   }
+   if(!copied)GlobalFree(payload);
+  }
+ }
+ obs_property_set_description(p,copied?"Pairing code copied":"Copy pairing code (try again)");
+ return true;
+}
+static bool revoke(obs_properties_t *props,obs_property_t *p,void *unused) {
+ (void)p;(void)unused;
+ kogg_revoke();
+ show_code(props);
+ obs_property_set_description(obs_properties_get(props,"copycode"),"Copy pairing code");
+ return true;
+}
 static obs_properties_t *properties(void *data) {
  (void)data;obs_properties_t *p=obs_properties_create();obs_properties_add_text(p,"help","Click Output in KOGG Presenter and approve the first connection. Use this code in Stream only if you need to pair manually.",OBS_TEXT_INFO);char code[100];kogg_pair_code(code,sizeof(code));obs_properties_add_text(p,"pair",code,OBS_TEXT_INFO);
- obs_properties_add_button(p,"newcode","New pairing code",new_code);obs_properties_add_button(p,"revoke","Disconnect and forget all presenters",revoke);
+ obs_properties_add_button(p,"copycode","Copy pairing code",copy_code);obs_properties_add_button(p,"newcode","New pairing code",new_code);obs_properties_add_button(p,"revoke","Disconnect and forget all presenters",revoke);
  obs_property_t *feed=obs_properties_add_list(p,"feed","Output",OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_STRING);obs_property_list_add_string(feed,"Full presentation","full");obs_property_list_add_string(feed,"Transparent text and graphics","transparent");obs_property_list_add_string(feed,"Separate broadcast / lower thirds","broadcast");obs_property_list_add_string(feed,"Name tags and alerts only","alerts");
  obs_properties_add_text(p,"hint","Reuse this source in other scenes with Add existing. Choose the broadcast layout in KOGG Stream. Output is 1920 × 1080; fit to your OBS canvas.",OBS_TEXT_INFO);return p;
 }

@@ -29,6 +29,8 @@ test('native OBS transport: pairing, assets, leases, revocation and restart',{sk
   assert.match(approvedToken,/^[a-f0-9]{64}$/);
   assert.equal((await request('/v1/approve/status',{body:approval})).status,410);
   assert.equal((await request('/v1/pair',{body:{code:'wrong'}})).status,403);const paired=await request('/v1/pair',{body:{code:initial.code}});assert.equal(paired.status,200);const {token}=await paired.json();assert.equal(token,approvedToken);assert.equal((await request('/v1/pair',{body:{code:initial.code}})).status,403);
+  child.stdin.write('p\n');assert.match(JSON.parse((await lines.next()).value).code,/Copy pairing code/);
+  child.stdin.write('n\n');assert.match(JSON.parse((await lines.next()).value).code,/^[a-f0-9]{8}$/);
   assert.equal((await request('/v1/state')).status,401);assert.equal((await request('/v1/claim',{token,body:{}})).status,200);assert.equal((await request('/v1/claim',{token,client:'2'.repeat(32),body:{}})).status,409);
   const snapshot={live:{mode:'normal',slides:[{text:'Light'}]},themes:[{id:'t1'}],settings:{},assets:{}};assert.equal((await request('/v1/state',{token,body:snapshot})).status,200);assert.equal((await request('/v1/state',{token})).status,401);const output=await (await request('/v1/state',{token:initial.reader})).json();assert.deepEqual(output.snapshot,snapshot);assert.equal((await (await request('/v1/state?since='+output.revision,{token:initial.reader})).json()).unchanged,true);
   assert.equal((await request('/v1/state',{token,body:{live:{}}})).status,400);assert.equal((await request('/v1/disconnect',{token,body:{}})).status,200);assert.deepEqual((await (await request('/v1/state',{token:initial.reader})).json()).snapshot,{});

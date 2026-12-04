@@ -298,6 +298,8 @@
 
 @media (max-width: 760px) {
   .product-site { --presentation-art: url('../images/landing/light-640.webp'); }
+  .product-site :is(.watch-widget, .watch-launcher) { width: 44px; height: 44px; }
+  .product-site .watch-launcher img { width: 31px; height: 31px; }
   .product-site .site-header .nav-row { min-height: 56px; gap: 8px; }
   .product-site .nav-actions .button { padding-inline: 9px; font-size: 11px; }
   .product-site .hero-stage .hero { width: calc(100% - 32px); padding-block: 52px 44px; }

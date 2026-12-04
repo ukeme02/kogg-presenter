@@ -113,12 +113,19 @@
  const widget=$('watchWidget'),launcher=$('watchLauncher'),apps=$('watchApps');
  const bounceSeed={x:(Math.random()>.5?1:-1)*(4+Math.random()*4),y:12+Math.random()*8,time:5.5+Math.random()*2.5};
  widget.style.setProperty('--bounce-time',bounceSeed.time.toFixed(2)+'s');
- let watchOpen=false,watchDrag=null,watchMoved=false,watchX=innerWidth-80,watchY=innerHeight-98,watchFrame=0;
+ const compactWatch=window.matchMedia('(max-width: 760px)');
+ const defaultWatchPosition=()=>({x:innerWidth-80,y:compactWatch.matches?68:innerHeight-98});
+ let {x:watchX,y:watchY}=defaultWatchPosition();
+ let watchOpen=false,watchDrag=null,watchMoved=false,watchHasSavedPosition=false,watchFrame=0;
  function boundWatch(x,y,open=false){const margin=open?123:8;const maxX=Math.max(margin,innerWidth-(open?175:64)-8),maxY=Math.max(margin,innerHeight-(open?175:64)-8);return {x:Math.max(margin,Math.min(maxX,x)),y:Math.max(margin,Math.min(maxY,y))};}
  function positionWatch(x,y){const p=boundWatch(x,y,watchOpen);watchX=p.x;watchY=p.y;widget.style.left=watchX+'px';widget.style.top=watchY+'px';widget.style.setProperty('--hop-x',((watchX<20?1:watchX>innerWidth-90?-1:Math.sign(bounceSeed.x))*Math.abs(bounceSeed.x)).toFixed(1)+'px');widget.style.setProperty('--hop-y',(-Math.min(bounceSeed.y,Math.max(0,watchY-6))).toFixed(1)+'px');}
- function saveWatch(){try{localStorage.setItem('kogg-navigation-position',JSON.stringify({x:watchX,y:watchY}));}catch{}}
- function openWatch(open){watchOpen=open;apps.hidden=!open;launcher.setAttribute('aria-expanded',String(open));widget.classList.toggle('is-open',open);positionWatch(watchX,watchY);if(open)apps.querySelector('a')?.focus();}
- try{const p=JSON.parse(localStorage.getItem('kogg-navigation-position'));if(Number.isFinite(p?.x)&&Number.isFinite(p?.y)){watchX=p.x;watchY=p.y;}}catch{}positionWatch(watchX,watchY);
+ function restoreWatchPosition(){
+  const position=watchOpen||watchHasSavedPosition?{x:watchX,y:watchY}:defaultWatchPosition();
+  positionWatch(position.x,position.y);
+ }
+ function saveWatch(){watchHasSavedPosition=true;try{localStorage.setItem('kogg-navigation-position',JSON.stringify({x:watchX,y:watchY}));}catch{}}
+ function openWatch(open){watchOpen=open;apps.hidden=!open;launcher.setAttribute('aria-expanded',String(open));widget.classList.toggle('is-open',open);restoreWatchPosition();if(open)apps.querySelector('a')?.focus();}
+ try{const p=JSON.parse(localStorage.getItem('kogg-navigation-position'));if(Number.isFinite(p?.x)&&Number.isFinite(p?.y)){watchX=p.x;watchY=p.y;watchHasSavedPosition=true;}}catch{}restoreWatchPosition();
  launcher.addEventListener('pointerdown',event=>{if(event.button!==0)return;watchMoved=false;watchDrag={id:event.pointerId,x:event.clientX,y:event.clientY,startX:watchX,startY:watchY};launcher.setPointerCapture?.(event.pointerId);widget.classList.add('is-dragging');});
  launcher.addEventListener('pointermove',event=>{if(!watchDrag||event.pointerId!==watchDrag.id)return;const dx=event.clientX-watchDrag.x,dy=event.clientY-watchDrag.y;if(Math.hypot(dx,dy)>6)watchMoved=true;if(watchMoved){if(watchOpen)openWatch(false);positionWatch(watchDrag.startX+dx,watchDrag.startY+dy);}});
  function stopWatchDrag(){if(watchDrag){watchDrag=null;widget.classList.remove('is-dragging');if(watchMoved)saveWatch();}}
@@ -128,7 +135,7 @@
  apps.addEventListener('click',event=>{if(event.target.closest('a')){openWatch(false);launcher.focus();}});
  document.addEventListener('pointerdown',event=>{if(watchOpen&&!widget.contains(event.target))openWatch(false);});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&watchOpen){openWatch(false);launcher.focus();}});
- window.addEventListener('resize',()=>{if(!watchFrame)watchFrame=requestAnimationFrame(()=>{watchFrame=0;positionWatch(watchX,watchY);});});
+ window.addEventListener('resize',()=>{if(!watchFrame)watchFrame=requestAnimationFrame(()=>{watchFrame=0;restoreWatchPosition();});});
  const storySections={'service-story':'explore',connections:'screens',setup:'screens',welcome:'welcome','why-kogg':'explore',features:'explore',voice:'explore',demo:'explore',display:'screens',obs:'screens',modes:'modes',library:'modes',updates:'updates',roadmap:'updates',get:'start',faq:'start',partner:'mission'};
  function markStory(chapter){document.querySelectorAll('[data-chapter-link]').forEach(link=>{if(link.dataset.chapterLink===chapter)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');});}
  if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top);if(visible[0])markStory(storySections[visible[0].target.id]);},{rootMargin:'-15% 0px -55% 0px',threshold:0});Object.keys(storySections).forEach(id=>{if($(id))observer.observe($(id));});}

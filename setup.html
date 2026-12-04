@@ -5,24 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Setup &amp; downloads · KOGG Presenter</title>
   <meta name="description" content="Set up a projector, phone remote or OBS for KOGG Presenter. Find the browser app, Windows installer and OBS plugin.">
+  <meta name="theme-color" content="#f4f1ea">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/landing-overview.css">
+  <link rel="stylesheet" href="css/landing-product.css">
   <script src="js/landing-setup.js" defer></script>
 </head>
-<body class="guide-page">
+<body class="guide-page product-site">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell header-row">
       <a class="brand" href="landing.html" aria-label="KOGG Presenter home">
         <img src="icons/kogg-symbol.svg" alt="" width="34" height="34">
-        <span><strong>KOGG</strong> Presenter</span>
+        <span class="guide-wordmark"><img src="icons/kogg-wordmark.svg" alt="KOGG" width="92" height="26"><span>Presenter</span></span>
       </a>
+      <nav class="guide-nav" aria-label="Main navigation"><a href="landing.html#service-story">Run of show</a><a href="landing.html#connections">Phone remote</a><a href="#main" aria-current="page">Setup</a></nav>
       <a class="guide-link" href="index.html">Open Presenter</a>
     </div>
   </header>
 
-  <main id="main" class="shell guide">
-    <h1>Setup &amp; downloads</h1>
+  <main id="main" class="guide">
+    <div class="guide-heading">
+      <div class="shell">
+        <h1>Set up for your service.</h1>
+        <p>Connect a screen or your phone, set up OBS, or choose a download.</p>
+        <nav aria-label="Jump to setup instructions" class="guide-jumps"><a href="#display">Projector or TV</a><a href="#phone-remote">Phone remote</a><a href="#obs">OBS</a><a href="#downloads">Downloads</a></nav>
+      </div>
+    </div>
+    <div class="shell guide-content">
     <div class="setup-guides">
       <details id="display">
         <summary>Projector or TV</summary>
@@ -41,11 +51,11 @@
       </details>
       <details id="downloads">
         <summary>Downloads</summary>
-        <ul>
-          <li><a href="index.html">Browser app</a> · Optional installation from your browser menu.</li>
-          <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.1.2-preview">Windows installer</a> · Offline desktop preview.</li>
-          <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.6-preview">OBS plugin</a> · KOGG Connect for Windows.</li>
-          <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/v148">Self-host package</a> · Packaged web release v148.</li>
+        <ul class="guide-downloads">
+          <li><a href="index.html">Browser app <span aria-hidden="true">↗</span></a><span>Optional installation from your browser menu.</span></li>
+          <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.1.2-preview">Windows installer <span aria-hidden="true">↗</span></a><span>Offline desktop preview.</span></li>
+          <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.6-preview">OBS plugin <span aria-hidden="true">↗</span></a><span>KOGG Connect for Windows.</span></li>
+          <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/v148">Self-host package <span aria-hidden="true">↗</span></a><span>Packaged web release v148.</span></li>
         </ul>
       </details>
     </div>
@@ -54,6 +64,7 @@
       <a href="https://github.com/ukeme02/kogg-presenter#readme">Full guide</a>
       <a href="mailto:koggpresenter@gmail.com">Contact</a>
     </nav>
+    </div>
   </main>
 
   <footer class="site-footer">

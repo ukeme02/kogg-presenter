@@ -113,8 +113,7 @@
  const widget=$('watchWidget'),launcher=$('watchLauncher'),apps=$('watchApps');
  const bounceSeed={x:(Math.random()>.5?1:-1)*(4+Math.random()*4),y:12+Math.random()*8,time:5.5+Math.random()*2.5};
  widget.style.setProperty('--bounce-time',bounceSeed.time.toFixed(2)+'s');
- const compactWatch=window.matchMedia('(max-width: 760px)');
- const defaultWatchPosition=()=>({x:innerWidth-80,y:compactWatch.matches?68:innerHeight-98});
+ const defaultWatchPosition=()=>({x:innerWidth-80,y:innerWidth<=760?68:innerHeight-98});
  let {x:watchX,y:watchY}=defaultWatchPosition();
  let watchOpen=false,watchDrag=null,watchMoved=false,watchHasSavedPosition=false,watchFrame=0;
  function boundWatch(x,y,open=false){const margin=open?123:8;const maxX=Math.max(margin,innerWidth-(open?175:64)-8),maxY=Math.max(margin,innerHeight-(open?175:64)-8);return {x:Math.max(margin,Math.min(maxX,x)),y:Math.max(margin,Math.min(maxY,y))};}

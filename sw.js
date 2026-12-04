@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v158';
+const CACHE = 'kogg-presenter-v159';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
@@ -37,14 +37,14 @@ const ASSET_HASHES = {
   "./": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
   "./index.html": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "b39d9e70790087f0e27b08a28ad36ce4518ba6c183653fe61b28ccafaf54a884",
-  "./setup.html": "a99ca56670b921f81b8a8963ee55005321843e108f17518cf97950e2d61d3c48",
-  "./css/landing-overview.css": "d29fd3322303133ceca40b2a66ef09fa6d8ab6f4f0954da43f4e5707ea39bb21",
+  "./landing.html": "aa68234789a5475c2766a0e7f3b1c9f2194f355c6d0a76cd7b28792996e9716c",
+  "./setup.html": "743970388115642c6ff10f3a31485d29c2d4bc79e1f08bb22934108d90fe8b1d",
+  "./css/landing-overview.css": "4db8fb9bd63ade2ae6030f68293b6b598cd81b0d860d4bdb44d6c8cbe19ea028",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
   "./css/landing-experience.css": "bf4f3138a545f6df1f0d29e082a777c51186426dbfb0eccfc529e4b40509bd27",
   "./css/landing-editorial.css": "76e88112c1e384c6fae54923b3763f764e13792095685357c107c8ef5fd727a6",
-  "./css/landing-product.css": "949fd9f3e0e0a9acf1f5562cc11c78086567e9f07ec68f2f46fc7dd368a5723c",
+  "./css/landing-product.css": "f6c257808b55c804a1e773d7148e866c67578bc783f5d456c925b2c4381fd0e0",
   "./js/landing.js": "a7d98b8023a4441f9c86ce0f1777ce592241a5a3bc2297b398aaa8b1676a9d3e",
   "./js/landing-tour.js": "9d4a74a9c470a38a31b68d9b10893502d461a5428401d72ccb1a0203a65fec3e",
   "./js/landing-experience.js": "b841f776cef3852e84a877683bcb5ab3cf2ad1f5bb29e50ac1c643466e1956ea",

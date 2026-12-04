@@ -39,24 +39,30 @@
       </nav>
       <a class="story-button header-action" href="index.html">Open Presenter <span aria-hidden="true">↗</span></a>
     </div>
+    <div class="story-progress" aria-hidden="true"></div>
   </header>
 
   <main id="main">
     <section class="room-chapter" id="room" aria-labelledby="room-title">
       <div class="room-landscape">
         <picture class="room-photo">
-          <source srcset="images/landing/sanctuary-evening-768.webp 768w, images/landing/sanctuary-evening-1536.webp 1536w" sizes="100vw">
+          <source srcset="images/landing/sanctuary-evening-768.webp 768w, images/landing/sanctuary-evening-1536.webp 1536w" sizes="(max-width: 760px) 118vw, (max-width: 850px) 850px, (max-width: 1680px) 100vw, 1680px">
           <img src="images/landing/sanctuary-evening-1536.webp" width="1536" height="864" alt="" fetchpriority="high">
         </picture>
-        <div class="room-projection" id="room-projection" aria-hidden="true">
-          <p id="room-word">The LORD is my shepherd;<br>I shall not want.</p>
-          <span id="room-reference">Psalm 23:1 · KJV</span>
+        <div class="room-projector" id="room-projector" aria-hidden="true">
+          <div class="room-projection" id="room-projection">
+            <div class="projection-content" id="projection-content">
+              <p id="room-word">The LORD is my shepherd;<br>I shall not want.</p>
+              <span id="room-reference">Psalm 23:1 · KJV</span>
+            </div>
+          </div>
         </div>
+        <div class="room-lighting" aria-hidden="true"></div>
       </div>
       <div class="story-shell room-content">
         <div class="room-intro">
           <span class="chapter-label">Worship presentation software</span>
-          <h1 id="room-title">Worship<br>in view<span>.</span></h1>
+          <h1 id="room-title"><span class="title-line"><span>Worship</span></span> <span class="title-line"><span>in view<b>.</b></span></span></h1>
           <p>Put Scripture, lyrics, and slides where your church can see them.</p>
           <div class="room-actions"><a class="story-button" href="index.html">Open Presenter <span aria-hidden="true">↗</span></a><a class="inline-link" href="#broadcast">Explore the experience <span aria-hidden="true">↓</span></a></div>
         </div>
@@ -74,23 +80,23 @@
 
     <section id="broadcast" class="broadcast-chapter" aria-labelledby="broadcast-title">
       <div class="story-shell">
-        <header class="chapter-heading">
+        <header class="chapter-heading" data-chapter-reveal>
           <div>
             <span class="chapter-label">On the livestream</span>
             <h2 id="broadcast-title">Keep people<br>in the picture.</h2>
           </div>
-          <p>Give the words space on the livestream. Put them over the camera as a lower third, or fill the frame when a slide needs it.</p>
+          <p>The same cue can sit over the camera as a lower third or fill the broadcast frame. Change the layout to see the difference.</p>
         </header>
         <div class="broadcast-layout">
-          <figure class="broadcast-frame" id="broadcast-frame" data-layout="lower" data-pointer-stage>
+          <figure class="broadcast-frame" id="broadcast-frame" data-layout="lower" data-pointer-stage data-chapter-reveal>
             <picture class="broadcast-photo">
               <source srcset="images/landing/broadcast-720.webp 720w, images/landing/broadcast-1440.webp 1440w" sizes="(max-width: 760px) calc(100vw - 32px), 68vw">
               <img src="images/landing/broadcast-1440.webp" alt="A worship leader singing on a cobalt-lit church stage" width="1440" height="810" loading="lazy" decoding="async">
             </picture>
             <span class="broadcast-label"><i aria-hidden="true"></i> Broadcast preview</span>
-            <figcaption class="broadcast-caption" id="broadcast-caption"><strong>Amazing grace, how sweet the sound</strong><span>Amazing Grace · Verse 1</span></figcaption>
+            <figcaption class="broadcast-caption" id="broadcast-caption"><strong id="broadcast-word">The LORD is my shepherd; I shall not want.</strong><span id="broadcast-reference">Psalm 23:1 · KJV</span></figcaption>
           </figure>
-          <div class="format-picker">
+          <div class="format-picker" data-chapter-reveal>
             <p class="format-label" id="format-label">Preview a layout</p>
             <div class="format-controls" role="group" aria-labelledby="format-label">
               <button type="button" data-broadcast-layout="lower" aria-pressed="true"><span class="format-icon icon-lower" aria-hidden="true"></span>Lower third</button>
@@ -106,13 +112,13 @@
 
     <section id="volunteer" class="team-chapter" aria-labelledby="team-title">
       <div class="story-shell team-layout">
-        <div class="team-copy">
+        <div class="team-copy" data-chapter-reveal>
           <span class="chapter-label">At the media desk</span>
-          <h2 id="team-title">One less thing<br>to juggle.</h2>
+          <h2 id="team-title">One less thing to juggle.</h2>
           <p>Find a passage mid-service, cue the next verse, or hand slide control to someone’s phone. Start in a browser with no account.</p>
           <a class="story-button" href="try.html">Try KOGG <span aria-hidden="true">↗</span></a>
         </div>
-        <figure class="team-photo" data-pointer-stage>
+        <figure class="team-photo" data-pointer-stage data-chapter-reveal>
           <picture>
             <source srcset="images/landing/rehearsal-680.webp 680w, images/landing/rehearsal-1360.webp 1360w" sizes="(max-width: 760px) calc(100vw - 32px), 57vw">
             <img src="images/landing/rehearsal-1360.webp" alt="Two church volunteers operating the media desk during worship rehearsal" width="1360" height="907" loading="lazy" decoding="async">
@@ -122,8 +128,8 @@
     </section>
 
     <section id="setup" class="story-shell setup-chapter" aria-labelledby="setup-title">
-      <h2 id="setup-title">Start with the gear you have.</h2>
-      <nav class="quick-start" aria-label="Setup and downloads">
+      <h2 id="setup-title" data-chapter-reveal>Start with the gear you have.</h2>
+      <nav class="quick-start" aria-label="Setup and downloads" data-chapter-reveal>
         <a href="setup.html#display"><span>Projector or TV</span><span aria-hidden="true">↗</span></a>
         <a href="setup.html#phone-remote"><span>Phone remote</span><span aria-hidden="true">↗</span></a>
         <a href="setup.html#obs"><span>OBS and livestream</span><span aria-hidden="true">↗</span></a>

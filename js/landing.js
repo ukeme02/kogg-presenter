@@ -16,7 +16,16 @@
   function activate(button){buttons.forEach(b=>{const selected=b===button;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;const panel=$(b.getAttribute('aria-controls'));if(panel && panel!==$('modeDetails'))panel.hidden=!selected;});onChange?.(button);}
   buttons.forEach((b,i)=>{b.addEventListener('click',()=>activate(b));b.addEventListener('keydown',e=>{let next;if(e.key==='ArrowRight'||e.key==='ArrowDown')next=(i+1)%buttons.length;if(e.key==='ArrowLeft'||e.key==='ArrowUp')next=(i-1+buttons.length)%buttons.length;if(e.key==='Home')next=0;if(e.key==='End')next=buttons.length-1;if(next!==undefined){e.preventDefault();activate(buttons[next]);buttons[next].focus();}});});
  }
- tabs('[data-hero-tab]');tabs('[data-tour-tab]');
+ tabs('[data-hero-tab]');tabs('[data-tour-tab]');tabs('[data-rehearsal-tab]');
+ function openLinkedRehearsal(){
+  const target=$(location.hash.slice(1));
+  const panel=target?.closest('.rehearsal-desk > [role="tabpanel"]');
+  if(panel?.hidden){
+   $(panel.getAttribute('aria-labelledby'))?.click();
+   target.scrollIntoView();
+  }
+ }
+ window.addEventListener('hashchange',openLinkedRehearsal);openLinkedRehearsal();
  const heroLyrics=[['Amazing Grace · Verse 1','Amazing grace, how sweet the sound\nThat saved a wretch like me'],['Amazing Grace · Verse 2','’Twas grace that taught my heart to fear\nAnd grace my fears relieved']];
  document.querySelectorAll('[data-hero-verse]').forEach(b=>b.addEventListener('click',()=>{const [label,text]=heroLyrics[+b.dataset.heroVerse];$('heroLyricLabel').textContent=label;$('heroLyricText').textContent=text;document.querySelectorAll('[data-hero-verse]').forEach(x=>x.classList.toggle('selected',x===b));}));
  const original=$('demoLyrics').value;let lyricIndex=0,demoSongTitle='Amazing Grace';
@@ -63,7 +72,7 @@
  document.addEventListener('click',e=>{if(!e.target.closest('.site-header')){menu.setAttribute('aria-expanded','false');$('siteNav').classList.remove('is-open');}});
  // Keep the same visible motion, but stop rendering loops outside the viewport.
  if('IntersectionObserver' in window){const motionObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>entry.target.classList.toggle('motion-offscreen',!entry.isIntersecting));},{rootMargin:'160px 0px',threshold:0});document.querySelectorAll('.mini-console,.lyric-demo,.display-card,.mode-detail,.library-card,.install-card,.obs-quick,.obs-connection,.partnership-grid article,.ticker,.mission-ribbon,.facts,.stage-atmosphere,.hero-product,.screen-duo,.updates-section,.closing').forEach(el=>motionObserver.observe(el));}
- const stageCards=document.querySelectorAll('.mini-console,.lyric-demo,.display-card,.mode-detail,.library-card,.update-grid article,.install-card,.obs-quick,.obs-connection,.partnership-grid article,.closing');
+ const stageCards=document.querySelectorAll('.mini-console,.lyric-demo,.display-card,.mode-detail,.library-card,.update-grid article,.install-card,.obs-quick,.obs-connection,.partnership-grid article,.closing,.gear-card,.stage-frame');
  stageCards.forEach(card=>{card.classList.add('stage-card');card.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse'||!window.matchMedia('(hover:hover) and (pointer:fine)').matches)return;const r=card.getBoundingClientRect(),x=(event.clientX-r.left)/r.width,y=(event.clientY-r.top)/r.height;card.style.setProperty('--card-x',x*100+'%');card.style.setProperty('--card-y',y*100+'%');card.style.setProperty('--card-rx',((x-.5)*2)+'deg');card.style.setProperty('--card-ry',((.5-y)*2)+'deg');});card.addEventListener('pointerleave',()=>{card.style.setProperty('--card-rx','0deg');card.style.setProperty('--card-ry','0deg');});});
  const product=document.querySelector('.hero-product');
  product.addEventListener('pointermove',e=>{if(motionBlocked()||e.pointerType!=='mouse')return;const r=product.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;product.style.setProperty('--tilt-x',((x-.5)*5)+'deg');product.style.setProperty('--tilt-y',((.5-y)*4)+'deg');product.style.setProperty('--glow-x',x*100+'%');product.style.setProperty('--glow-y',y*100+'%');});

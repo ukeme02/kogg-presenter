@@ -13,6 +13,9 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/landing-overview.css">
   <script src="js/landing-setup.js" defer></script>
+  <script src="js/scripture-tools.js" defer></script>
+  <script src="js/lyrics.js" defer></script>
+  <script src="js/landing-preview.js" defer></script>
 </head>
 <body class="landing-home">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -28,11 +31,8 @@
     </div>
   </header>
 
-  <main id="main" class="home-stage">
-    <div class="home-photo" aria-hidden="true">
-      <img src="images/landing/sanctuary-evening-768.webp" srcset="images/landing/sanctuary-evening-768.webp 768w, images/landing/sanctuary-evening-1536.webp 1536w" sizes="(max-width: 680px) 100vw, 88vw" width="1536" height="864" alt="" fetchpriority="high" decoding="async">
-    </div>
-    <div class="shell hero-copy">
+  <main id="main" class="home-stage shell">
+    <div class="hero-copy">
       <h1>Worship<br>on screen.</h1>
       <p>Present Scripture, lyrics and service slides from your browser.</p>
       <div class="hero-action">
@@ -40,12 +40,51 @@
         <small>No account needed.</small>
       </div>
     </div>
+
+    <section id="demo" class="home-preview" aria-labelledby="preview-title">
+      <div class="preview-header">
+        <h2 id="preview-title">Try the preview</h2>
+        <div class="preview-modes" role="group" aria-label="Preview content" hidden>
+          <button type="button" data-preview-mode="scripture" aria-pressed="true">Scripture</button>
+          <button type="button" data-preview-mode="lyrics" aria-pressed="false">Lyrics</button>
+        </div>
+      </div>
+      <div class="preview-screen" id="previewScreen">
+        <div class="preview-slide" id="previewSlide" aria-live="polite" aria-atomic="true">
+          <p id="previewText">The LORD is my shepherd; I shall not want.</p>
+          <cite id="previewLabel">Psalm 23:1 · KJV</cite>
+        </div>
+      </div>
+      <div class="preview-controls" id="previewControls" hidden>
+        <form id="previewScripture" class="preview-form">
+          <label for="previewReference">Bible reference</label>
+          <input id="previewReference" value="Psalm 23:1" placeholder="John 3:16" maxlength="72" autocomplete="off" spellcheck="false" enterkeyhint="go" required>
+          <button type="submit">Show</button>
+        </form>
+        <form id="previewLyrics" class="preview-form" hidden>
+          <label for="previewSong">Song lyrics</label>
+          <textarea id="previewSong" rows="2" maxlength="1600" placeholder="Paste lyrics. Blank lines start a new slide."></textarea>
+          <button type="submit">Show</button>
+        </form>
+        <div class="preview-actions">
+          <div role="group" aria-label="Slide navigation">
+            <button type="button" id="previewPrevious">Previous</button>
+            <button type="button" id="previewNext">Next</button>
+          </div>
+          <button type="button" id="previewLayout" aria-pressed="false">Lower thirds</button>
+        </div>
+        <p id="previewStatus" role="status" hidden></p>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="shell footer-row">
       <span>Built by KOGG MEDIA</span>
-      <a href="mailto:koggpresenter@gmail.com">Contact</a>
+      <nav aria-label="More about KOGG">
+        <a href="tour.html#demo">Full tour</a>
+        <a href="mailto:koggpresenter@gmail.com">Contact</a>
+      </nav>
     </div>
   </footer>
 </body>

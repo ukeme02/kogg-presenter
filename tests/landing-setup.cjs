@@ -26,18 +26,19 @@ test('setup links open the matching guide and leave unrelated sections collapsed
   assert.match(page, /href="tour\.html#demo"/);
 });
 
-test('old home-page setup and demo bookmarks still lead to their sections', () => {
+test('old setup bookmarks redirect and the home demo opens in place', () => {
   const calls = [];
   const location = { hash: '#display', replace: destination => calls.push(destination) };
   let onHashChange;
   vm.runInNewContext(setupScript, {
     location,
-    document: { getElementById: () => null, body: { classList: { contains: () => true } } },
+    document: { getElementById: id => id === 'demo' ? { tagName: 'SECTION' } : null, body: { classList: { contains: () => true } } },
     window: { addEventListener: (_, handler) => { onHashChange = handler; } }
   });
   location.hash = '#demo';
   onHashChange();
   location.hash = '#main';
   onHashChange();
-  assert.deepEqual(calls, ['setup.html#display', 'tour.html#demo']);
+  assert.deepEqual(calls, ['setup.html#display']);
+  assert.match(fs.readFileSync('landing.html', 'utf8'), /<section id="demo"/);
 });

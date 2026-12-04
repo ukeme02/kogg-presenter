@@ -9,7 +9,6 @@ function openLinkedSetup() {
   if (!document.body.classList.contains('landing-home')) return;
   if (['display', 'phone-remote', 'obs', 'downloads'].includes(id)) location.replace('setup.html#' + id);
   else if (id === 'get' || id === 'setup') location.replace('setup.html');
-  else if (id === 'demo') location.replace('tour.html#demo');
 }
 
 window.addEventListener('hashchange', openLinkedSetup);

@@ -1,9 +1,9 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v154';
+const CACHE = 'kogg-presenter-v155';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
-  './', './index.html', './display.html', './landing.html', './setup.html', './css/landing-overview.css', './js/landing-setup.js', './css/landing.css', './css/landing-experience.css', './css/landing-editorial.css', './js/landing.js', './js/landing-tour.js', './js/landing-experience.js', './images/landing/light-640.webp', './images/landing/light-1280.webp',
+  './', './index.html', './display.html', './landing.html', './setup.html', './css/landing-overview.css', './js/landing-setup.js', './css/landing.css', './css/landing-experience.css', './css/landing-editorial.css', './css/landing-product.css', './js/landing.js', './js/landing-tour.js', './js/landing-experience.js', './images/landing/light-640.webp', './images/landing/light-1280.webp',
   './icons/kogg-wordmark.svg', './icons/kogg-media.webp', './css/app.css', './css/display.css', './js/app.js', './js/theme-studio.js', './js/display.js',
   './js/sync.js', './js/library.js', './js/relay.js', './js/obs-connect.js', './js/obs-receiver.js', './js/offline.js', './js/scripture-tools.js', './js/bible-providers.js', './js/licensed-scripture.js', './js/bible-downloads.js', './js/content.js', './js/notes.js', './js/slides.js', './js/slides-deck.js', './js/stream.js', './js/stream-deck.js', './js/remote-operator.js', './js/cloud-transport.js', './js/cloud-remote-session.js', './js/cloud-remote-operator.js', './js/rehearsal.js', './js/rehearsal-deck.js', './js/lyrics.js', './js/lyrics-sources.js',
   './js/supabase-config.js', './js/idb.js', './data/kjv.json', './data/bsb.json', './data/kjvs.json', './data/ibibio.json', './data/strongs.json', './data/hymns.json', './data/content-catalog.json', './data/hymnary-sources.txt', './data/bible-sources.txt',
@@ -36,13 +36,14 @@ const ASSET_HASHES = {
   "./": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
   "./index.html": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "3455e8010c8d8894149871cf9b792937b9e96b980f00f0d24338182effb40366",
+  "./landing.html": "0013ae5837cf309a22e01d12a7d1e524c102c4b08cb673e9180480c0e415f2ce",
   "./setup.html": "5fb791e9552e402b32452a52a485f9c7217ce13b6f26be3f3dd7833146ae9721",
   "./css/landing-overview.css": "ff77e78d9be23d303aaf1cd40c8f7a324b9a0fb3f6123944fb9ff4bf0f249263",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
   "./css/landing-experience.css": "bf4f3138a545f6df1f0d29e082a777c51186426dbfb0eccfc529e4b40509bd27",
   "./css/landing-editorial.css": "76e88112c1e384c6fae54923b3763f764e13792095685357c107c8ef5fd727a6",
+  "./css/landing-product.css": "eb563a8f9486678a4184a1344a6a4943e7d8a76b5a6c6cfb27b9b5ed0e319e27",
   "./js/landing.js": "f931f0622de0ed2b817c45080e1d3c62627342791c106f78b914fff45a4ed3b1",
   "./js/landing-tour.js": "9d4a74a9c470a38a31b68d9b10893502d461a5428401d72ccb1a0203a65fec3e",
   "./js/landing-experience.js": "b841f776cef3852e84a877683bcb5ab3cf2ad1f5bb29e50ac1c643466e1956ea",

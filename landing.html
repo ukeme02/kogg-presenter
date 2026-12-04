@@ -34,7 +34,7 @@
         <span><img src="icons/kogg-wordmark.svg" alt="KOGG" width="88" height="25"><small>Presenter</small></span>
       </a>
       <nav class="story-nav" aria-label="Main navigation">
-        <a href="try.html">Try KOGG</a>
+        <a href="try.html">Try KOGG-Presenter</a>
         <a href="setup.html">Setup</a>
       </nav>
       <a class="story-button header-action" href="index.html">Open Presenter <span aria-hidden="true">↗</span></a>
@@ -46,7 +46,7 @@
     <section class="room-chapter" id="room" aria-labelledby="room-title">
       <div class="room-landscape">
         <picture class="room-photo">
-          <source srcset="images/landing/sanctuary-evening-768.webp 768w, images/landing/sanctuary-evening-1536.webp 1536w" sizes="(max-width: 760px) 118vw, (max-width: 850px) 850px, (max-width: 1680px) 100vw, 1680px">
+          <source srcset="images/landing/sanctuary-evening-768.webp 768w, images/landing/sanctuary-evening-1536.webp 1536w" sizes="(max-width: 600px) 118vw, (max-width: 760px) 100vw, (max-width: 850px) 850px, (max-width: 1680px) 100vw, 1680px">
           <img src="images/landing/sanctuary-evening-1536.webp" width="1536" height="864" alt="" fetchpriority="high">
         </picture>
         <div class="room-projector" id="room-projector" aria-hidden="true">
@@ -64,15 +64,18 @@
           <span class="chapter-label">Worship presentation software</span>
           <h1 id="room-title"><span class="title-line"><span>Worship</span></span> <span class="title-line"><span>in view<b>.</b></span></span></h1>
           <p>Put Scripture, lyrics, and slides where your church can see them.</p>
-          <div class="room-actions"><a class="story-button" href="index.html">Open Presenter <span aria-hidden="true">↗</span></a><a class="inline-link" href="#broadcast">Explore the experience <span aria-hidden="true">↓</span></a></div>
+          <div class="room-actions"><a class="story-button" href="try.html">Try KOGG-Presenter <span aria-hidden="true">↗</span></a><a class="inline-link" href="index.html">Open Presenter <span aria-hidden="true">↗</span></a></div>
         </div>
       </div>
       <div class="story-shell room-controls">
-        <div class="room-control-strip" role="group" aria-label="Try a room cue">
-          <span class="room-control-label">Room screen</span>
-          <button type="button" data-room-cue="scripture" aria-pressed="true">Scripture</button>
-          <button type="button" data-room-cue="lyrics" aria-pressed="false">Lyrics</button>
-          <button type="button" data-room-cue="slides" aria-pressed="false">Slides</button>
+        <div class="room-control-panel">
+          <span class="room-control-label" id="room-control-label">Room screen</span>
+          <div class="room-control-strip" role="group" aria-labelledby="room-control-label">
+            <button type="button" data-room-cue="scripture" aria-pressed="true">Scripture</button>
+            <button type="button" data-room-cue="lyrics" aria-pressed="false">Lyrics</button>
+            <button type="button" data-room-cue="slides" aria-pressed="false">Slides</button>
+          </div>
+          <button id="room-replay" class="room-replay" type="button" hidden>Replay intro</button>
         </div>
         <p class="visually-hidden" id="room-announcement" role="status">The LORD is my shepherd; I shall not want. Psalm 23:1 · KJV</p>
       </div>
@@ -83,14 +86,14 @@
         <header class="chapter-heading" data-chapter-reveal>
           <div>
             <span class="chapter-label">On the livestream</span>
-            <h2 id="broadcast-title">Keep people<br>in the picture.</h2>
+            <h2 id="broadcast-title">Keep people <br>in the picture.</h2>
           </div>
           <p>The same cue can sit over the camera as a lower third or fill the broadcast frame. Change the layout to see the difference.</p>
         </header>
         <div class="broadcast-layout">
           <figure class="broadcast-frame" id="broadcast-frame" data-layout="lower" data-pointer-stage data-chapter-reveal>
             <picture class="broadcast-photo">
-              <source srcset="images/landing/broadcast-720.webp 720w, images/landing/broadcast-1440.webp 1440w" sizes="(max-width: 760px) calc(100vw - 32px), 68vw">
+              <source srcset="images/landing/broadcast-720.webp 720w, images/landing/broadcast-1440.webp 1440w" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 900px) calc(100vw - 52px), (min-width: 1396px) 916px, 68vw">
               <img src="images/landing/broadcast-1440.webp" alt="A worship leader singing on a cobalt-lit church stage" width="1440" height="810" loading="lazy" decoding="async">
             </picture>
             <span class="broadcast-label"><i aria-hidden="true"></i> Broadcast preview</span>
@@ -116,25 +119,27 @@
           <span class="chapter-label">At the media desk</span>
           <h2 id="team-title">One less thing to juggle.</h2>
           <p>Find a passage mid-service, cue the next verse, or hand slide control to someone’s phone. Start in a browser with no account.</p>
-          <a class="story-button" href="try.html">Try KOGG <span aria-hidden="true">↗</span></a>
+          <a class="story-button" href="try.html">Try KOGG-Presenter <span aria-hidden="true">↗</span></a>
         </div>
         <figure class="team-photo" data-pointer-stage data-chapter-reveal>
           <picture>
-            <source srcset="images/landing/rehearsal-680.webp 680w, images/landing/rehearsal-1360.webp 1360w" sizes="(max-width: 760px) calc(100vw - 32px), 57vw">
+            <source srcset="images/landing/rehearsal-680.webp 680w, images/landing/rehearsal-1360.webp 1360w" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 900px) calc(100vw - 52px), (min-width: 1396px) 680px, 52vw">
             <img src="images/landing/rehearsal-1360.webp" alt="Two church volunteers operating the media desk during worship rehearsal" width="1360" height="907" loading="lazy" decoding="async">
           </picture>
         </figure>
       </div>
     </section>
 
-    <section id="setup" class="story-shell setup-chapter" aria-labelledby="setup-title">
-      <h2 id="setup-title" data-chapter-reveal>Start with the gear you have.</h2>
-      <nav class="quick-start" aria-label="Setup and downloads" data-chapter-reveal>
-        <a href="setup.html#display"><span>Projector or TV</span><span aria-hidden="true">↗</span></a>
-        <a href="setup.html#phone-remote"><span>Phone remote</span><span aria-hidden="true">↗</span></a>
-        <a href="setup.html#obs"><span>OBS and livestream</span><span aria-hidden="true">↗</span></a>
-        <a id="downloads" href="setup.html#downloads"><span>Downloads</span><span aria-hidden="true">↗</span></a>
-      </nav>
+    <section id="setup" class="setup-section" aria-labelledby="setup-title">
+      <div class="story-shell setup-chapter">
+        <h2 id="setup-title" data-chapter-reveal>Start with the gear you have.</h2>
+        <nav class="quick-start" aria-label="Setup and downloads" data-chapter-reveal>
+          <a href="setup.html#display"><span>Projector or TV</span><span aria-hidden="true">↗</span></a>
+          <a href="setup.html#phone-remote"><span>Phone remote</span><span aria-hidden="true">↗</span></a>
+          <a href="setup.html#obs"><span>OBS and livestream</span><span aria-hidden="true">↗</span></a>
+          <a id="downloads" href="setup.html#downloads"><span>Downloads</span><span aria-hidden="true">↗</span></a>
+        </nav>
+      </div>
     </section>
   </main>
 

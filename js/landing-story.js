@@ -3,6 +3,8 @@
   'use strict';
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const hero = document.getElementById('room');
+  const replay = document.getElementById('room-replay');
   const landscape = document.querySelector('.room-landscape');
   const projector = document.getElementById('room-projector');
   const projectionContent = document.getElementById('projection-content');
@@ -26,6 +28,15 @@
   fitProjection();
   if ('ResizeObserver' in window) new ResizeObserver(fitProjection).observe(landscape);
   else window.addEventListener('resize', fitProjection, { passive: true });
+
+  if (!reducedMotion.matches) hero.dataset.heroMotion = 'auto';
+  replay.hidden = false;
+  replay.addEventListener('click', () => {
+    delete hero.dataset.heroMotion;
+    // Commit the style reset so the same CSS animations can play again.
+    void landscape.offsetWidth;
+    hero.dataset.heroMotion = 'replay';
+  });
 
   function setSelection(choices, selected) {
     choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice === selected)));
@@ -105,6 +116,7 @@
 
   reducedMotion.addEventListener('change', () => {
     if (!reducedMotion.matches) return;
+    delete hero.dataset.heroMotion;
     roomTransition?.cancel();
     broadcastTransition?.cancel();
     chapterElements.forEach(element => element.getAnimations?.().forEach(animation => animation.cancel()));

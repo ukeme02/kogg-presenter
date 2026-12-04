@@ -56,6 +56,7 @@
 .program-actions { gap: 9px; }
 .program-nav nav a { color: var(--ink); font-size: 13px; font-weight: 800; text-decoration: none; white-space: nowrap; }
 .program-nav nav a:hover { color: var(--accent); text-decoration: underline; }
+.program-nav nav .compact-open-link { display: none; }
 .program-theme, .program-menu { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; }
 .program-theme { width: 38px; height: 38px; font-size: 16px; }
 .program-menu { display: none; padding: 6px 10px; font-size: 12px; font-weight: 800; }
@@ -89,14 +90,20 @@
   --desk-muted: #c0cce3;
   --desk-line: #485b82;
   --desk-accent: #ffdd9c;
+  --showcase-glow: #d5e2f7;
+  --showcase-paper: #f6f3ed;
+  --showcase-dot: #18265126;
+  position: relative;
+  isolation: isolate;
   padding-block: clamp(35px, 4vw, 56px) 26px;
-  background: radial-gradient(ellipse at 96% 0%, #d5e2f7 0%, transparent 58%), #f6f3ed;
+  background: radial-gradient(ellipse at top right, var(--showcase-glow), transparent 59%), var(--showcase-paper);
 }
 
-.dark .showcase { background: radial-gradient(ellipse at 96% 0%, #243b64 0%, transparent 59%), #0b152c; }
+.dark .showcase { --showcase-glow: #243b64; --showcase-paper: #0b152c; --showcase-dot: #b0c7fa38; }
+.showcase::before { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: radial-gradient(var(--showcase-dot) .7px, transparent .85px) 0 0 / 8px 8px; mask-image: radial-gradient(ellipse at top right, #000, transparent 60%); }
 .showcase-copy { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, .75fr); align-items: end; gap: 24px; margin-bottom: 25px; }
 .showcase-title .showcase-audience { margin: 0 0 9px; color: var(--muted); font-size: 12px; font-weight: 850; }
-.showcase-copy h1 { margin: 0; max-width: 17ch; color: var(--ink); font-size: clamp(43px, 5.65vw, 81px); font-weight: 925; line-height: .98; letter-spacing: -.072em; }
+.showcase-copy h1 { margin: 0; color: var(--ink); font-size: clamp(40px, 5.2vw, 78px); font-weight: 925; line-height: 1; letter-spacing: -.072em; text-wrap: balance; overflow-wrap: anywhere; }
 .showcase-copy h1 span { display: block; color: #2646a5; }
 .dark .showcase-copy h1 span { color: #a8bfff; }
 .showcase-copy p { max-width: 35ch; margin: 0 0 16px; color: var(--muted); font-size: clamp(14px, 1.25vw, 17px); }
@@ -276,34 +283,36 @@
   .rehearsal-desk .connection-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
+@media (max-width: 900px) {
+  .program-nav { min-height: 60px; gap: 8px; }
+  .program-menu { display: block; margin-left: auto; min-height: 44px; }
+  .program-theme { width: 44px; height: 44px; }
+  .program-nav .site-button.small { min-height: 44px; }
+  .program-nav nav { display: none; position: absolute; top: 100%; inset-inline: 0; padding: 6px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .program-nav nav.is-open { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  .program-nav nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .showcase-copy { grid-template-columns: minmax(0, 1.35fr) minmax(0, .8fr); gap: 15px; }
+  .showcase .rehearsal-tabs button { flex: 1; }
+}
+
 @media (max-width: 760px) {
   .product-site { --page-width: calc(100% - 32px); }
-  .program-nav { min-height: 57px; gap: 6px; }
-  .program-actions { gap: 6px; }
-  .program-nav .brand img { width: 27px; height: 27px; }
-  .program-nav .site-button.small { padding-inline: 8px; font-size: 10px; gap: 5px; }
-  .program-theme { width: 29px; height: 32px; }
-  .program-menu { display: block; margin-left: auto; padding-inline: 6px; font-size: 10px; }
-  .program-nav nav { display: none; position: absolute; top: 100%; inset-inline: 0; padding: 13px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
-  .program-nav nav.is-open { display: flex; flex-wrap: wrap; }
-  .program-nav nav a { padding-block: 5px; }
   .product-site :is(.watch-widget, .watch-launcher) { width: 44px; height: 44px; }
   .product-site .watch-launcher img { width: 31px; height: 31px; }
 
   .showcase { padding-block: 34px 17px; }
   .showcase-copy { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 18px; }
-  .showcase-title .showcase-audience { margin-bottom: 15px; }
-  .showcase-copy h1 { font-size: clamp(35px, 10.7vw, 75px); }
+  .showcase-title .showcase-audience { margin-bottom: 12px; }
+  .showcase-copy h1 { font-size: clamp(36px, 9.2vw, 68px); }
   .showcase-copy p { margin-bottom: 10px; }
-  .showcase-copy .site-button { min-height: 40px; }
   .showcase .rehearsal-tabs { padding-inline: 0; }
-  .showcase .rehearsal-tabs button { flex: 1; padding-inline: 4px; font-size: 10px; }
+  .showcase .rehearsal-tabs button { padding-inline: 5px; font-size: 12px; }
   .program-stage.service-story { padding: 6px; }
   .stage-frame { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'room' 'cues'; gap: 5px; }
   .program-stage .story-projection { min-height: 213px; padding-inline: 14px; }
-  .program-stage .service-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 4px; }
-  .program-stage .service-step { min-height: 45px; flex-direction: column; justify-content: center; gap: 1px; padding: 2px; }
-  .program-stage .service-step strong { font-size: clamp(7px, 2.3vw, 10px); text-align: center; }
+  .program-stage .service-steps { display: flex; flex-flow: row wrap; gap: 4px; padding: 4px; }
+  .program-stage .service-step { flex: 1 1 80px; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; gap: 4px; padding: 3px; }
+  .program-stage .service-step strong { font-size: 11px; text-align: center; }
   .production-section { grid-template-columns: minmax(0, 1fr); }
   .production-photo { grid-row: 2; aspect-ratio: 1.42; min-height: 0; }
   .stage-caption { grid-template-columns: auto auto; justify-content: space-between; }
@@ -313,14 +322,43 @@
   .rehearsal-desk .hero-product :is(#hero-scripture, #hero-lyrics):not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .rehearsal-desk .hero-product :is(#hero-scripture, #hero-lyrics) .hero-screen { grid-area: 1 / 1; min-height: 200px; }
   .rehearsal-desk .hero-product :is(#hero-scripture, #hero-lyrics) .preview-controls { grid-area: 2 / 1; padding: 8px; }
-  .rehearsal-desk .hero-product .input-line input { font-size: 16px; }
+  .rehearsal-desk .hero-product .input-line input { min-height: 44px; font-size: 16px; }
+  .rehearsal-desk .hero-show, .rehearsal-desk .hero-product .sample-refs button, .rehearsal-desk .preview-tabs button { min-height: 44px; }
   .rehearsal-desk .connection-devices { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: 8px; }
   .rehearsal-desk .connection-screens { grid-template-columns: minmax(0, 1fr); }
   .rehearsal-desk .connection-monitor p { font-size: 10px; }
   .gear-card { grid-template-columns: minmax(65px, .38fr) minmax(0, 1fr); padding: 12px 33px 12px 10px; }
 }
 
+@media (max-width: 450px) {
+  .program-nav, .program-actions { gap: 5px; }
+  .program-nav .brand img { width: 26px; height: 26px; }
+  .program-nav .brand { gap: 4px; }
+  .program-nav .site-button.small, .program-menu { padding-inline: 7px; font-size: 11px; }
+  .program-nav .site-button.small > span { display: none; }
+  .showcase-copy h1 span { font-size: clamp(29px, 8.6vw, 38px); }
+  .program-facts { grid-template-columns: minmax(0, 1fr); }
+  .program-facts > div { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1fr); gap: 10px; padding: 10px 0; }
+  .program-facts > div + div { border-inline-start: 0; border-block-start: 1px solid var(--line); }
+}
+
+@media (max-width: 365px) {
+  .program-nav .site-button.small { display: none; }
+  .program-nav nav .compact-open-link { display: inline-flex; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .showcase-copy { animation: showcase-entry .55s cubic-bezier(.22, .72, .22, 1) backwards; }
+  .showcase .rehearsal-desk { animation: showcase-entry .6s cubic-bezier(.22, .72, .22, 1) .08s backwards; }
+}
+
+@keyframes showcase-entry {
+  from { opacity: .65; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .product-site .site-button, .program-stage .service-step { transition: none; }
+  .product-site :is(.site-button, .guide-link), .program-stage .service-step { transition: none; }
+  .product-site :is(.site-button, .guide-link):hover { transform: none; }
   .rehearsal-desk .hero-product { transform: none !important; }
 }

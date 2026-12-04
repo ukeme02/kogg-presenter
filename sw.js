@@ -61,7 +61,7 @@ const ASSET_HASHES = {
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
   "./try.html": "52269158c3bf891c617244fa517e2d80d66a204feb061b3c9374ad89bf52f50a",
-  "./css/landing-story.css": "99cf71f31f2ce80069c5d138ea78eb4c094bfd11c4a3eede5fea23f8be272a39",
+  "./css/landing-story.css": "22fdc8a13cfc1770efa1b53f65372d2a8737f4ba7bbb9dd366a58df51ab56470",
   "./js/landing-story.js": "ab5d2ecf6b7f389425ab66448534eed02a3a5f122b7aa91e00d3a810e83aa979",
   "./images/landing/sanctuary-evening-768.webp": "8de50e458ea5ac0151ea387c8dcbf4b1d478ed7d1a94042ec779232c3d6d91f1",
   "./images/landing/sanctuary-evening-1536.webp": "283f5396aebfadc96fb4721c976e0f989143359c4850278f18d01cc62a817c83",

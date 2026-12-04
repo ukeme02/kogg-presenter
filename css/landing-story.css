@@ -182,7 +182,7 @@ a { color: inherit; text-underline-offset: .22em; }
   .story-brand > span img { width: 76px; height: auto; }
   .story-nav { font-size: 11px; gap: 13px; }
   .header-action { display: none; }
-  .room-chapter { grid-template-rows: auto auto auto; min-height: auto; }
+  .room-chapter { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; min-height: auto; }
   .room-chapter::after { display: none; }
   .room-content { grid-row: 1; padding-block: 35px 14px; }
   .room-intro { max-width: none; }

@@ -15,6 +15,15 @@ a { color: var(--accent); text-underline-offset: .22em; }
 .skip-link:focus { transform: none; }
 
 .guide-page .site-header { position: sticky; top: 0; }
+.guide-page.product-site {
+  --paper: #f6f3ed;
+  --surface: #fffcf6;
+  --ink: #101a2e;
+  --muted: #495366;
+  --line: #d5d4d2;
+  --accent: #2646a5;
+  --primary: #2646a5;
+}
 .header-row { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 7px; color: var(--primary); text-decoration: none; white-space: nowrap; }
 .guide-wordmark { display: grid; justify-items: center; line-height: 1; }
@@ -28,12 +37,12 @@ a { color: var(--accent); text-underline-offset: .22em; }
 .guide-heading {
   padding-block: clamp(42px, 6vw, 81px);
   border-bottom: 1px solid var(--line);
-  background: radial-gradient(ellipse at 97% 0%, #624580 0%, transparent 62%), #21163b;
+  background: radial-gradient(ellipse at 97% 0%, #1e4089 0%, transparent 64%), #071229;
   color: #f8f6ff;
 }
 
 .guide h1 { margin: 0; max-width: 20ch; font-size: clamp(39px, 6.1vw, 79px); font-weight: 850; line-height: 1.05; letter-spacing: -.064em; }
-.guide-heading p { margin: 14px 0 0; color: #e3d9f8; font-size: clamp(15px, 1.6vw, 20px); }
+.guide-heading p { margin: 14px 0 0; color: #c0cce3; font-size: clamp(15px, 1.6vw, 20px); }
 .guide-jumps { display: grid; align-content: start; gap: 7px; }
 .guide-jumps a { display: flex; justify-content: space-between; gap: 7px; padding: 10px 12px; color: var(--ink); border: 1px solid var(--line); border-radius: 7px; font-size: 13px; font-weight: 800; text-decoration: none; }
 .guide-jumps a:hover { color: var(--accent); border-color: var(--accent); background: var(--soft); }

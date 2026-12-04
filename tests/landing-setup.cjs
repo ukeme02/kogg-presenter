@@ -23,7 +23,7 @@ test('setup links open the matching guide and leave unrelated sections collapsed
   assert.equal(summaries.get('downloads').open, true);
   location.hash = '#main';
   assert.doesNotThrow(onHashChange);
-  assert.match(page, /href="landing\.html#demo"/);
+  assert.match(page, /href="try\.html#demo"/);
 });
 
 test('published tour URLs redirect and preserve section links', () => {
@@ -32,5 +32,22 @@ test('published tour URLs redirect and preserve section links', () => {
   for (const hash of ['', '#tour-lyrics']) {
     vm.runInNewContext(script, { location: { hash, replace: destination => destinations.push(destination) } });
   }
-  assert.deepEqual(destinations, ['landing.html#demo', 'landing.html#tour-lyrics']);
+  assert.deepEqual(destinations, ['try.html#demo', 'try.html#tour-lyrics']);
+});
+
+test('previous homepage demo links open Try KOGG and new chapter links stay on the homepage', () => {
+  const page = fs.readFileSync('landing.html', 'utf8');
+  const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const destinations = [];
+  const location = { hash: '#connections', replace: destination => destinations.push(destination) };
+  let onHashChange;
+  vm.runInNewContext(script, {
+    location,
+    window: { addEventListener: (event, handler) => { assert.equal(event, 'hashchange'); onHashChange = handler; } }
+  });
+  location.hash = '#broadcast';
+  onHashChange();
+  location.hash = '#tour-lyrics';
+  onHashChange();
+  assert.deepEqual(destinations, ['try.html#connections', 'try.html#tour-lyrics']);
 });

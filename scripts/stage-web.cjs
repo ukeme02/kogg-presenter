@@ -1,7 +1,7 @@
 /* Stage only committed web runtime files; never include local work or credentials. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
-const TOP=new Set(['index.html','display.html','landing.html','remote.html','cloud-remote.html','sw.js','manifest.webmanifest','.nojekyll']);
+const TOP=new Set(['index.html','display.html','landing.html','tour.html','remote.html','cloud-remote.html','sw.js','manifest.webmanifest','.nojekyll']);
 function runtimePath(name){return TOP.has(name)||/^(?:css|js|data|fonts|icons|images|downloads|functions|wifi-remote)\//.test(name);}
 function stage(root,destination){
  root=path.resolve(root);destination=path.resolve(destination);

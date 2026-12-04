@@ -77,7 +77,7 @@ function createRelay(options={}) {
     let decoded;
     try { decoded = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; }
     const relative = decoded === '/' ? 'index.html' : decoded.slice(1);
-    if (!/^(?:(?:js|css|data|fonts|icons)\/[\w.\/-]+|index\.html|display\.html|landing\.html|remote\.html|manifest\.webmanifest|sw\.js)$/.test(relative) || relative.split('/').some(p=>p.startsWith('.'))) { res.writeHead(404); res.end(); return; }
+    if (!/^(?:(?:js|css|data|fonts|icons|images\/landing)\/[\w.\/-]+|index\.html|display\.html|landing\.html|tour\.html|remote\.html|manifest\.webmanifest|sw\.js)$/.test(relative) || relative.split('/').some(p=>p.startsWith('.'))) { res.writeHead(404); res.end(); return; }
     if(!local&&!['remote.html','js/remote.js','css/remote.css','fonts/NunitoSans-Variable.woff2','icons/kogg-symbol-white.svg'].includes(relative)){res.writeHead(403);res.end('Phone remote only');return;}
     const file = path.resolve(ROOT,relative);
     if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); res.end(); return; }
@@ -85,7 +85,7 @@ function createRelay(options={}) {
       if (error || !stat.isFile()) { res.writeHead(404); res.end(); return; }
       const real = fs.realpathSync(file);
       if (!real.startsWith(fs.realpathSync(ROOT) + path.sep)) { res.writeHead(403); res.end(); return; }
-      const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.woff2':'font/woff2'};
+      const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.woff2':'font/woff2','.webp':'image/webp'};
       res.setHeader('Content-Type',mime[path.extname(file)] || 'application/octet-stream');
       if (req.method === 'HEAD') res.end(); else fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res);
     });

@@ -1,21 +1,22 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v150';
+const CACHE = 'kogg-presenter-v151';
 const ASSETS = [
-  './css/landing-editorial.css',
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
-  './', './index.html', './display.html', './landing.html',
-  './icons/kogg-wordmark.svg', './icons/kogg-media.webp', './css/app.css', './css/display.css', './css/landing.css', './js/landing.js', './js/landing-tour.js', './js/landing-experience.js', './css/landing-experience.css', './js/app.js', './js/theme-studio.js', './js/display.js',
+  './', './index.html', './display.html', './landing.html', './css/landing-overview.css', './js/landing-setup.js', './images/landing/light-640.webp', './images/landing/light-1280.webp',
+  './icons/kogg-wordmark.svg', './icons/kogg-media.webp', './css/app.css', './css/display.css', './js/app.js', './js/theme-studio.js', './js/display.js',
   './js/sync.js', './js/library.js', './js/relay.js', './js/obs-connect.js', './js/obs-receiver.js', './js/offline.js', './js/scripture-tools.js', './js/bible-providers.js', './js/licensed-scripture.js', './js/bible-downloads.js', './js/content.js', './js/notes.js', './js/slides.js', './js/slides-deck.js', './js/stream.js', './js/stream-deck.js', './js/remote-operator.js', './js/cloud-transport.js', './js/cloud-remote-session.js', './js/cloud-remote-operator.js', './js/rehearsal.js', './js/rehearsal-deck.js', './js/lyrics.js', './js/lyrics-sources.js',
   './js/supabase-config.js', './js/idb.js', './data/kjv.json', './data/bsb.json', './data/kjvs.json', './data/ibibio.json', './data/strongs.json', './data/hymns.json', './data/content-catalog.json', './data/hymnary-sources.txt', './data/bible-sources.txt',
   './fonts/NunitoSans-Variable.woff2', './manifest.webmanifest',
   './icons/kogg-symbol.svg', './icons/kogg-symbol-light.svg', './icons/kogg-symbol-white.svg', './icons/kogg-symbol-ink.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/icon.svg', './icons/icon-maskable.svg',
 ];
 // Base prepares KJV, BSB, KJV Strongâ€™s and Ibibio plus the lexicon. Extra translations cache only when used.
-const OPTIONAL_ASSETS = ['./data/hymns-extra.json','./data/web.json','./data/asv.json','./data/ylt.json','./data/darby.json','./data/akjv.json','./data/webster.json','./data/geneva1599.json','./data/lsv.json','./data/bbe.json','./data/erv.json','./data/yoruba.json','./data/hausa.json','./data/igbo.json','./data/msb.json','./data/efik-nt.json'];
+const OPTIONAL_ASSETS = [
+  './tour.html', './css/landing.css', './css/landing-experience.css', './css/landing-editorial.css', './js/landing.js', './js/landing-tour.js', './js/landing-experience.js',
+  './data/hymns-extra.json','./data/web.json','./data/asv.json','./data/ylt.json','./data/darby.json','./data/akjv.json','./data/webster.json','./data/geneva1599.json','./data/lsv.json','./data/bbe.json','./data/erv.json','./data/yoruba.json','./data/hausa.json','./data/igbo.json','./data/msb.json','./data/efik-nt.json'
+];
 // BEGIN ASSET HASHES
 const ASSET_HASHES = {
-  "./css/landing-editorial.css": "a2bf45a2deac295d4a42123bf952f764c7c5d5d7ba6b16173b994a95110dc735",
   "./wifi-remote/index.html": "076efd5aac7cd0e92b5ef2c41e9f7c3ba5610a9c9845181e8cef5e97e93d1b10",
   "./wifi-remote/sw.js": "8813b6ded39774ea95668ac41e04e0c7b9499d6d23079ddc9f4449dc04b1f535",
   "./css/remote.css": "c63e0247eda61ffdf9c12e2a78e17790a4a93baceb43da9f0b5dbb39511395db",
@@ -35,16 +36,15 @@ const ASSET_HASHES = {
   "./": "73900e7d79fef5f925d5715c1ce39d636e553fb7dcd2d95729b0ef8290b67728",
   "./index.html": "73900e7d79fef5f925d5715c1ce39d636e553fb7dcd2d95729b0ef8290b67728",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "3b6fb781c10d2502aef50d9e718c43d252a60a1571a0f9fedaec5609a017bc59",
+  "./landing.html": "ad9a3506849435d6681d41e907cd194ad43e7f3730ce9b9cfc3ff56af11f0d6c",
+  "./css/landing-overview.css": "27b60be467ca177d06d65b60378a44903d2b5c9168e575c535d909273d1a3153",
+  "./js/landing-setup.js": "d5779e9e6c495f77a068dfe0025544c1cdf0e598cf6467addf9a03d0a64c5f0b",
+  "./images/landing/light-640.webp": "aa5a4329623c8a874c4d0ea9a9ffdf74b3a99a181b0a376c8fb9f775eec0cf3b",
+  "./images/landing/light-1280.webp": "97bb9d4f6645cab8cbb1f6ef8fe5cd8616965bb3430a9248ed76c7984ef29ab5",
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "6c699eb1d849dcd49fbc8b9ad19a7d745d3a3c9657fd694efa24309e80a98fd4",
   "./css/display.css": "400ec67a01dd4bd8dc7bef8af5c8c7d22588e4bfe91150a597cfc30e1075f4fe",
-  "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
-  "./js/landing.js": "f931f0622de0ed2b817c45080e1d3c62627342791c106f78b914fff45a4ed3b1",
-  "./js/landing-tour.js": "9d4a74a9c470a38a31b68d9b10893502d461a5428401d72ccb1a0203a65fec3e",
-  "./js/landing-experience.js": "b841f776cef3852e84a877683bcb5ab3cf2ad1f5bb29e50ac1c643466e1956ea",
-  "./css/landing-experience.css": "bf4f3138a545f6df1f0d29e082a777c51186426dbfb0eccfc529e4b40509bd27",
   "./js/app.js": "3127d85415c45587bfab070ef2881d4b1044fdb619640a5842b8222e330fd850",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
@@ -95,6 +95,13 @@ const ASSET_HASHES = {
   "./icons/apple-touch-icon.png": "a5b631a16c43bc5e5eb3afa00983c35e57ba9ea8048feb40c3f991b0ac249294",
   "./icons/icon.svg": "5a0f198d5f641be8ba303ba04515bd2a317c912f50445e1c33b89a2ca995b30a",
   "./icons/icon-maskable.svg": "3bae5f287c463637c98be5d0a4bef622d7d07d5d0eee6a33cc0d7585d946d4fd",
+  "./tour.html": "7d6e7a4eee72bac2c6cf24d320fdb65a0c7011a2823bd6e12dc3f57651e4c0c6",
+  "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
+  "./css/landing-experience.css": "bf4f3138a545f6df1f0d29e082a777c51186426dbfb0eccfc529e4b40509bd27",
+  "./css/landing-editorial.css": "a2bf45a2deac295d4a42123bf952f764c7c5d5d7ba6b16173b994a95110dc735",
+  "./js/landing.js": "f931f0622de0ed2b817c45080e1d3c62627342791c106f78b914fff45a4ed3b1",
+  "./js/landing-tour.js": "9d4a74a9c470a38a31b68d9b10893502d461a5428401d72ccb1a0203a65fec3e",
+  "./js/landing-experience.js": "b841f776cef3852e84a877683bcb5ab3cf2ad1f5bb29e50ac1c643466e1956ea",
   "./data/hymns-extra.json": "9f30b9660889ba3a54068ffa56674df34d9a8698519067ef8e164f4a5de432fb",
   "./data/web.json": "29ef26a1b12dde5612d4cabd2a6b08d6925e1375244bc38aacc8fbf2864566e8",
   "./data/asv.json": "698bd7d0b21ecdf17061c43edf6aee8e13a45a755a6bdc6221300f39693b53e8",
@@ -117,7 +124,7 @@ const HASH_KEY = './__asset_hashes__';
 let preparing = null;
 function cacheKey(input) {
   const url = new URL(typeof input === 'string' ? input : input.url, location.href);
-  if (/\/(display|landing|index)$/.test(url.pathname)) url.pathname += '.html';
+  if (/\/(display|landing|tour|index)$/.test(url.pathname)) url.pathname += '.html';
   if (/\/wifi-remote\/?$/.test(url.pathname)) url.pathname = url.pathname.replace(/\/?$/, '/index.html');
   url.search = '';
   return url.href;

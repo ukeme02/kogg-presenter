@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const html=fs.readFileSync('landing.html','utf8');
+const html=fs.readFileSync('tour.html','utf8');
 function boot(reduce=false){const nodes=new Map(),all=[],timers=new Map(),observers=[],events={};let serial=0;
  function element(tag='div'){return {tagName:tag.toUpperCase(),attrs:{},dataset:{},events:{},children:[],textContent:'',value:'',open:false,parentElement:null,style:{setProperty(k,v){this[k]=v;}},classList:{values:new Map(),toggle(k,v){this.values.set(k,v)}},setAttribute(k,v){this.attrs[k]=String(v);},getAttribute(k){return this.attrs[k];},addEventListener(t,fn){(this.events[t]??=[]).push(fn);},fire(t,e={}){for(const fn of this.events[t]||[])fn(e);},click(){this.fire('click');},focus(){document.activeElement=this;},contains(n){return n===this||this.focusInside;},replaceChildren(){this.children=[];this.textContent='';},appendChild(n){this.children.push(n);},animate(){return {cancel(){}};}};}
  for(const m of html.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)){const e=element(m[1]);for(const a of m[2].matchAll(/([\w-]+)="([^"]*)"/g)){e.attrs[a[1]]=a[2];if(a[1]==='id'){e.id=a[2];nodes.set(a[2],e);}if(a[1].startsWith('data-'))e.dataset[a[1].slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=a[2];}all.push(e);}

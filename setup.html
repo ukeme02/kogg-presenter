@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Setup &amp; downloads · KOGG Presenter</title>
+  <meta name="description" content="Set up a projector, phone remote or OBS for KOGG Presenter. Find the browser app, Windows installer and OBS plugin.">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/landing-overview.css">
+  <script src="js/landing-setup.js" defer></script>
+</head>
+<body class="guide-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-row">
+      <a class="brand" href="landing.html" aria-label="KOGG Presenter home">
+        <img src="icons/kogg-symbol.svg" alt="" width="34" height="34">
+        <span><strong>KOGG</strong> Presenter</span>
+      </a>
+      <a class="guide-link" href="index.html">Open Presenter</a>
+    </div>
+  </header>
+
+  <main id="main" class="shell guide">
+    <h1>Setup &amp; downloads</h1>
+    <div class="setup-guides">
+      <details id="display">
+        <summary>Projector or TV</summary>
+        <p>Connect your screen and set your computer to <strong>Extend</strong>. In Presenter, click <strong>Output</strong> and choose the room screen. You can also move the Output window there and put it in fullscreen.</p>
+        <p>Use <strong>Display layout</strong> to choose full screen or lower thirds, with a background or transparency.</p>
+      </details>
+      <details id="phone-remote">
+        <summary>Phone remote</summary>
+        <p>On the laptop, click <strong>Connect phone</strong> and scan the QR code. Tap <strong>Choose deck</strong> to go live or <strong>Speak</strong> in a supported phone browser.</p>
+        <p>Online pairing uses internet on both devices. For offline pairing, prepare both pages while online, then choose <strong>Connect without internet</strong> on the same Wi-Fi.</p>
+      </details>
+      <details id="obs">
+        <summary>OBS and livestreaming</summary>
+        <p>Open <strong>Output</strong> in Presenter, then select that window in an OBS <strong>Window Capture</strong> source.</p>
+        <p>For transparent overlays on Windows, <a href="https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.6-preview">get KOGG Connect</a> (Windows x64, OBS 32, unsigned preview). Add the <strong>KOGG Presenter</strong> source in OBS, click <strong>Output</strong> in the app and approve the first connection. Set the layout in Presenter.</p>
+      </details>
+      <details id="downloads">
+        <summary>Downloads</summary>
+        <ul>
+          <li><a href="index.html">Browser app</a> · Optional installation from your browser menu.</li>
+          <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.1.2-preview">Windows installer</a> · Offline desktop preview.</li>
+          <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.6-preview">OBS plugin</a> · KOGG Connect for Windows.</li>
+          <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/v148">Self-host package</a> · Packaged web release v148.</li>
+        </ul>
+      </details>
+    </div>
+    <nav aria-label="More setup resources" class="guide-resources">
+      <a href="tour.html#demo">Interactive tour</a>
+      <a href="https://github.com/ukeme02/kogg-presenter#readme">Full guide</a>
+      <a href="mailto:koggpresenter@gmail.com">Contact</a>
+    </nav>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-row">
+      <span>Built by KOGG MEDIA</span>
+      <nav aria-label="Credits">
+        <a href="data/bible-sources.txt">Bible credits</a>
+        <a href="data/hymnary-sources.txt">Hymn credits</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

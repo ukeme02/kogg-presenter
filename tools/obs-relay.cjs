@@ -77,7 +77,7 @@ function createRelay(options={}) {
     let decoded;
     try { decoded = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; }
     const relative = decoded === '/' ? 'index.html' : decoded.slice(1);
-    if (!/^(?:(?:js|css|data|fonts|icons|images\/landing)\/[\w.\/-]+|index\.html|display\.html|landing\.html|tour\.html|remote\.html|manifest\.webmanifest|sw\.js)$/.test(relative) || relative.split('/').some(p=>p.startsWith('.'))) { res.writeHead(404); res.end(); return; }
+    if (!/^(?:(?:js|css|data|fonts|icons|images\/landing)\/[\w.\/-]+|index\.html|display\.html|landing\.html|setup\.html|tour\.html|remote\.html|manifest\.webmanifest|sw\.js)$/.test(relative) || relative.split('/').some(p=>p.startsWith('.'))) { res.writeHead(404); res.end(); return; }
     if(!local&&!['remote.html','js/remote.js','css/remote.css','fonts/NunitoSans-Variable.woff2','icons/kogg-symbol-white.svg'].includes(relative)){res.writeHead(403);res.end('Phone remote only');return;}
     const file = path.resolve(ROOT,relative);
     if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); res.end(); return; }

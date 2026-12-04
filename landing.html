@@ -4,116 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KOGG Presenter · Worship presentation software</title>
-  <meta name="description" content="Present Scripture, song lyrics and service slides from your browser. Use a projector or OBS and control the service from your phone.">
-  <meta name="theme-color" content="#f7f9ff">
+  <meta name="description" content="Open KOGG Presenter in your browser to put Scripture, lyrics and service slides on screen.">
+  <meta name="theme-color" content="#090e1a">
   <meta property="og:title" content="KOGG Presenter">
-  <meta property="og:description" content="Scripture, lyrics and service slides. Present from your browser and control it from your phone.">
+  <meta property="og:description" content="Scripture, lyrics and service slides on screen, right from your browser.">
   <meta property="og:type" content="website">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/landing-overview.css">
   <script src="js/landing-setup.js" defer></script>
 </head>
-<body>
+<body class="landing-home">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell header-row">
       <a class="brand" href="landing.html" aria-label="KOGG Presenter home">
-        <img src="icons/kogg-symbol.svg" alt="" width="36" height="36">
+        <img src="icons/kogg-symbol-white.svg" alt="" width="34" height="34">
         <span><strong>KOGG</strong> Presenter</span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="#setup">Setup</a>
-        <a href="#downloads">Downloads</a>
+        <a class="guide-link" href="setup.html">Setup &amp; downloads</a>
       </nav>
     </div>
   </header>
 
-  <main id="main">
-    <section class="hero shell" id="welcome" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title">Present your <em>whole service.</em></h1>
-        <p>Put Scripture, lyrics and service slides on the big screen or in OBS. Run the presentation from your browser or phone.</p>
-        <div class="hero-actions" id="get">
-          <a class="button" href="index.html">Open Presenter</a>
-          <a class="setup-link" href="#setup">See setup</a>
-        </div>
-        <small>No account or installation needed to start.</small>
+  <main id="main" class="home-stage">
+    <div class="home-photo" aria-hidden="true">
+      <img src="images/landing/sanctuary-evening-768.webp" srcset="images/landing/sanctuary-evening-768.webp 768w, images/landing/sanctuary-evening-1536.webp 1536w" sizes="(max-width: 680px) 100vw, 88vw" width="1536" height="864" alt="" fetchpriority="high" decoding="async">
+    </div>
+    <div class="shell hero-copy">
+      <h1>Worship<br>on screen.</h1>
+      <p>Present Scripture, lyrics and service slides from your browser.</p>
+      <div class="hero-action">
+        <a class="button" href="index.html">Open Presenter</a>
+        <small>No account needed.</small>
       </div>
-
-      <figure class="screen">
-        <div class="screen-frame">
-          <picture aria-hidden="true">
-            <img src="images/landing/light-640.webp" srcset="images/landing/light-640.webp 640w, images/landing/light-1280.webp 1280w" sizes="(max-width: 760px) calc(100vw - 44px), 610px" width="640" height="360" alt="" fetchpriority="high" decoding="async">
-          </picture>
-          <blockquote>
-            <p>The LORD is my shepherd;<br>I shall not want.</p>
-            <cite>Psalm 23:1 · KJV</cite>
-          </blockquote>
-        </div>
-        <figcaption>Example presentation output</figcaption>
-      </figure>
-    </section>
-
-    <section class="shell essentials" aria-label="Presenter features">
-      <article>
-        <h2>Plan the service</h2>
-        <p>Arrange passages, songs, announcements and videos in one queue.</p>
-      </article>
-      <article>
-        <h2>Control it from your phone</h2>
-        <p>Scan a code to choose a deck, change slides or use voice commands.</p>
-      </article>
-      <article>
-        <h2>Present offline</h2>
-        <p>Open online and wait for <strong>Ready offline</strong> to keep the core Bibles and hymns on this device.</p>
-      </article>
-    </section>
-
-    <section class="shell setup" id="setup" aria-labelledby="setup-title">
-      <div class="setup-intro">
-        <h2 id="setup-title">Get set up</h2>
-        <p>Choose what you want to connect.</p>
-        <a href="https://github.com/ukeme02/kogg-presenter#readme">Read the full guide</a>
-      </div>
-      <div class="setup-guides">
-        <details id="display">
-          <summary>Projector or TV</summary>
-          <p>Connect your screen and set your computer to <strong>Extend</strong>. In Presenter, click <strong>Output</strong> and choose the room screen. If the browser can’t place it automatically, move the Output window there and put it in fullscreen.</p>
-          <p>Use <strong>Display layout</strong> to choose full screen or lower thirds, with a background or transparency.</p>
-        </details>
-        <details id="phone-remote">
-          <summary>Phone remote</summary>
-          <p>On the laptop, click <strong>Connect phone</strong> and scan the QR code. When connected, tap <strong>Choose deck</strong> to go live or <strong>Speak</strong> in a supported phone browser.</p>
-          <p>Online pairing uses internet on both devices. For offline use, prepare both pages while online, then choose <strong>Connect without internet</strong> on the same Wi-Fi.</p>
-        </details>
-        <details id="obs">
-          <summary>OBS and livestreaming</summary>
-          <p>Open <strong>Output</strong> in Presenter, then select that window in an OBS <strong>Window Capture</strong> source.</p>
-          <p>For transparent overlays on Windows, <a href="https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.6-preview">get KOGG Connect</a> (Windows x64, OBS 32, unsigned preview). Add the <strong>KOGG Presenter</strong> source in OBS, click <strong>Output</strong> in the app and approve the first connection. Set the layout in Presenter.</p>
-        </details>
-        <details id="downloads">
-          <summary>Downloads</summary>
-          <ul>
-            <li><a href="index.html">Browser app</a> · The latest version. Optional installation from your browser menu.</li>
-            <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.1.2-preview">Windows installer</a> · Offline desktop preview.</li>
-            <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.6-preview">OBS plugin</a> · KOGG Connect for Windows.</li>
-            <li><a href="https://github.com/ukeme02/kogg-presenter/releases/tag/v148">Self-host package</a> · Packaged web release v148.</li>
-          </ul>
-        </details>
-      </div>
-    </section>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="shell footer-row">
-      <span>Built by <strong>KOGG MEDIA</strong></span>
-      <nav aria-label="More about KOGG">
-        <a href="tour.html#demo">Interactive tour</a>
-        <a href="mailto:koggpresenter@gmail.com">Contact</a>
-        <a href="data/bible-sources.txt">Bible credits</a>
-        <a href="data/hymnary-sources.txt">Hymn credits</a>
-      </nav>
+      <span>Built by KOGG MEDIA</span>
+      <a href="mailto:koggpresenter@gmail.com">Contact</a>
     </div>
   </footer>
 </body>

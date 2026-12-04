@@ -1,9 +1,9 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v151';
+const CACHE = 'kogg-presenter-v152';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
-  './', './index.html', './display.html', './landing.html', './css/landing-overview.css', './js/landing-setup.js', './images/landing/light-640.webp', './images/landing/light-1280.webp',
+  './', './index.html', './display.html', './landing.html', './setup.html', './css/landing-overview.css', './js/landing-setup.js', './images/landing/sanctuary-evening-768.webp', './images/landing/sanctuary-evening-1536.webp',
   './icons/kogg-wordmark.svg', './icons/kogg-media.webp', './css/app.css', './css/display.css', './js/app.js', './js/theme-studio.js', './js/display.js',
   './js/sync.js', './js/library.js', './js/relay.js', './js/obs-connect.js', './js/obs-receiver.js', './js/offline.js', './js/scripture-tools.js', './js/bible-providers.js', './js/licensed-scripture.js', './js/bible-downloads.js', './js/content.js', './js/notes.js', './js/slides.js', './js/slides-deck.js', './js/stream.js', './js/stream-deck.js', './js/remote-operator.js', './js/cloud-transport.js', './js/cloud-remote-session.js', './js/cloud-remote-operator.js', './js/rehearsal.js', './js/rehearsal-deck.js', './js/lyrics.js', './js/lyrics-sources.js',
   './js/supabase-config.js', './js/idb.js', './data/kjv.json', './data/bsb.json', './data/kjvs.json', './data/ibibio.json', './data/strongs.json', './data/hymns.json', './data/content-catalog.json', './data/hymnary-sources.txt', './data/bible-sources.txt',
@@ -33,14 +33,15 @@ const ASSET_HASHES = {
   "./js/media.js": "e6ee2ab9c19eb553a91bc736c42d095554d67b32550f5638f94b2caae758d0cb",
   "./js/media-deck.js": "93e9086b0a679af431e376aeb51cecca72f2f486b8f079cbe6426613e54be398",
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
-  "./": "73900e7d79fef5f925d5715c1ce39d636e553fb7dcd2d95729b0ef8290b67728",
-  "./index.html": "73900e7d79fef5f925d5715c1ce39d636e553fb7dcd2d95729b0ef8290b67728",
+  "./": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
+  "./index.html": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "ad9a3506849435d6681d41e907cd194ad43e7f3730ce9b9cfc3ff56af11f0d6c",
-  "./css/landing-overview.css": "27b60be467ca177d06d65b60378a44903d2b5c9168e575c535d909273d1a3153",
-  "./js/landing-setup.js": "d5779e9e6c495f77a068dfe0025544c1cdf0e598cf6467addf9a03d0a64c5f0b",
-  "./images/landing/light-640.webp": "aa5a4329623c8a874c4d0ea9a9ffdf74b3a99a181b0a376c8fb9f775eec0cf3b",
-  "./images/landing/light-1280.webp": "97bb9d4f6645cab8cbb1f6ef8fe5cd8616965bb3430a9248ed76c7984ef29ab5",
+  "./landing.html": "9a355013dc56fe849335b113381268e32527d2f98ce8cda5fefa52b4251ae41e",
+  "./setup.html": "037615c14b8595eea3f2b2e3c9b22099d75c782abd302d8ed47593b8629426d6",
+  "./css/landing-overview.css": "1732538e8b1b44e9704a06b1f6fb6f157a74b4fe18d7ddc8e23f9c4c739e950d",
+  "./js/landing-setup.js": "1f977f0367ce0cd765a3a0cab8cda6c80ee049121b5feb72df4d58a8ed49e41a",
+  "./images/landing/sanctuary-evening-768.webp": "8de50e458ea5ac0151ea387c8dcbf4b1d478ed7d1a94042ec779232c3d6d91f1",
+  "./images/landing/sanctuary-evening-1536.webp": "283f5396aebfadc96fb4721c976e0f989143359c4850278f18d01cc62a817c83",
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "6c699eb1d849dcd49fbc8b9ad19a7d745d3a3c9657fd694efa24309e80a98fd4",
@@ -124,7 +125,7 @@ const HASH_KEY = './__asset_hashes__';
 let preparing = null;
 function cacheKey(input) {
   const url = new URL(typeof input === 'string' ? input : input.url, location.href);
-  if (/\/(display|landing|tour|index)$/.test(url.pathname)) url.pathname += '.html';
+  if (/\/(display|landing|setup|tour|index)$/.test(url.pathname)) url.pathname += '.html';
   if (/\/wifi-remote\/?$/.test(url.pathname)) url.pathname = url.pathname.replace(/\/?$/, '/index.html');
   url.search = '';
   return url.href;

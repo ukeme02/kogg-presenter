@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const html=fs.readFileSync('tour.html','utf8');
+const html=fs.readFileSync('landing.html','utf8');
 class Node{
  constructor(){this.value='';this.textContent='';this.style={};this.children=[];this.attrs={};this.dataset={};this.events={};this.hidden=false;this.clientWidth=0;this.clientHeight=0;}
  addEventListener(type,fn){(this.events[type]??=[]).push(fn);} fire(type,event={}){for(const fn of this.events[type]||[])fn(event);} click(){this.fire('click');} focus(){this.focused=true;}

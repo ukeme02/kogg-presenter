@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const lib=require('../js/library.js');
-const app=fs.readFileSync('js/app.js','utf8'),output=fs.readFileSync('js/display.js','utf8'),tour=fs.readFileSync('tour.html','utf8');
+const app=fs.readFileSync('js/app.js','utf8'),output=fs.readFileSync('js/display.js','utf8'),tour=fs.readFileSync('landing.html','utf8');
 function fn(name,src=app){const start=src.indexOf('function '+name+'(');assert(start>=0,name);return src.slice(start,src.indexOf('\n}',start)+2);}
 const bible=JSON.parse(fs.readFileSync('data/kjv.json','utf8'));
 function refContext(){const c=vm.createContext({window:{KOGGLyrics:require('../js/lyrics.js')},bible,Number,songs:[],service:[],K:{plans:'plans'},LS:{get:()=>({})},$:()=>({value:'0'}),flash(){}});vm.runInContext(app.slice(app.indexOf('const BOOK_ABBR ='),app.indexOf('function normKey')),c);for(const n of ['stripStrongs','normKey','validScriptureRef','parseQuickRef','quickSearch','suggestBook','songToSlides','scriptureToSlides'])vm.runInContext(fn(n),c);return c;}

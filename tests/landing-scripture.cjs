@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const html=fs.readFileSync('tour.html','utf8'),source=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('function liveVerse'))[1],bible=JSON.parse(fs.readFileSync('data/kjv.json','utf8'));
+const html=fs.readFileSync('landing.html','utf8'),source=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('function liveVerse'))[1],bible=JSON.parse(fs.readFileSync('data/kjv.json','utf8'));
 function boot({failFirst=false}={}){
  const nodes=new Map();let requests=0;
  function node(id){if(nodes.has(id))return nodes.get(id);const el={value:'',textContent:'',innerHTML:'',children:[],events:{},classList:{toggle(){},add(){},remove(){}},addEventListener(type,fn){(this.events[type]??=[]).push(fn);},fire(type,event={}){for(const fn of this.events[type]||[])fn(event);},click(){this.fire('click');},replaceChildren(){this.children=[];this.textContent='';},appendChild(child){this.children.push(child);},setSelectionRange(){}};if(id)nodes.set(id,el);return el;}

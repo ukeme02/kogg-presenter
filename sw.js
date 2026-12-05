@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v167';
+const CACHE = 'kogg-presenter-v168';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
@@ -29,16 +29,16 @@ const ASSET_HASHES = {
   "./js/wifi-pairing.js": "e8b0d9a970b2dfe7682285c1954327bebfa0fcec417bb150a84efee0062e8fcb",
   "./js/wifi-remote.js": "85698bbe071d1c010fa7e546b3b63b9712e55e5d8cb386b0bd88c85e3c67bc1c",
   "./js/remote-tools.js": "4a6e65a249f5108246bb38af336ad68eea34c68555ad96593aad314c3915adcc",
-  "./js/wifi-remote-operator.js": "15c214d8d13086a2ddc44e747265f9f08d82a308e81fbe3663b3663b854d59a0",
+  "./js/wifi-remote-operator.js": "3af79f6f4a1dbabf95ffc799565510942b49d64756a6d064ab01cf73df27239b",
   "./js/vendor/qrcode.js": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
   "./js/vendor/jsqr.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
   "./js/media-sync.js": "5bfc8d70552d3c737be02d61ebf32066bfb345c33bcbba3fc2c0d15d109ed1a7",
-  "./js/service-media.js": "cd0c0f5985b23de6849e0bd86c8a64ad5ff46c97023203f9e6e9fe1c265b73bc",
+  "./js/service-media.js": "b2cf32ab25e785efecab7b6185e3fd3a4603ac769078d8d075e9f3291b6abac0",
   "./js/media.js": "e6ee2ab9c19eb553a91bc736c42d095554d67b32550f5638f94b2caae758d0cb",
-  "./js/media-deck.js": "054b0a9f60285db54cbcc0cbfbc656559724fbffa6631450ca01269632d8c88a",
+  "./js/media-deck.js": "d028cf1f24dab260cf2652ff04ee381284cd61c9fc22aae3b5c8ef0078ebfec1",
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
-  "./": "e99f1d0bcde4f66e57b6f1854b73309b2ddcc9519afb91df4596def9a5341c86",
-  "./index.html": "e99f1d0bcde4f66e57b6f1854b73309b2ddcc9519afb91df4596def9a5341c86",
+  "./": "d514e33625609510b2d46cee5fcee76e815b9e988a2c8763b0c3d1c0720e579d",
+  "./index.html": "d514e33625609510b2d46cee5fcee76e815b9e988a2c8763b0c3d1c0720e579d",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
   "./landing.html": "2185b4b320f64878e7c17090ac385f0cd6941d92e4720d59bd27372b79c9b84b",
   "./setup.html": "11b45089373a5b6e612ebb65eccc9bff9d82454e6ddc152ddc3c4bfc7aacc8ad",
@@ -57,7 +57,7 @@ const ASSET_HASHES = {
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "6c699eb1d849dcd49fbc8b9ad19a7d745d3a3c9657fd694efa24309e80a98fd4",
   "./css/display.css": "400ec67a01dd4bd8dc7bef8af5c8c7d22588e4bfe91150a597cfc30e1075f4fe",
-  "./js/app.js": "126980245f5585ea045e96ca21b5ee316a3bce6b17ec46ead516c93c1f8950fc",
+  "./js/app.js": "b7d21436bc6e502cef9e9c0327c16f7f47375dce71d1ddc960d8b931fc43a9fc",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
   "./try.html": "00758a0da453067465dfa67f10b256e60db0e8df40b399dfdd638dc16409be2c",
@@ -74,7 +74,7 @@ const ASSET_HASHES = {
   "./js/sync.js": "d447cd697db6291039db9f961e2f86b157e54b9073e13cc517aa1311c1c8c083",
   "./js/library.js": "ed35efdcb765fe982bf7769b85191cffb73e4bbc16999f21bcdddfb9c6cc9328",
   "./js/relay.js": "effcd13dce55c706a06aa43d20605d93d6043270eb73e38514657cbb7d45cf31",
-  "./js/obs-connect.js": "46f6a6624f48bfaeb2525b3f4c7ae5c172ad0fec540d25bd60e9930d840c0777",
+  "./js/obs-connect.js": "92394cb675e29b57eed047e289752fc0fc325d631bb4a9024654295698f96d3a",
   "./js/obs-receiver.js": "41a9a876b45b6b077572b8db11aecaa15f52f82383afbd506070b5fd9a6aee43",
   "./js/offline.js": "9a3ef32e60745d5916a49f7b7fdbd10c82b65d8be6b95e147d3f31cc3c19d80d",
   "./js/scripture-tools.js": "e5dd211b7edb737ea582f5169c21999164632aca03c81b365af5f31010691c29",
@@ -87,12 +87,12 @@ const ASSET_HASHES = {
   "./js/slides-deck.js": "816c7270d3de7aef19aea2ac00cc187a7d994faf568feb8416aada6adfacece7",
   "./js/stream.js": "7119a9dcb1bc86d29e61e58f6854121ed338a0190beb03fb6add534ed85bfbec",
   "./js/stream-deck.js": "0b50d00246742af77984704a55fe47eb475d0c8362cbf571a0c64c83af99ef1c",
-  "./js/remote-operator.js": "3437da033ac99cc0aad460b31de08ae919340f5d20f8f083e2c6c3f5fd2f1d63",
+  "./js/remote-operator.js": "fe0984f41dec1c56ad08dcb70f3358aa6ce776d2cc14f9115587c707298af8ed",
   "./js/cloud-transport.js": "2714206a89c96d47cfc524c4f94198f64c880818a9f2e7a47fa904534cf57719",
   "./js/cloud-remote-session.js": "844fb84eba9c10a610b84402da2e5c0fb9b666f13f682827569101842d1d8fed",
-  "./js/cloud-remote-operator.js": "89e2d87440eb38e82b108b3d4c590db6be134022b7c62f12cde81f9bed3cdcd0",
+  "./js/cloud-remote-operator.js": "5076df9b0f0bf436558a7d3b6cf88442dcb46ac6261a384b0f99670ecbc8d551",
   "./js/rehearsal.js": "3ffad2100c3de696500bdf5213808d2ba18354d1c81c198d7198b2acfe1bc7c1",
-  "./js/rehearsal-deck.js": "9ded76d2a063babe8e36819058cc57b595ae965df3627b47379b6208111bb2c7",
+  "./js/rehearsal-deck.js": "170383c14ed5e38dc6eb414889e777ae0cedf333f9df4bd643ca354eb3a5ce17",
   "./js/lyrics.js": "d268df545ef29eb481f23896b7c641f2dd1ca37f81261aec9e748f0ea2dbd9c6",
   "./js/lyrics-sources.js": "9b0d9a710716d1d096c2881620dd9eb1db93d0e3f76a0e7cff60aad2c0d6179c",
   "./js/supabase-config.js": "5c3ebf851c7a921f6fc47a847ebb46a2abb507d228f8839cc760f1802c80abe5",
@@ -138,6 +138,9 @@ const ASSET_HASHES = {
 };
 // END ASSET HASHES
 const HASH_KEY = './__asset_hashes__';
+const packedAssets = new Set(['kjv','bsb','kjvs','ibibio','strongs','hymns'].map(file=>'./data/'+file+'.json'));
+const packedHeader = 'X-Kogg-Offline-Encoding';
+const canPack = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 const managedAssets = new Map([...ASSETS, ...OPTIONAL_ASSETS].map(asset => [cacheKey(asset), asset]));
 let preparing = null;
 function cacheKey(input) {
@@ -150,6 +153,19 @@ function cacheKey(input) {
 function usableResponse(response) {
   // A cached redirected response can fail navigation requests with ERR_FAILED.
   return response.redirected ? new Response(response.body, {status:response.status,statusText:response.statusText,headers:response.headers}) : response;
+}
+function unpackAsset(response, asset) {
+  if (!packedAssets.has(asset) || response.headers.get(packedHeader) !== 'gzip') return usableResponse(response);
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip')), {
+    headers:{'Content-Type':'application/json; charset=utf-8'},
+  });
+}
+function packAsset(response, asset) {
+  if (!canPack || !packedAssets.has(asset) || response.headers.get(packedHeader) === 'gzip') return usableResponse(response);
+  // The fetch body is already decoded by the browser. Store a smaller copy without the server's transport headers.
+  return new Response(response.body.pipeThrough(new CompressionStream('gzip')), {
+    headers:{[packedHeader]:'gzip','Content-Type':'application/gzip'},
+  });
 }
 async function matchesRelease(response, asset) {
   const digest = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
@@ -184,10 +200,11 @@ async function prepareOffline() {
       for(const asset of new Set([...ASSETS,...OPTIONAL_ASSETS])){
         if(await cache.match(cacheKey(asset)))continue;
         const response=await old.match(cacheKey(asset));if(!response)continue;
-        const unchanged=priorHashes[asset]
-          ? priorHashes[asset]===ASSET_HASHES[asset]
-          : await matchesRelease(response,asset);
-        if(unchanged)await cache.put(cacheKey(asset),usableResponse(response));
+        const wasPacked = packedAssets.has(asset) && response.headers.get(packedHeader) === 'gzip';
+        const unchanged = (!wasPacked || canPack) && (priorHashes[asset]
+          ? priorHashes[asset] === ASSET_HASHES[asset]
+          : await matchesRelease(unpackAsset(response.clone(),asset),asset).catch(()=>false));
+        if(unchanged)await cache.put(cacheKey(asset),packAsset(response,asset));
         else if(OPTIONAL_ASSETS.includes(asset))refreshOptional.add(asset);
       }
     }
@@ -206,7 +223,7 @@ async function prepareOffline() {
         const response=await fetch(key,{cache:'reload',redirect:'follow'});
         if(!response.ok)throw new Error('Could not prepare '+asset);
         if(!await matchesRelease(response,asset))throw new Error('Could not verify '+asset+'. Retry after the update finishes publishing.');
-        await cache.put(key,usableResponse(response));
+        await cache.put(key,packAsset(response,asset));
         if(core.has(asset))done++;
         await report();
        }catch(error){failure=error;}
@@ -241,12 +258,12 @@ self.addEventListener('fetch', event => {
     if (response.ok) {
       if(asset&&!await matchesRelease(response,asset))throw new Error('File does not match this release.');
       const cache = await caches.open(CACHE);
-      await cache.put(key,response.clone()).catch(() => {});
+      await cache.put(key,packAsset(response.clone(),asset)).catch(() => {});
     }
     return response;
   };
   const offline = () => new Response('Not available offline yet. Reconnect in the operator and retry preparing offline.',{status:503});
   // A release stays immutable. Update installation prepares the next complete
   // release separately; it activates after old operator/output tabs are closed.
-  event.respondWith(cached().then(response=>response?usableResponse(response):network()).catch(offline));
+  event.respondWith(cached().then(response=>response?unpackAsset(response,asset):network()).catch(offline));
 });

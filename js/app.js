@@ -60,7 +60,7 @@ function scriptureToSlides(books, bookIdx, chFrom, vFrom, vTo) {
 
 /* ---------- state ---------- */
 let bible = null;            // {translation, books:[{name, chapters:[[...]]}]}
-let searchIndex = [];        // flat plain-text verse index for the Bible search
+let searchIndex = null;      // built when full-text search is first used
 let songs = LS.get(K.songs, []);
 let themes = LS.get(K.themes, null);
 let service = LS.get(K.service, []);   // [{id,type,title,slides:[{text,label}]}]
@@ -171,20 +171,28 @@ function pushLive(patch = {}) {
   window.KOGGWiFiRemote?.publish();
   window.KOGGOBS?.publish();
   renderPreview();
-  renderLiveText();
   renderFloatPreview();
   licensedReporter?.view(live);
   return true;
 }
 
 /* ---------- live indicator ---------- */
+let activeDeck = 'scripture';
+function renderActiveDeck() {
+  switch (activeDeck) {
+    case 'scripture': renderLiveText(); break;
+    case 'songs': if (window.__lyricsReady) renderLyricsLive(); break;
+    case 'notes': if (window.__notesReady) renderNotesLive(); break;
+    case 'slides':
+      if ($('mediaWorkspace').hidden) window.KOGGSlideDeck?.renderLive();
+      else window.KOGGMediaDeck?.refresh();
+      break;
+    case 'service': window.KOGGServiceMedia?.renderLive(); break;
+    case 'stream': window.KOGGStreamDeck?.renderLive(); break;
+  }
+}
 function renderPreview() {
-  window.KOGGMediaDeck?.refresh();
-  window.KOGGServiceMedia?.renderLive();
-  window.KOGGSlideDeck?.renderLive();
-  window.KOGGStreamDeck?.renderLive();
-  if(window.__lyricsReady)renderLyricsLive();
-  if(window.__notesReady)renderNotesLive();
+  renderActiveDeck();
   if (outputIsConnected) setOutputStatus(live.mode === 'blank' ? 'Output connected • screen blank' : 'Output connected');
   // live indicator in the Scripture tab ("🔴 John 3:16")
   const lr = $('liveRef');
@@ -195,15 +203,18 @@ function renderPreview() {
 
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  activeDeck = t.dataset.tab;
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
   document.querySelectorAll('.tab-panel').forEach(p =>
-    p.classList.toggle('active', p.id === 'tab-' + t.dataset.tab));
-  if(t.dataset.tab !== 'slides')$('mediaPrivatePreview')?.querySelector('video')?.pause();
-  if (t.dataset.tab === 'songs') renderSongList();
-  if (t.dataset.tab === 'notes' && window.__notesReady)renderNotes();
-  if (t.dataset.tab === 'stream') window.KOGGStreamDeck?.renderLive();
-  if (t.dataset.tab === 'service') renderService();
-  if (t.dataset.tab === 'themes') renderThemesTab();
+    p.classList.toggle('active', p.id === 'tab-' + activeDeck));
+  if (activeDeck !== 'slides') $('mediaPrivatePreview')?.querySelector('video')?.pause();
+  switch (activeDeck) {
+    case 'songs': renderSongList(); break;
+    case 'notes': if (window.__notesReady) renderNotes(); break;
+    case 'service': renderService(); break;
+    case 'themes': renderThemesTab(); break;
+    default: renderActiveDeck();
+  }
 }));
 
 /* ---------- "⋯" overflow menu ---------- */
@@ -271,11 +282,7 @@ async function loadBible(file) {
   loadedBibleFile = file;
   $('translationSelect').value = file;
   LS.set(K.settings, Object.assign(LS.get(K.settings, {}), { currentTranslation: file }));
-  // flat index of plain-verse text for fast full-text search (all 66 books)
-  searchIndex = [];
-  bible.books.forEach((b, bi) => b.chapters.forEach((ch, ci) => ch.forEach((t, vi) => {
-    if (t.trim()) searchIndex.push({ bi, ci, vi, s: stripStrongs(t).toLowerCase() });
-  })));
+  searchIndex = null;
   const bookSel = $('bookSelect');
   bookSel.innerHTML = bible.books.map((b, i) => b.chapters.length ? `<option value="${i}">${esc(b.name)}</option>` : '').join('');
   fillChapters();
@@ -1391,7 +1398,13 @@ function initDockDrag() {
 let searchTimer = null;
 function searchBible(q, limit = 60) {
   const raw = q.trim();
-  if (!raw || !searchIndex.length) return [];
+  if (!raw || !bible) return [];
+  if (!searchIndex) {
+    searchIndex = [];
+    bible.books.forEach((book, bi) => book.chapters.forEach((chapter, ci) => chapter.forEach((text, vi) => {
+      if (text.trim()) searchIndex.push({ bi, ci, vi, s: stripStrongs(text).toLowerCase() });
+    })));
+  }
   // quoted text = strict phrase; otherwise every word must appear (order-free)
   const phrase = /^".*"$/s.test(raw);
   const searchable = phrase ? raw.slice(1, -1).toLowerCase() : raw.toLowerCase();
@@ -1599,8 +1612,7 @@ function previewBackground(t){
   if (t.bgImageId) {
     if (previewBgCache.has(t.bgImageId)) src = previewBgCache.get(t.bgImageId) || '';
     else if (window.KOGGAssets) window.KOGGAssets.get(t.bgImageId)
-      .then(v => { previewBgCache.set(t.bgImageId, v || ''); renderLyricsLive(); renderNotesLive(); window.KOGGSlideDeck?.renderLive();
-  window.KOGGStreamDeck?.renderLive(); })
+      .then(v => { previewBgCache.set(t.bgImageId, v || ''); renderActiveDeck(); })
       .catch(() => previewBgCache.set(t.bgImageId, ''));
   } else src = t.bgImage || '';
   const n = Number(t.dim), dim = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) / 100 : 0;
@@ -1651,7 +1663,13 @@ function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,fal
  box.classList.toggle('preview-output-lower',layout.startsWith('lower-'));
  box.classList.toggle('preview-output-transparent',layout.endsWith('-transparent'));
  if(clear)box.style.background='repeating-conic-gradient(#253047 0% 25%,#182235 0% 50%) 0/16px 16px';
- if(slide?.media && window.KOGGMediaDeck)html=window.KOGGMediaDeck.markup(slide);
+ if(slide?.media){
+  if(window.KOGGMediaDeck)html=window.KOGGMediaDeck.markup(slide);
+  else{
+   html=esc(slide.label||'Media');
+   loadMediaTools().then(renderActiveDeck).catch(()=>{});
+  }
+ }
  const visible=state.mode!=='blank',tagLook=window.KOGGStream?.look(state.lowerThird||{});
  const tagAttrs=tagLook?` data-style="${tagLook.style}" data-position="${tagLook.position}" data-size="${tagLook.size}" data-edge="${placement.tagEdge}" data-inset="${placement.tagInset}" style="--lt-accent:${tagLook.accent};--preview-tag-inset:${placement.tagInset}%"`:'';
  if(!clear&&(!visible||slide?.media))box.style.background='#000';
@@ -1942,7 +1960,7 @@ function renderService() {
     </li>`).join('') || '<li><span class="item-meta">Service is empty — add Scripture, lyrics, slides or media.</span></li>';
   window.KOGGServiceMedia?.checkFiles();
   window.KOGGServiceMedia?.queuePrepare();
-  window.KOGGServiceMedia?.renderLive();
+  if (activeDeck === 'service') window.KOGGServiceMedia?.renderLive();
 }
 $('serviceList').addEventListener('click', e => {
   const btn = e.target.closest('button[data-act]');
@@ -2735,8 +2753,116 @@ $('btnBlank').addEventListener('click', () => pushLive({ mode: live.mode === 'bl
 $('btnLogo').addEventListener('click', () => pushLive({ mode: live.mode === 'logo' ? 'normal' : 'logo' }));
 $('btnOpenDisplay').addEventListener('click', openPresentationOutput);
 
+/* These scripts are part of offline preparation and load when their controls are used. */
+const operatorScripts = new Map();
+function loadOperatorScript(name) {
+  if (!operatorScripts.has(name)) {
+    const ready = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'js/' + name + '.js';
+      script.onload = resolve;
+      script.onerror = () => { script.remove(); reject(Error('Could not load ' + name)); };
+      document.head.appendChild(script);
+    }).catch(error => { operatorScripts.delete(name); throw error; });
+    operatorScripts.set(name, ready);
+  }
+  return operatorScripts.get(name);
+}
+async function loadMediaTools() {
+  if (!window.KOGGMediaDeck) await loadOperatorScript('media-deck');
+  return window.KOGGMediaDeck;
+}
+async function loadObsTools() {
+  if (!window.KOGGOBS) await loadOperatorScript('obs-connect');
+  return window.KOGGOBS;
+}
+async function openMediaTools() {
+  const button = $('slidesShowMedia');
+  button.disabled = true;
+  $('slidesStorageStatus').textContent = 'Loading media tools…';
+  try {
+    const media = await loadMediaTools();
+    if (activeDeck === 'slides' && button.disabled) media.show();
+    if ($('slidesStorageStatus').textContent === 'Loading media tools…') $('slidesStorageStatus').textContent = '';
+  } catch { $('slidesStorageStatus').textContent = 'Media tools could not load. Select Images & video to retry.'; }
+  finally { button.disabled = false; }
+}
+$('slidesShowMedia').addEventListener('click', openMediaTools);
+$('slidesShowTitles').addEventListener('click', () => {
+  $('slidesShowMedia').disabled = false;
+  window.KOGGMediaDeck?.show(false);
+});
+
+function controlLiveVideo(action) {
+  const file = live.slides?.[live.index]?.media;
+  if (live.mode !== 'normal' || file?.kind !== 'video') return false;
+  const position = action === 'restart' ? 0 : window.KOGGMedia.position(live.mediaControl);
+  pushLive({mediaControl:{...live.mediaControl,position,at:Date.now(),playing:action!=='pause'}});
+  return true;
+}
+
+for (const [id, action] of [['obsConnect', 'connect'], ['obsDisconnect', 'disconnect']]) {
+  $(id).addEventListener('click', async () => {
+    $(id).disabled = true;
+    try {
+      const obs = await loadObsTools();
+      await obs[action]($('obsPairCode').value);
+      if (action === 'connect') $('obsPairCode').value = '';
+    } catch { $('obsConnectStatus').textContent = 'OBS controls could not load. Try again.'; }
+    finally { $(id).disabled = false; }
+  });
+}
+const rememberedObs = LS.get('cp_obs_connection', null);
+if (rememberedObs?.enabled && /^[a-f0-9]{64}$/.test(rememberedObs.token || '')) {
+  loadObsTools().catch(() => setObsOutputStatus('OBS controls could not load. Click Output to retry.'));
+}
+
+const phoneDialog = $('phoneRemoteDialog');
+function openPhoneDialog() { if (!phoneDialog.open) phoneDialog.showModal(); }
+async function startOnlinePhone() {
+  const button = $('cloudRemoteStart');
+  if (button.hidden || button.disabled || !$('wifiStop').hidden) return;
+  button.disabled = true;
+  try {
+    if (!window.KOGGCloudRemote) {
+      $('cloudRemoteStatus').textContent = 'Loading phone remote…';
+      await Promise.all(['cloud-transport','cloud-remote-session'].map(loadOperatorScript));
+      await loadOperatorScript('cloud-remote-operator');
+    }
+    if (phoneDialog.open && $('wifiStop').hidden) await window.KOGGCloudRemote.start();
+  } catch { $('cloudRemoteStatus').textContent = 'Phone controls could not load. Select Connect phone to retry.'; }
+  finally { button.disabled = false; }
+}
+$('btnConnectPhone').addEventListener('click', () => { openPhoneDialog(); return startOnlinePhone(); });
+$('btnStreamPhone').addEventListener('click', openPhoneDialog);
+$('btnClosePhoneRemote').addEventListener('click', () => phoneDialog.close());
+$('cloudRemoteStart').addEventListener('click', startOnlinePhone);
+
+function wifiPhonePage() {
+  return new URL('wifi-remote/', location.protocol === 'https:' ? location.href : 'https://kogg-presenter.pages.dev/');
+}
+$('wifiPrepareLink').href = wifiPhonePage().href;
+for (const [id, action] of [['wifiStart', 'start'], ['wifiPrepare', 'prepare']]) {
+  $(id).addEventListener('click', async () => {
+    $(id).disabled = true;
+    try {
+      if (!window.KOGGWiFiRemote) {
+        $('wifiStatus').textContent = 'Loading Wi-Fi remote…';
+        await Promise.all(['wifi-transport','wifi-pairing','cloud-remote-session'].map(loadOperatorScript));
+        await loadOperatorScript('wifi-remote-operator');
+        $('wifiStatus').textContent = '';
+      }
+      if (phoneDialog.open) await window.KOGGWiFiRemote[action]();
+    } catch { $('wifiStatus').textContent = 'Wi-Fi controls could not load. Try again.'; }
+    finally { $(id).disabled = false; }
+  });
+}
+
 function openPresentationOutput() {
-  void window.KOGGOBS?.output();
+  if(window.KOGGOBS) void window.KOGGOBS.output();
+  else if(/^win/i.test(navigator.userAgentData?.platform||navigator.platform||'')) {
+    loadObsTools().then(obs=>obs.output()).catch(()=>setObsOutputStatus('OBS controls could not load. Click Output to retry.'));
+  }
   return openDisplayWindow();
 }
 

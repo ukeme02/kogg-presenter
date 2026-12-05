@@ -39,8 +39,7 @@
  });
  $('mediaAddService').onclick=()=>{const item=current();if(!item)return;const temporary=baseLyrics();service.push(KOGGMedia.serviceItem(item,{id:uid(),themeId:currentThemeId,sessionOnly:temporary,lyricsSession:temporary?lyricSession.id:null}));LS.set(K.service,service);renderService();status('Added to Service. Arrange it with Scripture, lyrics and slides.');};
  $('mediaDisplay').addEventListener('click',async()=>{const item=current();if(!item)return;const expected=item.id,previous=live;if(!await url(expected)){status('File missing. Upload it again.');return;}if(selected!==expected||live!==previous)return;pushLive({mode:'normal',slides:[{text:'',label:item.name,media:KOGGMedia.descriptor(item)}],index:0,title:item.name,mediaControl:{position:0,at:Date.now(),playing:item.kind==='video',session:uid()}});status('Media sent to Output. Videos start muted by default.');});
- function control(action){const file=live.slides?.[live.index]?.media;if(live.mode!=='normal'||file?.kind!=='video')return false;pushLive({mediaControl:{...live.mediaControl,position:action==='restart'?0:KOGGMedia.position(live.mediaControl),at:Date.now(),playing:action!=='pause'}});return true;}
- $('mediaPlay').onclick=()=>control('play');$('mediaPause').onclick=()=>control('pause');$('mediaRestart').onclick=()=>control('restart');$('mediaStop').onclick=()=>{if(live.slides?.[live.index]?.media)pushLive({mode:'blank'});};
+ $('mediaPlay').onclick=()=>controlLiveVideo('play');$('mediaPause').onclick=()=>controlLiveVideo('pause');$('mediaRestart').onclick=()=>controlLiveVideo('restart');$('mediaStop').onclick=()=>{if(live.slides?.[live.index]?.media)pushLive({mode:'blank'});};
  $('mediaRemove').onclick=async()=>{
   const item=current();
   if(!item)return;
@@ -55,8 +54,13 @@
   const removed=await KOGGAssets.del(item.id);
   status(removed?'File removed from this device.':'Removed from the list. Device storage could not clear the file.');
  };
- for(const id of ['slidesShowMedia','slidesShowTitles'])$(id).onclick=()=>{const media=id==='slidesShowMedia';$('slidesAddService').hidden=media;$('mediaWorkspace').hidden=!media;$('titleWorkspace').hidden=media;$('slidesShowMedia').setAttribute('aria-pressed',String(media));$('slidesShowTitles').setAttribute('aria-pressed',String(!media));if(!media)$('mediaPrivatePreview').querySelector('video')?.pause();};
- window.KOGGMediaDeck={load,refresh,url,control,markup(slide){const file=KOGGMedia.descriptor(slide?.media);if(!file)return '';if(file.kind==='video')return '<span class="media-preview-label">▶ '+esc(slide.label||'Video')+'<small>Video on Output · controls in Service or Slides</small></span>';if(!urls.has(file.id)){url(file.id).then(src=>{if(src)renderPreview();});return '<span>Loading image…</span>';}return '<img class="media-output-thumb" alt="'+esc(slide.label||'Image')+'" src="'+esc(urls.get(file.id))+'" style="object-fit:'+file.fit+';filter:brightness('+(1-file.dim/100)+')">';}};
+ function show(media=true){
+  $('slidesAddService').hidden=media;$('mediaWorkspace').hidden=!media;$('titleWorkspace').hidden=media;
+  $('slidesShowMedia').setAttribute('aria-pressed',String(media));$('slidesShowTitles').setAttribute('aria-pressed',String(!media));
+  if(!media)$('mediaPrivatePreview').querySelector('video')?.pause();
+  renderActiveDeck();
+ }
+ window.KOGGMediaDeck={load,refresh,url,show,markup(slide){const file=KOGGMedia.descriptor(slide?.media);if(!file)return '';if(file.kind==='video')return '<span class="media-preview-label">▶ '+esc(slide.label||'Video')+'<small>Video on Output · controls in Service or Slides</small></span>';if(!urls.has(file.id)){url(file.id).then(src=>{if(src)renderActiveDeck();});return '<span>Loading image…</span>';}return '<img class="media-output-thumb" alt="'+esc(slide.label||'Image')+'" src="'+esc(urls.get(file.id))+'" style="object-fit:'+file.fit+';filter:brightness('+(1-file.dim/100)+')">';}};
  if('BroadcastChannel' in window){const feedback=new BroadcastChannel('kogg-media-status');feedback.onmessage=e=>{if(typeof e.data?.message==='string')status(e.data.message);};}
  window.addEventListener('pagehide',()=>{for(const src of urls.values())URL.revokeObjectURL(src);urls.clear();});load();
 })();

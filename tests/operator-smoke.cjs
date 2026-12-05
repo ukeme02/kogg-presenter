@@ -120,12 +120,14 @@ class Element {
 }
 function boot({recognition,session=new Map(),saved=new Map()}={}){
  const elements=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element(m[1])]));
+ elements.get('mediaPrivatePreview').querySelector=()=>null;
  for(const m of html.matchAll(/<select[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g))elements.get(m[1]).innerHTML=m[2];
  // Model the native select's flattened options when a dynamic optgroup changes.
  const baseOptions=[...elements.get('translationSelect').options],groups=['downloadedVersionsGroup','customVersionsGroup','connectedVersionsGroup'];
  for(const id of groups){const group=elements.get(id),descriptor=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(group,'innerHTML',{get(){return descriptor.get.call(this);},set(value){this.options=[];descriptor.set.call(this,value);elements.get('translationSelect').options=[...baseOptions,...groups.flatMap(key=>elements.get(key).options)];}});}
  const storage=new Map([['cp_settings',JSON.stringify({mode:'local',starterSeeded:true,hymnPackVersion:'traditional-basic-v1'})],...saved]);
- const document={getElementById:id=>elements.get(id)||null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>new Element(),addEventListener(){},removeEventListener(){},body:new Element(),head:new Element()};
+ const tabs=[...html.matchAll(/class="tab(?: active)?" data-tab="([^"]+)"/g)].map(match=>Object.assign(new Element(),{dataset:{tab:match[1]}}));
+ const document={getElementById:id=>elements.get(id)||null,querySelector:()=>null,querySelectorAll:selector=>selector==='.tab'?tabs:[],createElement:()=>new Element(),addEventListener(){},removeEventListener(){},body:new Element(),head:new Element()};
  const bodyClasses=new Set();
  document.body.classList={
   toggle(name,on){if(on)bodyClasses.add(name);else bodyClasses.delete(name);},
@@ -136,8 +138,18 @@ function boot({recognition,session=new Map(),saved=new Map()}={}){
  context.window.fetch=(...args)=>context.fetch(...args);context.window.crypto=require('node:crypto').webcrypto;
  Object.defineProperty(context.localStorage,'length',{get:()=>storage.size});context.localStorage.key=i=>[...storage.keys()][i];
  vm.runInContext(fs.readFileSync('js/licensed-scripture.js','utf8'),context);vm.runInContext(fs.readFileSync('js/bible-providers.js','utf8'),context);
- vm.runInContext(app,context);vm.runInContext(fs.readFileSync('js/slides-deck.js','utf8'),context);vm.runInContext(fs.readFileSync('js/stream-deck.js','utf8'),context);return {context,elements,storage,session};
+ vm.runInContext(app,context);vm.runInContext(fs.readFileSync('js/slides-deck.js','utf8'),context);vm.runInContext(fs.readFileSync('js/stream-deck.js','utf8'),context);return {context,elements,storage,session,openDeck:name=>tabs.find(tab=>tab.dataset.tab===name).click()};
 }
+
+test('live changes skip hidden previews and refresh them when their deck opens',()=>{
+ const {context,elements,openDeck}=boot();
+ const notes=elements.get('notesLiveLabel'),stream=elements.get('streamLiveStatus');
+ notes.textContent='waiting';stream.textContent='waiting';
+ vm.runInContext("pushLive({mode:'normal',slides:[{text:'Live words',label:'Live slide'}],index:0})",context);
+ assert.equal(notes.textContent,'waiting');assert.equal(stream.textContent,'waiting');
+ openDeck('notes');assert.match(notes.textContent,/Live slide/);assert.equal(stream.textContent,'waiting');
+ openDeck('stream');assert.match(stream.textContent,/normal/);
+});
 
 test('Docks settings use modal open/close and cancel restores the closed state',async()=>{const {elements}=boot();await new Promise(r=>setImmediate(r));const menu=elements.get('dockMenu');let opened=0,closed=0;menu.showModal=()=>opened++;menu.close=()=>closed++;menu.hidden=true;elements.get('btnDocks').click();assert.equal(opened,1);assert.equal(menu.hidden,false);menu.handlers.cancel[0]({preventDefault(){}});assert.equal(closed,1);assert.equal(menu.hidden,true);});
 
@@ -334,10 +346,10 @@ test('large background upload uses IndexedDB and remains linked after Save',asyn
 test('a delayed background upload belongs to the original theme after selection changes',async()=>{const {context,elements}=boot();await new Promise(r=>setImmediate(r));vm.runInContext('renderThemesTab()',context);let finish;context.readPresentationImage=()=>new Promise(r=>finish=r);elements.get('themeBgImage').files=[{type:'image/png',size:1000}];const pending=elements.get('themeBgImage').handlers.change[0]();elements.get('themeSelect').value='t2';elements.get('themeSelect').handlers.change[0]();finish('data:image/jpeg;base64,FIRST');await pending;assert.equal(vm.runInContext('themes[0].bgImage',context),'data:image/jpeg;base64,FIRST');assert.equal(vm.runInContext('themes[1].bgImage',context),'');assert.notEqual(elements.get('themeBg').value,'image');});
 
 test('Notes Enter adds bullets on one slide and split control groups points without changing private output',async()=>{const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));elements.get('notesBody').value='One\nTwo\nThree\nFour';elements.get('notesBody').handlers.input[0]();elements.get('btnNotesDisplay').click();let live=JSON.parse(storage.get('cp_live'));assert.equal(live.slides.length,1);assert.equal(live.slides[0].bullets,true);assert.equal(live.slides[0].text,'• One\n• Two\n• Three\n• Four');elements.get('notesSplit').value='3';elements.get('notesSplit').handlers.change[0]();assert.equal(JSON.parse(storage.get('cp_live')).slides.length,1);elements.get('btnNotesDisplay').click();live=JSON.parse(storage.get('cp_live'));assert.equal(live.slides.length,2);assert.equal(live.slides[1].text,'• Four');});
-test('Notes emphasis activates from live preview, reaches output and clears on a new slide',async()=>{const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));elements.get('notesBody').value='First point\nSecond point\n\nAnother slide';elements.get('notesBody').handlers.input[0]();elements.get('btnNotesDisplay').click();elements.get('btnNotesAnnotate').click();assert.match(elements.get('notesLiveText').innerHTML,/data-note-word="2"/);const word={dataset:{noteWord:'2'}};elements.get('notesLiveText').handlers.pointerdown[0]({target:{closest:()=>word},pointerId:1,preventDefault(){}});let live=JSON.parse(storage.get('cp_live'));assert.equal(live.textHighlight.from,2);assert.equal(live.textHighlight.key,live.notesKey);assert.match(elements.get('notesLiveText').innerHTML,/note-word marked/);elements.get('btnNotesClearHighlight').click();assert.equal(JSON.parse(storage.get('cp_live')).textHighlight,null);elements.get('notesLiveText').handlers.pointerdown[0]({target:{closest:()=>word},pointerId:1,preventDefault(){}});elements.get('btnNotesNext').click();assert.equal(JSON.parse(storage.get('cp_live')).textHighlight,null);});
+test('Notes emphasis activates from live preview, reaches output and clears on a new slide',async()=>{const {context,elements,storage,openDeck}=boot();await new Promise(r=>setImmediate(r));openDeck('notes');elements.get('notesBody').value='First point\nSecond point\n\nAnother slide';elements.get('notesBody').handlers.input[0]();elements.get('btnNotesDisplay').click();elements.get('btnNotesAnnotate').click();assert.match(elements.get('notesLiveText').innerHTML,/data-note-word="2"/);const word={dataset:{noteWord:'2'}};elements.get('notesLiveText').handlers.pointerdown[0]({target:{closest:()=>word},pointerId:1,preventDefault(){}});let live=JSON.parse(storage.get('cp_live'));assert.equal(live.textHighlight.from,2);assert.equal(live.textHighlight.key,live.notesKey);assert.match(elements.get('notesLiveText').innerHTML,/note-word marked/);elements.get('btnNotesClearHighlight').click();assert.equal(JSON.parse(storage.get('cp_live')).textHighlight,null);elements.get('notesLiveText').handlers.pointerdown[0]({target:{closest:()=>word},pointerId:1,preventDefault(){}});elements.get('btnNotesNext').click();assert.equal(JSON.parse(storage.get('cp_live')).textHighlight,null);});
 test('background darkening slider updates its percentage and saves the chosen opacity',async()=>{const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));vm.runInContext('renderThemesTab()',context);elements.get('themeDim').value='67';await elements.get('themeDim').handlers.input[0]();assert.equal(elements.get('themeDimValue').textContent,'67%');elements.get('btnApplyTheme').click();assert.equal(JSON.parse(storage.get('cp_themes'))[0].dim,67);assert.match(html,/id="themeDim" type="range"/);});
 test('Lyrics preview emphasis marks words live and mirrors the output theme',async()=>{
- const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));
+ const {context,elements,storage,openDeck}=boot();await new Promise(r=>setImmediate(r));openDeck('songs');
  fillLyrics(elements);elements.get('btnLiveSong').click();
  const box=elements.get('lyricsLiveText');
  assert.match(box.innerHTML,/data-lyric-word="1"/);
@@ -722,7 +734,7 @@ test('lyrics layout changes live without resetting the slide and survives servic
 
 
 test('Quick Go retains saved lyric layouts and previews reflect the actual lower third',async()=>{
- const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));
+ const {context,elements,storage,openDeck}=boot();await new Promise(r=>setImmediate(r));openDeck('songs');
  const classes=new Set();elements.get('lyricsLiveText').classList={toggle(k,on){on?classes.add(k):classes.delete(k);},contains:k=>classes.has(k)};
  const song={id:'quick-layout',title:'Quick layout',lyrics:'One line',displayLayout:'transparent',linesPerSlide:4};
  vm.runInContext('quickGoLive({type:"song",song:'+JSON.stringify(song)+'})',context);

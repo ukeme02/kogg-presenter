@@ -315,3 +315,15 @@ Use **Service → Rehearse & check**. It takes a private snapshot of the current
 ## Stage a verified web release
 
 Commit the intended release, then run `node scripts/stage-web.cjs`. This stages only committed web runtime files into a new ignored `work/web-release-*` directory and verifies every offline asset hash. Untracked files, credentials, tests, audit evidence and native build tools are excluded. Deploy this directory to the existing Cloudflare Pages project. Windows and OBS installers have separate build and hardware checks; do not point public download links at draft releases.
+
+Use the **Release check** workflow for a release candidate. It builds the web archive, Windows installer and OBS preview from one commit. It runs the native host and OBS transport checks, tests Windows install and upgrade, and uses Chromium to test projection, direct phone pairing, and offline relaunch. Passing runs attach the three packages and a `release.json` identifying the source commit. Publish the approved packages from that run.
+
+To run the same check locally on Windows, install the pinned tools in [Windows presenter build](desktop/windows/BUILD.md) and run the following commands from a clean checkout.
+
+```powershell
+npm.cmd install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+npx.cmd --no-install playwright install chromium --only-shell
+node scripts/build-release.cjs --iscc path/to/ISCC.exe
+```
+
+Use `--host-only` to exercise the same check with the Windows host package when Inno Setup is unavailable. Set `KOGG_CHROMIUM_PATH` to use an existing Chromium executable for the smoke tests.

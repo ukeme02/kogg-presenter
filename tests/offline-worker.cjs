@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const files=new Map();
 function file(path){if(!files.has(path))files.set(path,fs.readFileSync(path));return files.get(path);}
-function worker(){
+function worker(compression=false){
  const handlers={},stores=new Map(),calls=[],messages=[],responses=new Map();
  let offline=false,matches=0,activeFetches=0,peakFetches=0;
  const caches={
@@ -10,13 +10,17 @@ function worker(){
    const map=stores.get(name);
    return {
     async match(key){matches++;return map.get(typeof key==='string'?key:key.url)?.clone();},
-    async put(key,response){map.set(typeof key==='string'?key:key.url,response);}
+    async put(key,response){
+     if(compression)response=new Response(await response.arrayBuffer(),{status:response.status,headers:response.headers});
+     map.set(typeof key==='string'?key:key.url,response);
+    }
    };
   },
   async keys(){return [...stores.keys()];},
   async delete(name){return stores.delete(name);}
  };
  const c=vm.createContext({crypto:require('node:crypto').webcrypto,Uint8Array,URL,Response,Promise,
+  ...(compression?{CompressionStream,DecompressionStream}:{}),
   location:{href:'https://example.test/app/sw.js',origin:'https://example.test'},caches,
   async fetch(input){
    if(offline)throw new Error('offline');
@@ -60,6 +64,21 @@ test('a prepared update activates when the operator explicitly applies it',async
  await applied;
 });
 test('cached Bible reopening performs no network download',async()=>{const w=worker();await w.install();const count=w.calls.length;const response=await w.fetch('data/kjv.json');assert.equal(response.status,200);assert.equal(w.calls.length,count);});
+
+test('offline Base text is smaller at rest and returns the exact release bytes, including after an upgrade',async()=>{
+ const w=worker(true),path='data/kjv.json',key='https://example.test/app/'+path,bytes=file(path);
+ const old=await w.caches.open('kogg-presenter-v167');
+ await old.put(key,new Response(bytes));
+ await w.install();w.setOffline();
+ assert.ok(!w.calls.includes(key),'verified earlier content was reused');
+ const raw=[...w.stores.entries()].at(-1)[1].get(key).clone();
+ assert.equal(raw.headers.get('X-Kogg-Offline-Encoding'),'gzip');
+ assert.ok((await raw.arrayBuffer()).byteLength<bytes.byteLength*0.5);
+ const response=await w.fetch(path);
+ assert.equal(response.headers.get('X-Kogg-Offline-Encoding'),null);
+ assert.match(response.headers.get('Content-Type'),/^application\/json/);
+ assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+});
 
 test('Ibibio is available offline immediately after Base preparation',async()=>{
  const w=worker();await w.install();w.setOffline();const before=w.calls.length;

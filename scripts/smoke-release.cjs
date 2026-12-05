@@ -1,0 +1,134 @@
+/* Exercise the staged web release in Chromium without external services. */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const types = { '.html':'text/html', '.js':'application/javascript', '.css':'text/css', '.json':'application/json', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json' };
+const lazyScripts = [
+  'media-deck', 'obs-connect', 'cloud-transport', 'cloud-remote-session', 'cloud-remote-operator',
+  'wifi-transport', 'wifi-pairing', 'wifi-remote-operator',
+];
+
+async function smoke(directory) {
+  const root = path.resolve(directory);
+  const server = http.createServer((request, response) => {
+    let route = new URL(request.url, 'http://localhost').pathname;
+    if (route.endsWith('/')) route += 'index.html';
+    else if (!path.extname(route)) route += '.html';
+    const file = path.resolve(root, '.' + route);
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
+    if (request.method === 'HEAD') response.end();
+    else fs.createReadStream(file).pipe(response);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  let browser;
+  try {
+    browser = await chromium.launch({executablePath:process.env.KOGG_CHROMIUM_PATH || undefined});
+    const context = await browser.newContext();
+    const errors = [];
+    context.on('page', page => page.on('pageerror', error => errors.push(error.message)));
+    context.setDefaultTimeout(20000);
+    const operator = await context.newPage();
+    await operator.goto(origin + '/index.html');
+    await operator.locator('#startGate [data-mode=base]').click();
+    await operator.waitForFunction(() => window.KOGGOffline.status().ready && !!navigator.serviceWorker.controller && !!bible, null, {timeout:90000});
+
+    const ready = await operator.evaluate(async () => {
+      const scripts = performance.getEntriesByType('resource').filter(entry => entry.initiatorType === 'script');
+      const cache = await caches.open((await caches.keys()).find(name => name.startsWith('kogg-presenter-')));
+      const files = ['kjv','bsb','kjvs','ibibio','strongs','hymns'];
+      const sizes = await Promise.all(files.map(async name => {
+        const url = '/data/' + name + '.json';
+        const [packed, plain] = await Promise.all([cache.match(url), fetch(url)]);
+        assertPacked(packed);
+        return [(await packed.arrayBuffer()).byteLength, (await plain.arrayBuffer()).byteLength];
+      }));
+      function assertPacked(response) {
+        if (response?.headers.get('X-Kogg-Offline-Encoding') !== 'gzip') throw Error('Base text was not compressed');
+      }
+      return {
+        scripts:scripts.map(entry => new URL(entry.name).pathname),
+        scriptBytes:scripts.reduce((sum, entry) => sum + entry.decodedBodySize, 0),
+        packedBytes:sizes.reduce((sum, pair) => sum + pair[0], 0),
+        plainBytes:sizes.reduce((sum, pair) => sum + pair[1], 0),
+        indexed:searchIndex !== null,
+      };
+    });
+    for (const name of lazyScripts) assert.ok(!ready.scripts.includes('/js/' + name + '.js'), name + ' loaded during startup');
+    assert.equal(ready.indexed, false);
+    assert.ok(ready.packedBytes < ready.plainBytes * 0.5);
+    console.log(`PASS startup (${ready.scripts.length} scripts, ${ready.scriptBytes} bytes) and offline compression (${ready.plainBytes} → ${ready.packedBytes} bytes)`);
+
+    const [output] = await Promise.all([operator.waitForEvent('popup'),operator.locator('#btnOpenDisplay').click()]);
+    await output.locator('#slideContent').waitFor({state:'attached'});
+    await operator.locator('#quickGo').fill('John 3:16');
+    await operator.locator('#quickGo').press('Enter');
+    await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('John 3:16') && document.querySelector('#slideContent').textContent.includes('God so loved'));
+    await operator.locator('#bibleSearch').fill('God so loved the world');
+    await operator.waitForFunction(() => !!searchIndex?.length);
+    const hiddenPreview = await operator.locator('#notesLiveLabel').textContent();
+    assert.ok(!hiddenPreview.includes('John 3:16'));
+    await operator.locator('[data-tab=notes]').click();
+    await operator.waitForFunction(() => document.querySelector('#notesLiveLabel').textContent.includes('John 3:16'));
+    console.log('PASS live output, on-demand text search, and preview refresh when a deck opens');
+
+    await operator.locator('#btnStreamPhone').evaluate(button => button.click());
+    await operator.locator('#wifiStart').evaluate(button => { button.closest('details').open = true; });
+    await operator.locator('#wifiStart').click();
+    await operator.waitForFunction(() => document.querySelector('#wifiOffer').value.length > 0);
+    const offer = new URL(await operator.locator('#wifiOffer').inputValue());
+    assert.equal(offer.hostname, 'kogg-presenter.pages.dev');
+    const phone = await context.newPage();
+    await phone.setViewportSize({width:390,height:844});
+    await phone.goto(origin + '/wifi-remote/' + offer.hash);
+    await phone.waitForFunction(() => document.querySelector('#wifiReply').value.length > 0);
+    await operator.locator('#wifiManual').evaluate(details => { details.open = true; });
+    await operator.locator('#wifiReply').fill(await phone.locator('#wifiReply').inputValue());
+    await operator.locator('#wifiUseReply').click();
+    await phone.waitForFunction(() => document.querySelector('#remoteConnection').dataset.connected === 'true');
+    await phone.locator('[data-command=blank]').click();
+    await output.waitForFunction(() => document.querySelector('#slideText').style.display === 'none');
+    await phone.locator('[data-command=resume]').click();
+    await output.waitForFunction(() => document.querySelector('#slideText').style.display !== 'none');
+    await operator.locator('#wifiStop').click();
+    await phone.waitForFunction(() => document.querySelector('#remoteConnection').dataset.connected === 'false');
+    await phone.waitForFunction(() => document.querySelector('#wifiOfflineStatus').textContent.includes('Phone ready offline'));
+    await operator.locator('#btnClosePhoneRemote').click();
+    console.log('PASS phone pairing, Blank, Resume and disconnect over real WebRTC');
+
+    await context.setOffline(true);
+    await operator.goto(origin + '/index.html');
+    await operator.waitForFunction(() => !!bible && workMode() === 'base');
+    await operator.locator('[data-tab=slides]').click();
+    await operator.locator('#slidesShowMedia').click();
+    await operator.locator('#mediaWorkspace').waitFor({state:'visible'});
+    await operator.locator('#mediaFiles').setInputFiles(path.join(root, 'icons/apple-touch-icon.png'));
+    await operator.locator('#mediaDisplay').click();
+    await output.waitForFunction(() => document.querySelector('#mediaScreen img')?.naturalWidth > 0);
+    await phone.goto(origin + '/wifi-remote/');
+    await phone.locator('#wifiOfflineStatus').waitFor();
+    await operator.goto(origin + '/try');
+    assert.equal(await operator.locator('main').count(), 1);
+    assert.deepEqual(errors, []);
+    console.log('PASS offline relaunch, lazily loaded media on Output, phone page and rehearsal');
+    return {...ready, scripts:ready.scripts.length};
+  } finally {
+    await browser?.close();
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+if (require.main === module) {
+  if (!process.argv[2]) throw Error('Usage: node scripts/smoke-release.cjs <staged web directory>');
+  smoke(process.argv[2]).catch(error => { console.error(error); process.exitCode = 1; });
+}
+module.exports = { smoke };

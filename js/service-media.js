@@ -55,6 +55,6 @@
  });
  $('servicePrev').onclick=()=>prev();$('serviceNext').onclick=()=>next();
  $('serviceBlank').onclick=()=>pushLive({mode:live.mode==='blank'?'normal':'blank'});
- for(const [id,action] of [['serviceVideoPlay','play'],['serviceVideoPause','pause'],['serviceVideoRestart','restart']])$(id).onclick=()=>window.KOGGMediaDeck.control(action);
+ for(const [id,action] of [['serviceVideoPlay','play'],['serviceVideoPause','pause'],['serviceVideoRestart','restart']])$(id).onclick=()=>controlLiveVideo(action);
  window.KOGGServiceMedia={renderLive,checkFiles,relink,prepare,queuePrepare,cancelTransfer,progress};renderService();
 })();

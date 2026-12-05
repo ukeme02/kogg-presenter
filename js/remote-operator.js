@@ -53,7 +53,7 @@
    return;
   }
   if(Object.hasOwn(videoActions,action)){
-   if(!window.KOGGMediaDeck?.control(videoActions[action]))throw Error('No video is live.');
+   if(!controlLiveVideo(videoActions[action]))throw Error('No video is live.');
    return;
   }
   if(action==='jump')return jump(value);

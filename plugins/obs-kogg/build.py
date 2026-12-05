@@ -3,13 +3,16 @@ Run from the repository: python plugins/obs-kogg/build.py
 OBS is needed for native integration tests, not for building the distributable.
 """
 from pathlib import Path
-import hashlib, json, shutil, subprocess, urllib.request, zipfile, re
+import argparse, hashlib, json, shutil, subprocess, urllib.request, zipfile, re
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'work/obs-build'
 WORK.mkdir(parents=True, exist_ok=True)
 SOURCES = ROOT / 'plugins/obs-kogg/src'
 VERSION = '0.1.6-preview'
+parser = argparse.ArgumentParser()
+parser.add_argument('--dist', type=Path, default=ROOT / 'downloads')
+args = parser.parse_args()
 
 def download(name, url, digest):
     dest = WORK / name
@@ -91,8 +94,8 @@ generated.append('};\n')
 run('rc','/:no-preprocess','/:auto-includes','none','/fo',WORK/'installer.res',ROOT/'plugins/obs-kogg/installer.rc')
 installer = WORK/('kogg-connect-'+VERSION+'-windows-x64.exe')
 run('cc','-O2','-I',WORK,SOURCES/'installer.c',WORK/'installer.res','-municode','-Wl,/subsystem:windows','-lcomctl32','-lshell32','-lole32','-o',installer)
-dist=ROOT/'downloads'
-dist.mkdir(exist_ok=True)
+dist=args.dist.resolve()
+dist.mkdir(parents=True, exist_ok=True)
 shutil.copy2(installer,dist/installer.name)
 archive=dist/('kogg-connect-'+VERSION+'-windows-x64.zip')
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:

@@ -1,4 +1,4 @@
-/* Optional native OBS connection. Loaded with the app; idle until paired. */
+/* Native OBS connection, loaded on demand or when a saved pairing resumes. */
 (function(scope){'use strict';
  const BASE='http://127.0.0.1:8767',KEY='cp_obs_connection';
  function create({fetch,storage,crypto,onStatus=()=>{},snapshot,setTimer=setTimeout,clearTimer=clearTimeout}){
@@ -98,8 +98,6 @@
   const packet={live:current,themes:themes.filter(t=>ids.has(t.id)),settings:window.KOGGLibrary.portableSettings(read('cp_settings',{})),assets:{}};
   for(const id of window.KOGGLibrary.assetIds(packet,false)){const image=await window.KOGGAssets?.get(id);if(image)packet.assets[id]=image;}return packet;
  }});
- document.getElementById('obsConnect').addEventListener('click',async()=>{const b=document.getElementById('obsConnect');b.disabled=true;try{await api.connect(document.getElementById('obsPairCode').value);document.getElementById('obsPairCode').value='';}finally{b.disabled=false;}});
- document.getElementById('obsDisconnect').addEventListener('click',()=>api.disconnect());
  window.KOGGOBS={...api,output(){
   if(!api.status().enabled&&!/^win/i.test(navigator.userAgentData?.platform||navigator.platform||''))return;
   showOutputStatus=true;

@@ -20,9 +20,11 @@ test('Wi-Fi setup and pairing use a phone-reachable page from a loopback operato
    options.onLink(pair);
   }};}}
  };
+ const app=fs.readFileSync('js/app.js','utf8');
+ vm.runInNewContext(app.slice(app.indexOf('function wifiPhonePage()'),app.indexOf('for (const [id, action] of [[\'wifiStart\'')),context);
  vm.runInNewContext(fs.readFileSync('js/wifi-remote-operator.js','utf8'),context);
- await $('wifiPrepare').click();
- await $('wifiStart').click();
+ await window.KOGGWiFiRemote.prepare();
+ await window.KOGGWiFiRemote.start();
  assert.equal($('wifiPrepareLink').href,'https://kogg-presenter.pages.dev/wifi-remote/');
  assert.deepEqual(qrLinks,[$('wifiPrepareLink').href,$('wifiPrepareLink').href+'#offer=fixture-offer']);
 });

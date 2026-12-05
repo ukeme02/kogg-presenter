@@ -1,0 +1,52 @@
+name: Release check
+
+on:
+  push:
+    branches: [main, kogg-website-rebuild]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the browser test runner
+        run: |
+          npm.cmd install --no-save --no-package-lock --ignore-scripts playwright@1.58.2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npx.cmd --no-install playwright install chromium --only-shell
+      - name: Install verified Inno Setup
+        id: inno
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $setup
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0') { throw 'Inno Setup checksum mismatch' }
+          $toolDir = Join-Path $env:RUNNER_TEMP 'kogg-inno'
+          $install = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',('/DIR="' + $toolDir + '"')) -WindowStyle Hidden -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Inno Setup exited $($install.ExitCode)" }
+          $compiler = Join-Path $toolDir 'ISCC.exe'
+          if (!(Test-Path -LiteralPath $compiler)) { throw 'Inno Setup compiler missing' }
+          "compiler=$compiler" >> $env:GITHUB_OUTPUT
+      - name: Build and test the commit
+        id: build
+        env:
+          KOGG_ISCC: ${{ steps.inno.outputs.compiler }}
+        run: node scripts/build-release.cjs --iscc "$env:KOGG_ISCC"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kogg-presenter-${{ github.sha }}
+          path: ${{ steps.build.outputs.directory }}/
+          if-no-files-found: error

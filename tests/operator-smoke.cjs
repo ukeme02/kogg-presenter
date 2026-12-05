@@ -99,8 +99,8 @@ test('progressive results keep their buttons and selection stable while slower r
  const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));context.navigator.onLine=true;elements.get('songSearch').value='Example';let update,finish;
  context.window.KOGGLyricsSources.search=async(q,options)=>{update=options.onUpdate;return new Promise(r=>finish=r);};
  const first={title:'First',author:'Writer',lyrics:'First chosen words',source:{name:'Fixture'}};
- const running=elements.get('btnSearchLyricsOnline').handlers.click[0]();update({items:[first],completed:1,total:2,available:true});const button=elements.get('lyricsOnlineResults').children[0].children[0];
- update({items:[first,{title:'Second',author:'Writer',lyrics:'Second words',source:{name:'Fixture'}}],completed:2,total:2,available:true});assert.equal(elements.get('lyricsOnlineResults').children[0].children[0],button);
+ const running=elements.get('btnSearchLyricsOnline').handlers.click[0]();update({items:[first],completed:1,total:2,available:true});const button=elements.get('lyricsOnlineResults').children[0].children[0].children[0];
+ update({items:[first,{title:'Second',author:'Writer',lyrics:'Second words',source:{name:'Fixture'}}],completed:2,total:2,available:true});assert.equal(elements.get('lyricsOnlineResults').children[0].children[0].children[0],button);
  await elements.get('lyricsOnlineResults').handlers.click[0]({target:{closest:()=>button}});assert.equal(JSON.parse(storage.get('cp_live')).slides[0].text,'First chosen words');finish({items:[],completed:2,total:2,available:true});await running;assert.equal(JSON.parse(storage.get('cp_live')).slides[0].text,'First chosen words');
 });
 test('song packs import into Base session or saved Local library without changing projection',async()=>{
@@ -110,7 +110,7 @@ test('a remembered source becomes visible when its words arrive instead of stayi
  const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));context.navigator.onLine=true;
  storage.set('cp_lyrics_sources',JSON.stringify([{title:'Remembered song',author:'Writer',at:Date.now(),source:{url:'https://lrclib.net/api/get/1'}}]));elements.get('songSearch').value='Remembered';
  context.window.KOGGLyricsSources.search=async(q,options)=>({items:[{title:'Remembered song',author:'Writer',lyrics:'Loaded words',source:{name:'LRCLIB',url:'https://lrclib.net/api/get/1'}}],completed:2,total:2,available:true});
- await elements.get('btnSearchLyricsOnline').handlers.click[0]();const ready=elements.get('lyricsOnlineResults').children[0];assert.equal(ready.children.length,1);assert.match(ready.children[0].innerHTML,/lyrics ready/);assert.equal(ready.children[0].dataset.importLyric,'0');
+ await elements.get('btnSearchLyricsOnline').handlers.click[0]();const ready=elements.get('lyricsOnlineResults').children[0];assert.equal(ready.children.length,1);assert.match(ready.children[0].innerHTML,/lyrics ready/);assert.equal(ready.children[0].children[0].dataset.importLyric,'0');
 });
 class Element {
  constructor(id=''){this.id=id;this.handlers={};this.style={};this.dataset={};this.options=[];this.children=[];this.hidden=false;this.textContent='';this._value='';this.parentNode={insertBefore(){}};this.classList={toggle(){},add(){},remove(){},contains(){return false;}};}

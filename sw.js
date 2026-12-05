@@ -1,8 +1,8 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v169';
+const CACHE = 'kogg-presenter-v170';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
-  './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
+  './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js',
   './', './index.html', './display.html', './landing.html', './setup.html', './css/landing-overview.css', './js/landing-setup.js', './css/landing.css', './css/landing-experience.css', './css/landing-editorial.css', './css/landing-product.css', './js/landing.js', './js/landing-tour.js', './js/landing-experience.js', './images/landing/light-640.webp', './images/landing/light-1280.webp',
   './icons/kogg-wordmark.svg', './icons/kogg-media.webp', './css/app.css', './css/display.css', './js/app.js', './js/theme-studio.js', './js/display.js',
   './try.html', './css/landing-story.css', './js/landing-story.js', './css/website-appearance.css', './js/website-appearance.js',
@@ -37,8 +37,9 @@ const ASSET_HASHES = {
   "./js/media.js": "e6ee2ab9c19eb553a91bc736c42d095554d67b32550f5638f94b2caae758d0cb",
   "./js/media-deck.js": "d028cf1f24dab260cf2652ff04ee381284cd61c9fc22aae3b5c8ef0078ebfec1",
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
-  "./": "230742830d8b37b9b2b90bd0111313fb3b882ba9dd4917819cf1e13e8be1a65f",
-  "./index.html": "230742830d8b37b9b2b90bd0111313fb3b882ba9dd4917819cf1e13e8be1a65f",
+  "./js/community.js": "048272eadcbdee8273715f6aa001251ee7553e2dd58de7ec50b40d3d71a66419",
+  "./": "4ce6873ebb2cc081c6959aefe93a20bad53d62cea8e087aac74706b9df64a66e",
+  "./index.html": "4ce6873ebb2cc081c6959aefe93a20bad53d62cea8e087aac74706b9df64a66e",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
   "./landing.html": "2185b4b320f64878e7c17090ac385f0cd6941d92e4720d59bd27372b79c9b84b",
   "./setup.html": "11b45089373a5b6e612ebb65eccc9bff9d82454e6ddc152ddc3c4bfc7aacc8ad",
@@ -55,9 +56,9 @@ const ASSET_HASHES = {
   "./images/landing/light-1280.webp": "97bb9d4f6645cab8cbb1f6ef8fe5cd8616965bb3430a9248ed76c7984ef29ab5",
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
-  "./css/app.css": "f1b43696f74e48b08ae080718b9c85a46d14389557bb2e0e1c3b6c2bdf000484",
+  "./css/app.css": "4c7c731f01cd3fcdd6e8f69cf07e47faa88dc0d6b160806cbc2443fbbdc3d858",
   "./css/display.css": "400ec67a01dd4bd8dc7bef8af5c8c7d22588e4bfe91150a597cfc30e1075f4fe",
-  "./js/app.js": "7ab2b54e6060331ee082fc21e672be9d2dba06b652b258da5320717532f0fbe1",
+  "./js/app.js": "75a17601d79d60b601bd38f3d5de00ec5858e4621a6f26348540b4f94317f37f",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
   "./try.html": "00758a0da453067465dfa67f10b256e60db0e8df40b399dfdd638dc16409be2c",
@@ -81,7 +82,7 @@ const ASSET_HASHES = {
   "./js/bible-providers.js": "77facfa954d13efa4fa7273a2c69d7885c24918469e17a48bec7238802480643",
   "./js/licensed-scripture.js": "79c0311e9fd8f2a15b84f317a0a69da1ccce6cdcddd94d4835105eaaa668d6e9",
   "./js/bible-downloads.js": "9ddef20f4a3f6c9e0ba1229bad034ef53595db1336663d19ccb5f619d056a27c",
-  "./js/content.js": "369e044f98861642df85fb356cad8b90b1fc0d69a6a19ffd7bc3416548079d40",
+  "./js/content.js": "e46ac71124b0b0b356fa2f6887b744e87a34525e1d4c1fdef32a763666de67ec",
   "./js/notes.js": "19a7c289292a2bf363f5467d03ffb5dbd1df4405e945a73fce9e6a568378b305",
   "./js/slides.js": "218bfe920a1fd4e17b7616bf1752bf3374438f04f3f27fe85254482de20dbdce",
   "./js/slides-deck.js": "816c7270d3de7aef19aea2ac00cc187a7d994faf568feb8416aada6adfacece7",

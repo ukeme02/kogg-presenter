@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 
 const types = { '.html':'text/html', '.js':'application/javascript', '.css':'text/css', '.json':'application/json', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json' };
 const lazyScripts = [
-  'media-deck', 'obs-connect', 'cloud-transport', 'cloud-remote-session', 'cloud-remote-operator',
+  'community', 'media-deck', 'obs-connect', 'cloud-transport', 'cloud-remote-session', 'cloud-remote-operator',
   'wifi-transport', 'wifi-pairing', 'wifi-remote-operator',
 ];
 
@@ -107,6 +107,47 @@ async function smoke(directory) {
     await operator.locator('#btnCloseLyricsSheet').click();
     assert.equal(await operator.locator('#songSlidesPreview [data-take]').count(), 2);
     await operator.setViewportSize({width:1280,height:720});
+
+    const onlineFixture={title:'Online review fixture',author:'Fixture Writer',pending:true,provider:'hymnary',source:{name:'Hymnary.org',url:'https://hymnary.org/text/review_fixture'}};
+    await context.route('**/api/lyrics?**',route=>{
+      const query=new URL(route.request().url()).searchParams;
+      if(query.get('action')==='import')return route.fulfill({json:{song:{...onlineFixture,pending:false,lyrics:'Opening online line\n\nNext online slide',source:{...onlineFixture.source,credits:'Fixture credit'}}}});
+      return route.fulfill({json:{items:query.get('provider')==='hymnary'?[onlineFixture]:[]}});
+    });
+    await operator.locator('#lyricsOnlineTab').click();
+    await operator.locator('#lyricsSearchScope').selectOption('christian');
+    await operator.locator('#songSearch').fill('Online review fixture');
+    await operator.locator('#btnSearchLyricsOnline').click();
+    await operator.getByRole('button',{name:'Review Online review fixture',exact:true}).click();
+    await operator.locator('#lyricsFullEdit').waitFor();
+    assert.match(await lyrics.inputValue(),/Opening online line/);
+    await lyrics.fill('Online edit kept private\n\nAnother slide');
+    await operator.locator('#btnApplyLyricsSheet').click();
+    assert.equal(await output.locator('#slideContent').textContent(),'A new slide');
+    await operator.locator('#songSlidesPreview [data-take="0"]').click();
+    await output.waitForFunction(() => document.querySelector('#slideContent').textContent === 'Online edit kept private');
+
+    const pack={format:'kogg-song-pack',version:1,name:'Community browser fixture',contributor:'Fixture Church',permission:'Original fixture lyrics',permissionConfirmed:true,songs:[{title:'Community hymn fixture',author:'Fixture Writer',lyrics:'First community slide\n\nSecond community slide',linesPerSlide:4,order:[1,0]}]};
+    const row={id:'5beb2473-85e7-41b9-af1c-1d4ad94a451e',title:pack.name,contributor:pack.contributor,language:'English',status:'approved',song_count:1,rights_basis:'original'};
+    await context.route('**/rest/v1/community_packs?**',route=>{
+      const url=new URL(route.request().url());
+      assert.equal(url.searchParams.get('status'),'eq.approved');
+      assert.equal(route.request().headers().authorization,undefined);
+      return route.fulfill({headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'apikey'},json:[url.searchParams.has('id')?{pack}:row]});
+    });
+    await operator.locator('#lyricsCommunityTab').click();
+    await operator.getByRole('button',{name:/Community browser fixture/}).click();
+    await operator.getByRole('button',{name:'Add pack to library'}).click();
+    assert.match(await operator.locator('#communityPack [role=status]').textContent(),/1 song added/);
+    assert.equal(await output.locator('#slideContent').textContent(),'Online edit kept private');
+    await operator.getByText('Community hymn fixture',{exact:true}).click();
+    await operator.getByRole('button',{name:'Review Community hymn fixture'}).click();
+    await operator.locator('#lyricsFullEdit').waitFor();
+    assert.match(await lyrics.inputValue(),/First community slide/);
+    await operator.locator('#btnCloseLyricsSheet').click();
+    assert.match(await operator.locator('#songSlidesPreview [data-take="0"]').textContent(),/Second community slide/);
+    console.log('PASS online lyrics review and guest community download into the private library with slide order');
+
     await operator.locator('[data-tab=scripture]').click();
     await operator.locator('#quickGo').fill('John 3:16');
     await operator.locator('#quickGo').press('Enter');

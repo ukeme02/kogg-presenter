@@ -1807,7 +1807,7 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 .notes-live-text,.lyrics-live-text{container-type:inline-size}
 .preview-alert{padding:1.5% 0;container-type:inline-size}.preview-alert-track{display:flex;width:max-content;white-space:nowrap}.preview-alert-track>span{flex:0 0 auto;min-width:100cqw;box-sizing:border-box;padding:0 2cqw}.preview-alert-track.moving{animation:previewAlertScroll 30s linear infinite;will-change:transform}.preview-alert-track:not(.moving){width:100%;white-space:normal;text-align:center}.preview-alert-track:not(.moving)>span{min-width:0;width:100%}
 @keyframes previewAlertScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.lyrics-source-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}.lyrics-source-tabs button{min-height:36px;font-size:12px}.lyrics-source-tabs button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.lyrics-source-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.lyrics-source-tabs button{min-height:36px;font-size:12px;padding-inline:5px}.lyrics-source-tabs button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 .lyrics-find .result-section-title{margin:8px 0;padding:0;border:0}.lyrics-find .lyrics-filter{margin:8px 0}.lyrics-editor-tools{flex:none;font-size:11px;margin:8px 0}.lyrics-editor-tools summary{cursor:pointer;font-size:12px}.lyrics-editor-tools>.row{margin-top:8px}
 .lyric-actions{display:grid;grid-template-columns:1fr 1fr;align-items:start}.lyric-actions>details>summary{cursor:pointer;font-size:11px;text-align:center;border:1px solid var(--hairline);border-radius:8px;min-height:40px;padding:10px 4px}.lyric-actions details>div{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding-top:6px}.song-display-hint{display:block;color:var(--accent);font-size:10px;margin-top:5px}
 @media(min-width:1001px) and (min-height:601px){
@@ -1958,6 +1958,25 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 .lyrics-results>.lyrics-ready>button b{font-size:13px}
 .lyrics-results>.lyrics-ready>button em{font-style:normal;color:var(--accent);font-size:10px;font-weight:700}
 .lyrics-results>details{flex:none;min-width:0}
+.lyrics-online-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+.lyrics-results .lyrics-online-row button{min-width:0;min-height:42px;margin:0}
+.lyrics-results .lyrics-online-main{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid var(--hairline);background:var(--panel2);overflow-wrap:anywhere}
+.lyrics-online-main em{font-style:normal;color:var(--accent);font-size:10px;font-weight:700}
+.lyrics-community{min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.community-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.community-toolbar input{min-width:0;width:100%}
+.community-list,.community-pack,.lyrics-community form{display:grid;gap:8px;min-width:0}
+.community-pack[hidden],.lyrics-community [hidden]{display:none!important}
+.community-result{text-align:left;padding:9px;min-width:0}
+.community-result span{display:block;font-size:11px;color:var(--muted)}
+.community-pack{margin:10px 0;padding:12px;border:1px solid var(--hairline);border-radius:10px;background:var(--panel2)}
+.community-pack h3,.community-pack p{margin:0}
+.community-pack pre{font:inherit;font-size:12px;white-space:pre-wrap}
+.community-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lyrics-community fieldset{min-width:0;padding:8px;border:1px solid var(--hairline)}
+.lyrics-community fieldset input[type=checkbox]{width:auto;flex:none;margin-right:6px}
+.lyrics-community fieldset label:has(input[type=checkbox]){display:flex;align-items:center;margin:0}
+.lyrics-community form textarea,.lyrics-community form input:not([type=checkbox]),.lyrics-community form select{width:100%;min-width:0}
 .lyrics-packs>label{display:grid;gap:5px;margin:10px 0}
 .lyrics-packs input:not([type=checkbox]),.lyrics-packs textarea{width:100%;max-width:100%;box-sizing:border-box}
 .lyrics-packs>.lyrics-pack-confirm{display:flex;align-items:flex-start;gap:8px}

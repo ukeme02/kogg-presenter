@@ -1853,12 +1853,33 @@ $('btnEndLyricsSession').addEventListener('click',()=>{
  lyricSession={id:uid(),songs:[],draft:null};lyricsUndo=[];saveLyricSession();restoreLyricsDraft(null);renderSongList();$('lyricsStatus').textContent='Session cleared. Saved libraries and bundled hymns are unchanged.';
  sessionStorage.removeItem('cp_lyrics_sources');window.KOGGLyricsSources.clearSessionCache();
 });
-function showLyricsSource(online){$('lyricsLocalPane').hidden=online;$('lyricsOnlinePane').hidden=!online;$('lyricsLocalTab').setAttribute('aria-pressed',String(!online));$('lyricsOnlineTab').setAttribute('aria-pressed',String(online));}
+function showLyricsSource(source){
+ const selected=source==='Community'?'Community':source?'Online':'Local';
+ for(const name of ['Local','Online','Community']){
+  $('lyrics'+name+'Pane').hidden=name!==selected;
+  $('lyrics'+name+'Tab').setAttribute('aria-pressed',String(name===selected));
+ }
+}
 $('lyricsLocalTab').addEventListener('click',()=>showLyricsSource(false));$('lyricsOnlineTab').addEventListener('click',()=>showLyricsSource(true));
+$('lyricsCommunityTab').addEventListener('click',async()=>{
+ clearTimeout(lyricsAutoTimer);showLyricsSource('Community');
+ const status=$('communityStatus');status.textContent='Loading community packs…';
+ try{
+  await loadOperatorScript('community');
+  if($('lyricsCommunityPane').hidden)return;
+  if(!window.KOGGCommunity.operator)window.KOGGCommunity.operator=window.KOGGCommunity.create({
+   getClient:()=>cloudEnabled()?window.KOGGSync.getClient():null,
+   signIn:()=>document.querySelector('.gate-mode[data-mode="sync"]').click(),
+   currentSong:editorSong, savedSongs:()=>allLyricsSongs().filter(song=>!isHymnSong(song)),
+   reviewSong:song=>{openSongEditor(song);openLyricsSheet();}, addPack:addLyricsPack, downloadPack:downloadLyricsPack
+  });
+  window.KOGGCommunity.operator.open();
+ }catch{status.textContent='Could not open Community. Select the tab again to retry.';}
+});
 function refreshLyricsWebLink(){const q=$('songSearch').value.trim(),link=$('lyricsWebSearch');link.hidden=q.length<3;link.href=window.KOGGLyricsSources.google(q,$('lyricsSearchScope').value);}
 $('lyricsSearchScope').addEventListener('change',()=>{clearTimeout(lyricsAutoTimer);lyricsSearchToken++;lyricsSearchAbort?.abort();stopLyricsProgress();lyricsOnline=[];$('lyricsOnlineResults').innerHTML='';refreshLyricsWebLink();if($('songSearch').value.trim().length>=3)searchLyricsOnline();});
 $('songSearch').addEventListener('input',()=>{clearTimeout(lyricsAutoTimer);lyricsListLimit=60;lyricsSearchToken++;lyricsSearchAbort?.abort();stopLyricsProgress();lyricsOnline=[];$('lyricsOnlineResults').innerHTML='';$('lyricsSearchStatus').textContent='';refreshLyricsWebLink();renderSongList();const q=$('songSearch').value.trim().toLowerCase();showLyricsSource(false);if(q.length>=3&&!allLyricsSongs().some(song=>[song.title,song.author||'',song.lyrics].join(' ').toLowerCase().includes(q))){if(navigator.onLine){$('lyricsSearchStatus').textContent='No saved match — searching online shortly…';lyricsAutoTimer=setTimeout(()=>{if($('songSearch').value.trim().toLowerCase()===q)searchLyricsOnline();},650);}else {showLyricsSource(true);$('lyricsSearchStatus').textContent='No saved match. Reconnect to search online, or paste lyrics.';}}});
-window.addEventListener('online',()=>{const q=$('songSearch').value.trim().toLowerCase();showLyricsSource(false);if(q.length>=3&&!allLyricsSongs().some(song=>[song.title,song.author||'',song.lyrics].join(' ').toLowerCase().includes(q)))searchLyricsOnline();});
+window.addEventListener('online',()=>{if(!$('lyricsCommunityPane').hidden){window.KOGGCommunity?.operator?.open();return;}const q=$('songSearch').value.trim().toLowerCase();showLyricsSource(false);if(q.length>=3&&!allLyricsSongs().some(song=>[song.title,song.author||'',song.lyrics].join(' ').toLowerCase().includes(q)))searchLyricsOnline();});
 $('songSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('btnSearchLyricsOnline').click();}});
 async function searchLyricsOnline(){
  showLyricsSource(true);
@@ -1874,8 +1895,13 @@ async function searchLyricsOnline(){
  const update=result=>{
   if(token!==lyricsSearchToken||busyRun!==lyricsBusyRun||controller.signal.aborted)return;
   for(const song of result.items||[]){const key=LY.key(song);let row=rows.get(key);
-   if(row){if(!lyricsOnline[row.index].pending||song.pending)continue;lyricsOnline[row.index]=song;if(!more.open)readyBox.appendChild(row.button);}
-   else {const button=document.createElement('button'),index=lyricsOnline.length;button.type='button';button.dataset.importLyric=String(index);lyricsOnline.push(song);row={button,index};rows.set(key,row);(song.pending?moreBox:readyBox).appendChild(button);}
+   if(row){if(!lyricsOnline[row.index].pending||song.pending)continue;lyricsOnline[row.index]=song;if(!more.open)readyBox.appendChild(row.element);}
+   else {
+    const element=document.createElement('div'),button=document.createElement('button'),review=document.createElement('button'),index=lyricsOnline.length;
+    element.className='lyrics-online-row';button.className='lyrics-online-main';button.type=review.type='button';
+    button.dataset.importLyric=review.dataset.importLyric=String(index);review.dataset.lyricReview='true';review.textContent='Review';review.setAttribute('aria-label','Review '+song.title);
+    element.appendChild(button);element.appendChild(review);lyricsOnline.push(song);row={element,button,index};rows.set(key,row);(song.pending?moreBox:readyBox).appendChild(element);
+   }
    row.button.innerHTML=`<b>${esc(song.title)}</b><span>${esc(song.author||'')} • ${esc(song.source?.name||'Source')}${song.pending?' • words not checked':' • lyrics ready'}</span><em>${song.pending?'Check for words →':'Display first slide →'}</em>`;
   }
   const ready=lyricsOnline.filter(s=>!s.pending).length,pending=lyricsOnline.length-ready;
@@ -1897,7 +1923,16 @@ $('lyricsOnlineResults').addEventListener('click',async e=>{
  const button=e.target.closest('button[data-import-lyric]');if(!button||button.disabled||!lyricsOnline[+button.dataset.importLyric])return;
  const candidate=lyricsOnline[+button.dataset.importLyric],token=lyricsSearchToken,loadToken=++lyricsLoadToken;button.disabled=true;$('lyricsSearchStatus').textContent='Loading lyrics for '+candidate.title+'…';
  const controller=new AbortController(),busyRun=startLyricsProgress(controller,'Finding words for '+candidate.title+'…'),timeout=setTimeout(()=>controller.abort(),18000);
- try{const song=await window.KOGGLyricsSources.lookup(candidate,{signal:controller.signal});if(token!==lyricsSearchToken||loadToken!==lyricsLoadToken)return;if(!song?.lyrics?.trim())throw new Error('This result has no lyric text');Object.assign(candidate,song,{pending:false});window.KOGGLyricsSources.rememberSong(song,baseLyrics()?sessionStorage:localStorage);button.querySelector?.('em')&&(button.querySelector('em').textContent='Display first slide →');openSongEditor(song);displayLyrics(0);$('lyricsSearchStatus').textContent='Lyrics loaded — first slide is live.';$('lyricsStatus').textContent='First slide is live. Tap another slide, or Save to keep it in your library.';}
+ try{
+  const song=await window.KOGGLyricsSources.lookup(candidate,{signal:controller.signal});
+  if(token!==lyricsSearchToken||loadToken!==lyricsLoadToken)return;
+  if(!song?.lyrics?.trim())throw new Error('This result has no lyric text');
+  Object.assign(candidate,song,{pending:false});window.KOGGLyricsSources.rememberSong(song,baseLyrics()?sessionStorage:localStorage);
+  const action=button.parentElement?.querySelector('.lyrics-online-main em');if(action)action.textContent='Display first slide →';
+  openSongEditor(song);
+  if(button.dataset.lyricReview){openLyricsSheet();$('lyricsSearchStatus').textContent='Lyrics opened for review.';}
+  else {displayLyrics(0);$('lyricsSearchStatus').textContent='Lyrics loaded — first slide is live.';$('lyricsStatus').textContent='First slide is live. Tap another slide, or Save to keep it in your library.';}
+ }
  catch(err){if(token===lyricsSearchToken&&loadToken===lyricsLoadToken)$('lyricsSearchStatus').textContent=err.name==='AbortError'?'This result timed out — try another version, or paste the lyrics.':'Couldn’t load words for “'+candidate.title+'”. Try a lyrics-ready result or another artist/version. Your current slide is unchanged.';}
  finally{clearTimeout(timeout);button.disabled=false;finishLyricsProgress(busyRun);}
 });
@@ -1916,6 +1951,15 @@ window.__lyricsReady=true;
 loadLyricsDraft();renderSongList();
 
 /* Optional text-only community packs: private import/export, never automatic publication. */
+function addLyricsPack(pack){
+ const temporary=baseLyrics(),merged=window.KOGGContent.mergeSongPack(temporary?lyricSession.songs:songs,pack,uid);
+ if(temporary){lyricSession.songs=merged.songs;saveLyricSession();}else {songs=merged.songs;LS.set(K.songs,songs);}
+ renderSongList();return `${merged.added} song${merged.added===1?'':'s'} added to ${temporary?'this Base session':'your saved library'}. Duplicates were skipped.`;
+}
+function downloadLyricsPack(pack){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(pack,null,2)],{type:'application/json'})),link=document.createElement('a');
+ link.href=url;link.download='kogg-song-pack.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 $('lyricsPackFile').addEventListener('change',async()=>{
  const file=$('lyricsPackFile').files?.[0];if(!file)return;const token=++lyricsLoadToken,mode=workMode();
  try{
@@ -1923,16 +1967,14 @@ $('lyricsPackFile').addEventListener('change',async()=>{
   const pack=window.KOGGContent.songPack(JSON.parse(await file.text()));if(token!==lyricsLoadToken||mode!==workMode())return;
   const where=baseLyrics()?'this Base session':'your saved library';
   if(!confirm(`Import ${pack.songs.length} songs from “${pack.name}” into ${where}?\n\nContributor: ${pack.contributor}\nDeclared permission (not independently verified): ${pack.permission}\n\n${pack.songs.slice(0,6).map(s=>s.title).join('\n')}${pack.songs.length>6?'\n…':''}\n\nExisting songs and the live slide stay unchanged.`))return;
-  const temporary=baseLyrics(),merged=window.KOGGContent.mergeSongPack(temporary?lyricSession.songs:songs,pack,uid);
-  if(temporary){lyricSession.songs=merged.songs;saveLyricSession();}else {songs=merged.songs;LS.set(K.songs,songs);}
-  renderSongList();$('lyricsPackStatus').textContent=`${merged.added} songs added to ${where}. Duplicates were skipped.`;
+  $('lyricsPackStatus').textContent=addLyricsPack(pack);
  }catch(error){$('lyricsPackStatus').textContent=error instanceof SyntaxError?'This file is not a readable song pack.':error.message;}
  finally{$('lyricsPackFile').value='';}
 });
 $('btnExportLyricsPack').addEventListener('click',()=>{
  try{
   const current=editorSong(),pack=window.KOGGContent.songPack({format:'kogg-song-pack',version:1,name:current.title,contributor:$('lyricsPackContributor').value,permission:$('lyricsPackPermission').value,permissionConfirmed:$('lyricsPackConfirmed').checked,songs:[current]});
-  const url=URL.createObjectURL(new Blob([JSON.stringify(pack,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='kogg-song-pack.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('lyricsPackStatus').textContent='Song pack downloaded with credits and your permission statement. Nothing was published.';
+  downloadLyricsPack(pack);$('lyricsPackStatus').textContent='Song pack downloaded with credits and your permission statement. Nothing was published.';
  }catch(error){$('lyricsPackStatus').textContent=error.message;}
 });
 
@@ -2458,6 +2500,7 @@ function syncUI() {
   $('authSignedIn').hidden = !cfgOk || !window._koggUser;
   if (window._koggUser) $('authWho').textContent = `Signed in as ${window._koggUser.email}`;
   refreshSyncBadge();
+  window.KOGGCommunity?.operator?.accountChanged();
 }
 function cloudEnabled() {
   // Cloud work happens in Sync mode only. Base and Local are cloud-free by contract,

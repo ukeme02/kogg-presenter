@@ -168,10 +168,30 @@
         <section class="card lyrics-find"><h2>Find a song</h2>
           <input id="songSearch" type="search" autocomplete="off" name="kogg-song-search" data-1pignore="true" data-lpignore="true" data-form-type="other" placeholder="Title, artist or words you remember…" aria-label="Search saved songs and hymns">
           <div class="row"><button id="btnNewSong" class="primary">+ New song</button><button id="btnSearchLyricsOnline">Search online</button></div>
-          <div id="lyricsProgress" class="lyrics-progress" hidden><div class="row"><span id="lyricsProgressLabel" role="status">Loading…</span><button id="lyricsCancelLoad" type="button">Cancel</button></div><progress aria-label="Lyrics loading"></progress></div><div class="lyrics-source-tabs"><button id="lyricsLocalTab" aria-pressed="true">My library</button><button id="lyricsOnlineTab" aria-pressed="false">Online</button></div><div id="lyricsLocalPane">
+          <div id="lyricsProgress" class="lyrics-progress" hidden><div class="row"><span id="lyricsProgressLabel" role="status">Loading…</span><button id="lyricsCancelLoad" type="button">Cancel</button></div><progress aria-label="Lyrics loading"></progress></div><div class="lyrics-source-tabs"><button id="lyricsLocalTab" aria-pressed="true">My library</button><button id="lyricsOnlineTab" aria-pressed="false">Online</button><button id="lyricsCommunityTab" aria-pressed="false">Community</button></div><div id="lyricsLocalPane">
           <label class="lyrics-filter">On this device<select id="lyricsLocalFilter"><option value="all">All local lyrics</option><option value="saved">My songs / session</option><option value="hymns">Hymnary</option></select></label>
           <ul id="songList" class="item-list"></ul>
           </div><div id="lyricsOnlinePane" hidden><label class="lyrics-filter">Search scope<select id="lyricsSearchScope"><option value="worship">Worship-first</option><option value="christian">Christian sources only</option><option value="all">All music sources</option></select></label><p id="lyricsSearchStatus" class="hint" role="status">Results with words are shown first. Other titles need an availability check.</p><div id="lyricsOnlineResults" class="lyrics-results"></div>
+          </div><div id="lyricsCommunityPane" class="lyrics-community" hidden>
+            <div class="community-toolbar"><input id="communitySearch" type="search" aria-label="Find community hymn packs" placeholder="Search hymn packs"><button id="communityRefresh" type="button" aria-label="Refresh community packs">Refresh</button></div>
+            <p id="communityStatus" class="hint" role="status"></p>
+            <div id="communityPacks" class="community-list"></div>
+            <div id="communityPack" class="community-pack" hidden></div>
+            <details id="communityContribute"><summary>Contribute a pack</summary>
+              <p id="communityMemberStatus" class="hint" role="status"></p>
+              <button id="communitySignIn" type="button" hidden>Sign in with Sync</button>
+              <form id="communitySubmit" hidden>
+                <label>Pack name<input name="title" maxlength="200" required></label>
+                <label>Language<input name="language" maxlength="80" placeholder="English, Ibibio, Yoruba…" required></label>
+                <label>Public credit<input name="contributor" maxlength="200" placeholder="Your name or church" required></label>
+                <label>Sharing rights<select name="basis" required><option value="">Choose one</option><option value="public-domain">Public domain</option><option value="original">Our original lyrics</option><option value="permission">Permission to redistribute</option></select></label>
+                <label>Source and permission<textarea name="permission" maxlength="2000" rows="3" placeholder="Credit the writers and sources. Explain what others may do with these lyrics." required></textarea></label>
+                <fieldset><legend>Songs</legend><label id="communityCurrentLabel" hidden><input id="communityCurrent" type="checkbox"><span id="communityCurrentTitle"></span></label><label>Find saved songs<input id="communitySongSearch" type="search"></label><p id="communitySelection" class="hint" role="status"></p><div id="communitySongs" class="community-list"></div></fieldset>
+                <label class="lyrics-pack-confirm"><input name="confirmed" type="checkbox" required>I have the right to share every song in this pack publicly.</label>
+                <button class="primary" type="submit">Submit for review</button>
+              </form>
+              <div id="communityQueue" class="community-list" hidden></div>
+            </details>
           </div><details><summary>Import &amp; more sources</summary>
           <details class="lyrics-external"><summary>Find on a lyrics website</summary><p class="hint">Find a page with Google, then paste a supported link into Import a source link.</p><div class="source-links"><a id="lyricsWebSearch" target="_blank" rel="noopener noreferrer" hidden>Google ↗</a><a href="https://www.azlyrics.com/" target="_blank" rel="noopener noreferrer">AZLyrics ↗</a><a href="https://www.musixmatch.com/" target="_blank" rel="noopener noreferrer">Musixmatch ↗</a></div></details>
           <details id="lyricsLinkImport"><summary>Import a source link</summary><input id="lyricsSourceUrl" type="url" placeholder="https://hymnary.org/text/…" aria-label="Lyrics source link"><button id="btnImportLyricsLink">Import lyrics</button><p class="hint">Supports Hymnary public-domain text pages, hymnal.net hymn pages and LRCLIB / lyrics.ovh API links. For other pages, copy the lyrics and paste them into the editor.</p><p id="lyricsLinkStatus" class="hint" role="status"></p></details>
@@ -720,8 +740,8 @@
 <script src="js/licensed-scripture.js"></script>
 <script src="js/bible-providers.js"></script>
 <script src="js/bible-downloads.js"></script>
-<script src="js/content.js"></script>
 <script src="js/lyrics.js"></script>
+<script src="js/content.js"></script>
 <script src="js/lyrics-sources.js"></script>
 <script src="js/notes.js"></script>
 <script src="js/stream.js"></script>

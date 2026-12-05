@@ -121,6 +121,9 @@ class Element {
 function boot({recognition,session=new Map(),saved=new Map()}={}){
  const elements=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element(m[1])]));
  elements.get('mediaPrivatePreview').querySelector=()=>null;
+ const lyricsSheet=elements.get('lyricsFullEdit');
+ lyricsSheet.showModal=()=>{lyricsSheet.open=true;};
+ lyricsSheet.close=()=>{lyricsSheet.open=false;};
  for(const m of html.matchAll(/<select[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g))elements.get(m[1]).innerHTML=m[2];
  // Model the native select's flattened options when a dynamic optgroup changes.
  const baseOptions=[...elements.get('translationSelect').options],groups=['downloadedVersionsGroup','customVersionsGroup','connectedVersionsGroup'];
@@ -154,10 +157,10 @@ test('live changes skip hidden previews and refresh them when their deck opens',
 test('Docks settings use modal open/close and cancel restores the closed state',async()=>{const {elements}=boot();await new Promise(r=>setImmediate(r));const menu=elements.get('dockMenu');let opened=0,closed=0;menu.showModal=()=>opened++;menu.close=()=>closed++;menu.hidden=true;elements.get('btnDocks').click();assert.equal(opened,1);assert.equal(menu.hidden,false);menu.handlers.cancel[0]({preventDefault(){}});assert.equal(closed,1);assert.equal(menu.hidden,true);});
 
 test('quick edit retains repeated song order and leaves the live slide unchanged until Display',async()=>{
- const {elements,context,storage}=boot();await new Promise(r=>setImmediate(r));elements.get('songTitle').value='Test';elements.get('songLyrics').value='First line\n\nSecond line';vm.runInContext('updateSongSlidesPreview();lyricsOrder=[0,1,0];displayLyrics(0);openLyricsQuickEdit(0)',context);const before=storage.get('cp_live');elements.get('lyricsQuickText').value='Updated line';elements.get('btnLyricsQuickSave').click();assert.equal(storage.get('cp_live'),before);assert.deepEqual(Array.from(vm.runInContext('lyricsOrder',context)),[0,1,0]);assert.match(elements.get('songLyrics').value,/Updated line/);vm.runInContext('displayLyrics(2)',context);assert.equal(JSON.parse(storage.get('cp_live')).slides[2].text,'Updated line');
+ const {elements,context,storage}=boot();await new Promise(r=>setImmediate(r));fillLyrics(elements,'Test','First line\n\nSecond line');vm.runInContext('lyricsOrder=[0,1,0];displayLyrics(0);openLyricsQuickEdit(0)',context);const before=storage.get('cp_live');elements.get('lyricsQuickText').value='Updated line';elements.get('btnLyricsQuickSave').click();assert.equal(storage.get('cp_live'),before);assert.deepEqual(Array.from(vm.runInContext('lyricsOrder',context)),[0,1,0]);assert.match(vm.runInContext('editorSong().lyrics',context),/Updated line/);vm.runInContext('displayLyrics(2)',context);assert.equal(JSON.parse(storage.get('cp_live')).slides[2].text,'Updated line');
 });
 
-test('quick edit cannot apply over a newer draft or silently introduce extra slides',async()=>{const {elements,context}=boot();await new Promise(r=>setImmediate(r));elements.get('songLyrics').value='Original';vm.runInContext('openLyricsQuickEdit(0)',context);elements.get('lyricsQuickText').value='One\n\nTwo';elements.get('btnLyricsQuickSave').click();assert.equal(elements.get('songLyrics').value,'Original');vm.runInContext('openLyricsQuickEdit(0)',context);elements.get('songLyrics').value='Newer';elements.get('lyricsQuickText').value='Stale';elements.get('btnLyricsQuickSave').click();assert.equal(elements.get('songLyrics').value,'Newer');});
+test('quick edit cannot apply over a newer draft or silently introduce extra slides',async()=>{const {elements,context}=boot();await new Promise(r=>setImmediate(r));fillLyrics(elements,'Test','Original');vm.runInContext('openLyricsQuickEdit(0)',context);elements.get('lyricsQuickText').value='One\n\nTwo';elements.get('btnLyricsQuickSave').click();assert.equal(vm.runInContext('editorSong().lyrics',context),'Original');vm.runInContext('openLyricsQuickEdit(0);openSongEditor({title:"Recent",lyrics:"Newer"})',context);elements.get('lyricsQuickText').value='Stale';elements.get('btnLyricsQuickSave').click();assert.equal(vm.runInContext('editorSong().lyrics',context),'Newer');});
 
 test('local lyrics filter separates offline hymnary from saved songs',async()=>{const {elements,context}=boot();await new Promise(r=>setImmediate(r));vm.runInContext("songs=[{id:'traditional-a',title:'Grace hymn',lyrics:'Hymn words'},{id:'mine',title:'Grace song',lyrics:'My words'}]",context);elements.get('songSearch').value='Grace';elements.get('lyricsLocalFilter').value='hymns';vm.runInContext('renderSongList()',context);assert.match(elements.get('songList').innerHTML,/Grace hymn/);assert.doesNotMatch(elements.get('songList').innerHTML,/Grace song/);elements.get('lyricsLocalFilter').value='saved';vm.runInContext('renderSongList()',context);assert.match(elements.get('songList').innerHTML,/Saved song/);assert.doesNotMatch(elements.get('songList').innerHTML,/Grace hymn/);});
 
@@ -269,13 +272,34 @@ test('voice navigation starts, advances, and stops without restarting after a mi
 });
 
 function fillLyrics(elements,title='Example',lyrics='[Verse 1]\nOne\nTwo\n\n[Chorus]\nThree\nFour'){
+ elements.get('btnFullLyricsEdit').click();
  elements.get('songTitle').value=title;elements.get('songLyrics').value=lyrics;elements.get('songLyrics').handlers.input[0]();
+ elements.get('btnApplyLyricsSheet').click();
 }
+test('Full edit stages changes privately, preserves an existing arrangement, and discards a cancelled new song',()=>{
+ const {context,elements,storage}=boot();
+ fillLyrics(elements);
+ vm.runInContext('lyricsOrder=[0,1,0];displayLyrics(0)',context);
+ const onAir=storage.get('cp_live');
+ elements.get('btnNewSong').click();
+ elements.get('songLyrics').value='Discard me';
+ elements.get('btnCloseLyricsSheet').click();
+ assert.match(vm.runInContext('editorSong().lyrics',context),/Chorus/);
+ fillLyrics(elements,'Example','One\n\nRevised chorus');
+ assert.deepEqual(JSON.parse(storage.get('cp_lyrics_draft')).order,[0,1,0]);
+ assert.equal(storage.get('cp_live'),onAir);
+ elements.get('btnFullLyricsEdit').click();
+ vm.runInContext('openSongEditor({title:"Other",lyrics:"Other lyrics"})',context);
+ elements.get('songLyrics').value='Stale change';
+ elements.get('btnApplyLyricsSheet').click();
+ assert.match(elements.get('lyricsSheetStatus').textContent,/changed/);
+ assert.equal(vm.runInContext('editorSong().lyrics',context),'Other lyrics');
+});
 test('lyrics paste produces escaped cards and direct slide display without publishing edits',async()=>{
  const {context,elements,storage}=boot();await new Promise(resolve=>setImmediate(resolve));const before=storage.get('cp_live');
  fillLyrics(elements,'Test','[Verse]\n<hello>\n\n[Chorus]\nWorld');assert.match(elements.get('songSlidesPreview').innerHTML,/&lt;hello&gt;/);assert.equal(storage.get('cp_live'),before);
  vm.runInContext('displayLyrics(1)',context);assert.equal(JSON.parse(storage.get('cp_live')).slides[1].text,'World');assert.equal(JSON.parse(storage.get('cp_live')).index,1);assert.match(elements.get('lyricsLiveText').innerHTML,/data-lyric-word="1">World</);
- elements.get('songLyrics').value='Changed';elements.get('songLyrics').handlers.input[0]();assert.match(elements.get('lyricsLiveText').innerHTML,/data-lyric-word="1">World</);
+ fillLyrics(elements,'Test','Changed');assert.match(elements.get('lyricsLiveText').innerHTML,/data-lyric-word="1">World</);
 });
 test('Local and Sync save lyrics with order and source for offline use',async()=>{
  for(const mode of ['local','sync']){const {context,elements,storage}=boot();await new Promise(resolve=>setImmediate(resolve));vm.runInContext(`LS.set(K.settings,{...LS.get(K.settings,{}),mode:'${mode}'})`,context);
@@ -296,12 +320,12 @@ test('ending a Base session preserves an existing Local library',async()=>{
  const saved=new Map([['cp_songs',JSON.stringify([{id:'permanent',title:'Keep me',lyrics:'Saved words'}])]]);const {context,elements,storage}=boot({saved});await new Promise(resolve=>setImmediate(resolve));vm.runInContext("setWorkMode('base')",context);fillLyrics(elements,'Temporary','Session words');elements.get('btnSaveSong').click();elements.get('btnEndLyricsSession').click();assert.equal(JSON.parse(storage.get('cp_songs'))[0].title,'Keep me');
 });
 test('slide edit undo restores the previous text and order',async()=>{
- const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));fillLyrics(elements);const original=elements.get('songLyrics').value;vm.runInContext('applyLyricsSections(LY.operation(LY.parse($("songLyrics").value),0,"delete"))',context);assert.notEqual(elements.get('songLyrics').value,original);elements.get('btnLyricsUndo').click();assert.equal(elements.get('songLyrics').value,original);
+ const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));fillLyrics(elements);const original=vm.runInContext('editorSong().lyrics',context);vm.runInContext('applyLyricsSections(LY.operation(LY.parse(editorSong().lyrics),0,"delete"))',context);assert.notEqual(vm.runInContext('editorSong().lyrics',context),original);elements.get('btnLyricsUndo').click();assert.equal(vm.runInContext('editorSong().lyrics',context),original);
 });
 test('lyrics online search filters unusable records and reports service errors without losing drafts',async()=>{
  const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));fillLyrics(elements);context.navigator.onLine=true;elements.get('songSearch').value='Example';
  context.fetch=async url=>new Response(JSON.stringify(url.startsWith('/api/')?{items:[{title:'Example',author:'Singer',lyrics:'One\n\nTwo',source:{name:'LRCLIB'}}],available:true}:[]),{headers:{'Content-Type':'application/json'}});await elements.get('btnSearchLyricsOnline').handlers.click[0]();assert.match(elements.get('lyricsOnlineResults').innerHTML,/Singer/);assert.doesNotMatch(elements.get('lyricsOnlineResults').innerHTML,/Instrumental/);
- context.fetch=async()=>new Response('{}',{status:503,headers:{'Content-Type':'application/json'}});await elements.get('btnSearchLyricsOnline').handlers.click[0]();assert.match(elements.get('lyricsSearchStatus').textContent,/unavailable/);assert.match(elements.get('songLyrics').value,/One/);
+ context.fetch=async()=>new Response('{}',{status:503,headers:{'Content-Type':'application/json'}});await elements.get('btnSearchLyricsOnline').handlers.click[0]();assert.match(elements.get('lyricsSearchStatus').textContent,/unavailable/);assert.match(vm.runInContext('editorSong().lyrics',context),/One/);
 });
 
 
@@ -423,7 +447,7 @@ test('cloud result arriving after mode switch cannot replace the local library',
 test('service theme and session identities survive every entry point and item boundary',async()=>{const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));vm.runInContext("currentThemeId='t1';service=[{id:'a',type:'song',title:'A',slides:[{text:'A',label:'A'}],themeId:'t2'},{id:'b',type:'song',title:'B',slides:[{text:'B',label:'B'}],themeId:'t3'}]",context);elements.get('btnLiveService').click();assert.equal(JSON.parse(storage.get('cp_live')).themeId,'t2');vm.runInContext('next()',context);assert.equal(JSON.parse(storage.get('cp_live')).themeId,'t3');elements.get('feSizeUp').click();assert.equal(JSON.parse(storage.get('cp_live')).themeId,'t3');vm.runInContext('prev()',context);assert.equal(JSON.parse(storage.get('cp_live')).themeId,'t2');vm.runInContext("quickGoLive({type:'service',id:'b'})",context);assert.equal(JSON.parse(storage.get('cp_live')).themeId,'t3');});
 test('ending Base session blanks temporary songs started as a whole service',async()=>{const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));vm.runInContext("setWorkMode('base');service=[{id:'temp',type:'song',title:'Temporary',slides:[{text:'Temporary lyric',label:'Temporary'}],sessionOnly:true,lyricsSession:lyricSession.id}]",context);elements.get('btnLiveService').click();assert.ok(JSON.parse(storage.get('cp_live')).lyricsSession);elements.get('btnEndLyricsSession').click();assert.equal(JSON.parse(storage.get('cp_live')).mode,'blank');assert.equal(vm.runInContext('service.length',context),0);});
 test('projection defaults fill the screen and quick sizing scales the active look predictably',async()=>{const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));assert.equal(vm.runInContext('themes[0].fillScreen',context),true);assert.equal(vm.runInContext('themes[0].margin',context),4);vm.runInContext("pushLive({mode:'normal',slides:[{text:'Visibility',label:'Test'}],index:0,themeId:'t2'})",context);elements.get('feSizeDown').click();assert.equal(vm.runInContext('themes[1].fontScale',context),.95);assert.equal(JSON.parse(storage.get('cp_live')).themeId,'t2');elements.get('feSizeUp').click();assert.equal(vm.runInContext('themes[1].fontScale',context),1);elements.get('feSizeUp').click();assert.equal(vm.runInContext('themes[1].fontScale',context),1);});
-test('Lyrics tap emphasis persists once and toggles off on the second completed tap',async()=>{const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));elements.get('songTitle').value='Test';elements.get('songLyrics').value='Amazing grace';vm.runInContext('displayLyrics()',context);const box=elements.get('lyricsLiveText'),event={preventDefault(){},pointerId:1,target:{closest:()=>({dataset:{lyricWord:'1'}})}};box.handlers.pointerdown[0](event);box.handlers.pointerup[0]();assert.equal(JSON.parse(storage.get('cp_live')).textHighlight.from,1);box.handlers.pointerdown[0](event);box.handlers.pointerup[0]();assert.equal(JSON.parse(storage.get('cp_live')).textHighlight,null);});
+test('Lyrics tap emphasis persists once and toggles off on the second completed tap',async()=>{const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));fillLyrics(elements,'Test','Amazing grace');vm.runInContext('displayLyrics()',context);const box=elements.get('lyricsLiveText'),event={preventDefault(){},pointerId:1,target:{closest:()=>({dataset:{lyricWord:'1'}})}};box.handlers.pointerdown[0](event);box.handlers.pointerup[0]();assert.equal(JSON.parse(storage.get('cp_live')).textHighlight.from,1);box.handlers.pointerdown[0](event);box.handlers.pointerup[0]();assert.equal(JSON.parse(storage.get('cp_live')).textHighlight,null);});
 test('surplus output windows close after extended screen count shrinks',async()=>{const {context}=boot();await new Promise(r=>setImmediate(r));const placements=[],main={left:0,top:0,width:1280,height:720},other={left:1280,top:0,width:1920,height:1080};context.details={currentScreen:main,screens:[main,other]};context.makePopup=()=>({closed:false,document:{},moveTo(x,y){placements.push([x,y]);},resizeTo(){},postMessage(){},close(){this.closed=true;}});vm.runInContext("LS.set(K.settings,{...LS.get(K.settings,{}),outputAllScreens:true});displayWindow=makePopup();displayWindows=[makePopup()];outputScreensDetails=details;",context);await vm.runInContext('placeOutputOnScreens(false)',context);assert.equal(placements.length,1);assert.equal(vm.runInContext('displayWindows.length',context),0);});
 test('paragraph spacing survives preview tokenization and accepted install updates feedback',async()=>{const {context,elements}=boot();await new Promise(r=>setImmediate(r));assert.equal(vm.runInContext("stripStrongs('First\\n\\nSecond')",context),'First\n\nSecond');context.mockInstall={prompt:async()=>{},userChoice:Promise.resolve({outcome:'accepted'})};vm.runInContext('installEvent=mockInstall',context);await elements.get('btnInstallApp').handlers.click[0]();assert.match(elements.get('localDetect').innerHTML,/Installed/);assert.equal(elements.get('installNative').hidden,true);});
 test('app Explorer opens and closes quick settings without a permanent dock',async()=>{const {elements}=boot();await new Promise(r=>setImmediate(r));assert.equal(elements.get('floatEdit').hidden,true);elements.get('appExplorer').click();assert.equal(elements.get('floatEdit').hidden,false);elements.get('feClose').click();assert.equal(elements.get('floatEdit').hidden,true);elements.get('btnFloatEditToggle').click();assert.equal(elements.get('floatEdit').hidden,false);});

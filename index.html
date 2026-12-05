@@ -191,21 +191,16 @@
             <p class="hint">Import your downloaded SongSelect text, or paste lyrics. <a href="https://songselect.ccli.com/" target="_blank" rel="noopener">Open SongSelect</a></p>
           </details>
         </section>
-        <section class="card lyrics-order-dock"><details><summary>Arrange song order</summary><p class="hint">Tap a section to repeat it. Remove a chip to skip that occurrence.</p>
-          <div id="lyricsSectionButtons" class="lyrics-order"></div><div id="lyricsOrder" class="lyrics-order"></div></details>
-        </section>
       </div>
-      <section class="card lyrics-edit" id="songEditor"><h2 id="songEditorTitle">Song slides</h2>
-        <details id="lyricsPastePanel" open><summary id="lyricsPasteSummary">Paste / edit lyrics</summary>
-        <div class="row"><label>Title<input id="songTitle" type="text" placeholder="Song title" spellcheck="true" autocorrect="on" autocapitalize="sentences"></label><label>Artist / author<input id="songAuthor" type="text" placeholder="Artist or author" spellcheck="true" autocorrect="on" autocapitalize="sentences"></label></div>
-        <label>One empty line = a new slide. Optional [Verse 1] / [Chorus] headings label slides.
-          <textarea id="songLyrics" rows="6" placeholder="[Verse 1]&#10;First line&#10;Second line&#10;&#10;[Chorus]&#10;Chorus lines…" spellcheck="true" autocorrect="on" autocapitalize="sentences"></textarea>
-        </label><p id="lyricsSource" class="hint"></p></details>
+      <section class="card lyrics-edit" id="songEditor">
+        <header class="lyrics-edit-head"><div><h2 id="songEditorTitle">Song slides</h2><p id="lyricsSlideCount" class="hint" hidden></p></div><button id="btnFullLyricsEdit" type="button" aria-haspopup="dialog">Full edit</button></header>
         <div class="row lyrics-primary"><button id="btnLiveSong" class="primary">▶ Display first slide</button><button id="btnSaveSong">Save song</button><button id="btnAddLyricsService">+ Service</button></div>
-        <div class="lyrics-split-toolbar"><button id="btnLyricsSmartSplit">Smart split</button><label for="lyricsLineCount">Max lines</label><select id="lyricsLineCount"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option></select><button id="btnLyricsUndo">Undo</button></div>
         <details class="lyrics-editor-tools"><summary>Song settings</summary>
+          <div class="lyrics-split-toolbar"><button id="btnLyricsSmartSplit">Smart split</button><label for="lyricsLineCount">Max lines</label><select id="lyricsLineCount"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option></select><button id="btnLyricsUndo">Undo</button></div>
           <label class="lyrics-display-option" for="lyricsDisplayLayout">Saved layout<select id="lyricsDisplayLayout"><option value="full">Full screen</option><option value="lower">Lower third with background</option><option value="transparent">Lower third transparent</option></select></label>
-          <div class="row"><button id="btnLyricsSplitLines">Split at line limit</button><button id="btnLyricsDefaultOrder">Reset order</button><button id="btnCancelSong">Clear editor</button></div>
+          <div class="row"><button id="btnLyricsSplitLines">Split at line limit</button><button id="btnCancelSong">Clear editor</button></div>
+          <details class="lyrics-order-settings"><summary>Arrange song order</summary><p class="hint">Tap a section to repeat it. Remove a chip to skip that occurrence.</p><div id="lyricsSectionButtons" class="lyrics-order"></div><div id="lyricsOrder" class="lyrics-order"></div><button id="btnLyricsDefaultOrder">Reset order</button></details>
+          <p id="lyricsSource" class="hint" hidden></p>
         </details>
         <p id="lyricsStatus" role="status" class="hint"></p>
         <div id="songSlidesPreview" class="lyrics-slides"></div>
@@ -219,6 +214,17 @@
       </section>
     </div>
   </section>
+
+  <dialog id="lyricsFullEdit" aria-labelledby="lyricsFullEditTitle" class="editor-dialog lyrics-full-edit">
+    <header><h2 id="lyricsFullEditTitle">Full lyrics editor</h2><button id="btnCloseLyricsSheet" type="button">Cancel</button></header>
+    <div class="lyrics-sheet-fields"><label>Title<input id="songTitle" type="text" placeholder="Song title" spellcheck="true" autocapitalize="sentences"></label><label>Artist / author<input id="songAuthor" type="text" placeholder="Optional" spellcheck="true" autocapitalize="words"></label></div>
+    <label class="lyrics-sheet-text" for="songLyrics">Lyrics</label>
+    <p id="lyricsSheetHelp" class="hint">Enter starts a new slide. Shift+Enter adds a line to the same slide. When you paste lyrics, blank lines mark slide breaks.</p>
+    <textarea id="songLyrics" aria-describedby="lyricsSheetHelp" rows="14" placeholder="Paste or type the whole song…" spellcheck="true" autocorrect="on" autocapitalize="sentences"></textarea>
+    <div class="lyrics-sheet-tools"><button id="btnLyricsSheetSlide" type="button">New slide</button><button id="btnLyricsSheetLine" type="button">Line break</button><output id="lyricsSheetCount" for="songLyrics"></output></div>
+    <p id="lyricsSheetStatus" class="hint" role="status" hidden></p>
+    <footer><button id="btnApplyLyricsSheet" class="primary" type="button">Apply edits</button></footer>
+  </dialog>
 
   <dialog id="lyricsQuickEdit" aria-labelledby="lyricsQuickEditTitle" class="editor-dialog">
     <h2 id="lyricsQuickEditTitle">Quick edit slide</h2><p class="hint">Edits this section wherever it appears in the song order. Display again when ready.</p>

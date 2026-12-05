@@ -22,6 +22,61 @@ test('actual client conditional write detects a racing cloud update',async()=>{c
 test('different-account library is blocked before data upload',async()=>{const {api,state}=setup({owner:'someone-else',local:[song('Private')]});await assert.rejects(api.push(),/different account/);assert.equal(state.writes,0);});
 test('SDK download can retry after an initial network failure',async()=>{const {api,state}=setup();state.failSDK=true;await assert.rejects(api.getClient(),/Could not load/);state.failSDK=false;assert(await api.getClient());assert.equal(state.scriptCount,2);});
 
+test('Presenter routes sign-in and text sync through its own site with the same SDK session',async()=>{
+ const upstream='https://ibzbtthorsjtkvlmzsps.supabase.co',host='kogg-presenter.pages.dev';
+ const seen=[];let sdk;
+ const window={KOGG_SUPABASE:{url:upstream,anonKey:'fixture'},supabase:{createClient(url,key,options){sdk={url,key,options};return {};}}};
+ const location={protocol:'https:',hostname:host,origin:'https://'+host};
+ const ctx={window,location,URL,Request,fetch:async (...args)=>seen.push(args),setTimeout:()=>1,clearTimeout(){},
+  document:{createElement:()=>({}),head:{appendChild:script=>script.onload()}}};
+ vm.runInNewContext(source,ctx);
+ await window.KOGGSync.getClient();
+ assert.equal(sdk.url,upstream);
+ const fetcher=sdk.options.global.fetch,init={method:'POST',body:'{"email":"fixture@example.invalid"}'};
+ await fetcher(upstream+'/auth/v1/token?grant_type=password',init);
+ await fetcher(new Request(upstream+'/rest/v1/libraries?select=data'));
+ await fetcher(upstream+'/storage/v1/object/service-media/file');
+ location.protocol='http:';
+ await fetcher(upstream+'/auth/v1/user');
+ assert.deepEqual(seen[0],['https://'+host+'/api/sync/auth/v1/token?grant_type=password',init]);
+ assert.equal(seen[1][0].url,'https://'+host+'/api/sync/rest/v1/libraries?select=data');
+ assert.equal(seen[2][0],upstream+'/storage/v1/object/service-media/file');
+ assert.equal(seen[3][0],upstream+'/auth/v1/user');
+});
+
+test('the gateway forwards approved requests without cookies and preserves Auth errors and response ranges',async t=>{
+ const {onRequest}=await import('../functions/api/sync/[[path]].js');
+ const origin='https://kogg-presenter.pages.dev',root=origin+'/api/sync';
+ const seen=[];
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+  seen.push({url,method:init.method,body:init.body?await new Response(init.body).text():null,headers:init.headers});
+  if(url.endsWith('/rest/v1/community_packs?select=id&limit=2')){
+   return new Response('[]',{headers:{'Content-Type':'application/json','Content-Range':'0-1/2','Set-Cookie':'ignored=1'}});
+  }
+  return Response.json({code:'invalid_credentials',message:'Invalid login credentials'},{status:400,headers:{'Retry-After':'2'}});
+ });
+ const withKey={apikey:'publishable-fixture'};
+ const result=await onRequest({request:new Request(root+'/auth/v1/token?grant_type=password',{
+  method:'POST',headers:{...withKey,'Content-Type':'application/json',cookie:'private=one',origin},body:'{"email":"fixture@example.invalid"}',
+ })});
+ assert.equal(result.status,400);
+ assert.equal((await result.json()).code,'invalid_credentials');
+ assert.equal(result.headers.get('retry-after'),'2');
+ assert.equal(result.headers.get('cache-control'),'no-store');
+ assert.deepEqual(seen[0],{
+  url:'https://ibzbtthorsjtkvlmzsps.supabase.co/auth/v1/token?grant_type=password',method:'POST',body:'{"email":"fixture@example.invalid"}',
+  headers:new Headers({...withKey,'Content-Type':'application/json'}),
+ });
+ const catalog=await onRequest({request:new Request(root+'/rest/v1/community_packs?select=id&limit=2',{headers:withKey})});
+ assert.equal(catalog.headers.get('content-range'),'0-1/2');
+ assert.equal(catalog.headers.get('set-cookie'),null);
+ const outside=await onRequest({request:new Request(root+'/auth/v1/user',{headers:{...withKey,origin:'https://example.invalid'}})});
+ const unknown=await onRequest({request:new Request(root+'/storage/v1/object/fixture',{headers:withKey})});
+ assert.equal(outside.status,403);
+ assert.equal(unknown.status,404);
+ assert.equal(seen.length,2);
+});
+
 test('realtime subscription registers, delivers updates, and own-write stamps detect echoes',async()=>{
  const {api,state,storage}=setup({local:[song('Local')]});
  await api.push();

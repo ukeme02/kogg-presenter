@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v170';
+const CACHE = 'kogg-presenter-v171';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js',
@@ -37,7 +37,7 @@ const ASSET_HASHES = {
   "./js/media.js": "e6ee2ab9c19eb553a91bc736c42d095554d67b32550f5638f94b2caae758d0cb",
   "./js/media-deck.js": "d028cf1f24dab260cf2652ff04ee381284cd61c9fc22aae3b5c8ef0078ebfec1",
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
-  "./js/community.js": "048272eadcbdee8273715f6aa001251ee7553e2dd58de7ec50b40d3d71a66419",
+  "./js/community.js": "c60808d081c73bf8e2ebba22f9908984eaca3c3c23ab6ebc462de347184df827",
   "./": "4ce6873ebb2cc081c6959aefe93a20bad53d62cea8e087aac74706b9df64a66e",
   "./index.html": "4ce6873ebb2cc081c6959aefe93a20bad53d62cea8e087aac74706b9df64a66e",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
@@ -58,7 +58,7 @@ const ASSET_HASHES = {
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "4c7c731f01cd3fcdd6e8f69cf07e47faa88dc0d6b160806cbc2443fbbdc3d858",
   "./css/display.css": "400ec67a01dd4bd8dc7bef8af5c8c7d22588e4bfe91150a597cfc30e1075f4fe",
-  "./js/app.js": "75a17601d79d60b601bd38f3d5de00ec5858e4621a6f26348540b4f94317f37f",
+  "./js/app.js": "b2dbcc794084ffa21e4d32a5ffc07fbc035dc2ff1f3ef6faba2830d9c761833e",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
   "./try.html": "00758a0da453067465dfa67f10b256e60db0e8df40b399dfdd638dc16409be2c",
@@ -72,7 +72,7 @@ const ASSET_HASHES = {
   "./images/landing/rehearsal-1360.webp": "fe9b1b79bf0075840353eef6bedbaf8ff4f8e2eb771dcba55a4074281b68079c",
   "./images/landing/broadcast-720.webp": "7d630bd8519f7198ffb076d06957e1ab33c3089efb38040640aac9a97ea90a5b",
   "./images/landing/broadcast-1440.webp": "ed042cffc3fd56a386a70d44c5a3b75fb50899241d60fb3f45b3e72cbfcf669b",
-  "./js/sync.js": "d447cd697db6291039db9f961e2f86b157e54b9073e13cc517aa1311c1c8c083",
+  "./js/sync.js": "2d8b2171615034e10c210930ae1955c2b214394eb0df97c0734c8de942d1146c",
   "./js/library.js": "ed35efdcb765fe982bf7769b85191cffb73e4bbc16999f21bcdddfb9c6cc9328",
   "./js/relay.js": "effcd13dce55c706a06aa43d20605d93d6043270eb73e38514657cbb7d45cf31",
   "./js/obs-connect.js": "92394cb675e29b57eed047e289752fc0fc325d631bb4a9024654295698f96d3a",

@@ -15,7 +15,7 @@
   if(!url||!anonKey)throw Error('Community is unavailable on this installation.');
   const endpoint=new URL('/rest/v1/community_packs',url);
   endpoint.search=new URLSearchParams({status:'eq.approved',...params});
-  const response=await fetch(endpoint,{headers:{apikey:anonKey},signal,cache:'no-store',credentials:'omit'});
+  const response=await scope.KOGGSync.request(endpoint,{headers:{apikey:anonKey},signal,cache:'no-store',credentials:'omit'});
   if(!response.ok)throw Error('Community is unavailable. Try Refresh.');
   return response.json();
  }

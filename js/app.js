@@ -2795,6 +2795,7 @@ $('feMode').addEventListener('click', () => showGate());
 /* Human wording for the auth errors real users actually hit. */
 function friendlyAuthError(raw) {
   const msg = String(raw || '');
+  if (/failed to fetch|networkerror|load failed|could not reach sync/i.test(msg)) return 'Could not reach Sync. Check your connection and try again.';
   if (/rate limit/i.test(msg)) return 'The email service is busy right now (free-tier limit). Wait a few minutes and try again.';
   if (/invalid login credentials/i.test(msg)) return 'Wrong email or password. Try again, or create the account first.';
   if (/email not confirmed/i.test(msg)) return 'Check your inbox and click the confirmation link first, then sign in here.';

@@ -4,6 +4,15 @@
   const cfg = window.KOGG_SUPABASE || {};
   const configured = !!(cfg.url && cfg.anonKey);
   let sb = null, ready = null, writing = false;
+  function request(input, options) {
+    if (location.protocol !== 'https:' || !/^(?:[a-z0-9-]+\.)?kogg-presenter\.pages\.dev$/.test(location.hostname)) {
+      return fetch(input, options);
+    }
+    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, location.origin);
+    if (url.origin !== cfg.url || !/^\/(?:auth|rest)\/v1\//.test(url.pathname)) return fetch(input, options);
+    const gateway = location.origin + '/api/sync' + url.pathname + url.search;
+    return fetch(input instanceof Request ? new Request(gateway, input) : gateway, options);
+  }
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -18,7 +27,7 @@
     if (sb) return sb;
     if (!configured) throw new Error('not-configured');
     if (!ready) ready = loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js')
-      .then(() => (sb = window.supabase.createClient(cfg.url, cfg.anonKey)))
+      .then(() => (sb = window.supabase.createClient(cfg.url, cfg.anonKey, {global:{fetch:request}})))
       .catch(err => { ready = null; throw err; });
     return ready;
   }
@@ -139,5 +148,5 @@
       return prepared(merged,user.id,{data:merged,updated_at:response.data.updated_at},options);
     } finally { writing = false; }
   }
-  window.KOGGSync = {configured,getClient,currentUser,signUp,signIn,signOut,resetPassword,updatePassword,push,pull,prepareMedia,libraryPayload,subscribe,unsubscribe,isOwnWrite,accept};
+  window.KOGGSync = {configured,getClient,request,currentUser,signUp,signIn,signOut,resetPassword,updatePassword,push,pull,prepareMedia,libraryPayload,subscribe,unsubscribe,isOwnWrite,accept};
 })();

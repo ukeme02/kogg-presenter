@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v173';
+const CACHE = 'kogg-presenter-v174';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
@@ -44,7 +44,7 @@ const ASSET_HASHES = {
   "./index.html": "b12db9f98214f5b40197157d26339c60baeedf972142e1639a3a407fe7b1dbf1",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
   "./landing.html": "914a51a43a9fb40d236ea38276cfacabeb3d78de3368253d9b17aea7e7b237a3",
-  "./setup.html": "11b45089373a5b6e612ebb65eccc9bff9d82454e6ddc152ddc3c4bfc7aacc8ad",
+  "./setup.html": "58f397d42d62510b1ca6ce2337d0033757e9db8c458eb10843168c1d7cffb745",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
@@ -63,7 +63,7 @@ const ASSET_HASHES = {
   "./js/app.js": "13bfd1ae7910b177c88796da37bdb019322b97455ea6be65f126d42649b65bdf",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "0573571b7e843df7afd03fb60953a4f7f596c8d1b96aa83a1e6732465e88ef12",
-  "./try.html": "715e5c9116f6b0bc09cdf64085261e7da079f64fccbafbf7d7f115cec7addf66",
+  "./try.html": "ed203dbef99424a2e4858ad3f7e08cbf170decda3efc6b3ee60d3f1011a7a4eb",
   "./css/landing-story.css": "6e3fd6a464e0ce5d380a84d6a52d8ebe49d05e9e278555a47c787abcfd36d9f0",
   "./js/landing-story.js": "fad95f3785c32c1391e90a474e4eabf2b16ed5f92b64848f63676debe7784254",
   "./css/website-appearance.css": "6c03b376db121f30c64f4be5b8b3552bde4b7f7d3cf414a87c804492dac55783",

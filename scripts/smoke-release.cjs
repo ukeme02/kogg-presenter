@@ -214,9 +214,7 @@ async function smoke(directory) {
     await phone.locator('#remoteLyricsResults').getByRole('button',{name:'Edit Community hymn fixture'}).click();
     await phone.locator('#remoteDisplayLyrics').click();
     await output.waitForFunction(() => document.querySelector('#slideContent').textContent.includes('Second phone slide'));
-    await phone.locator('[data-command=next]').waitFor({state:'visible'});
-    assert.equal(await phone.locator('[data-command=next]').isEnabled(),true);
-    await phone.locator('[data-command=next]').click();
+    await phone.locator('[data-command=next]:enabled').click();
     await output.waitForFunction(() => document.querySelector('#slideContent').textContent.includes('Phone edit stays private'));
     assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await operator.locator('#wifiStop').click();

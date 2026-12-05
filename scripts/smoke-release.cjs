@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const smokeCommunity = require('./smoke-community.cjs');
 
 const types = { '.html':'text/html', '.js':'application/javascript', '.css':'text/css', '.json':'application/json', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json' };
 const lazyScripts = [
@@ -193,6 +194,7 @@ async function smoke(directory) {
     assert.equal(await operator.locator('main').count(), 1);
     assert.deepEqual(errors, []);
     console.log('PASS offline relaunch, lazily loaded media on Output, phone page and rehearsal');
+    await smokeCommunity(browser,origin);
     return {...ready, scripts:ready.scripts.length};
   } finally {
     await browser?.close();

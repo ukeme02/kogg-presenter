@@ -49,6 +49,7 @@
   <button class="tab" data-tab="stream">Stream</button>
   <button class="tab" data-tab="themes">Themes</button>
   <button class="tab" data-tab="tools">Tools</button>
+  <a class="community-nav-link" href="community.html">Community ↗</a>
 </nav>
 
 <main>
@@ -173,11 +174,12 @@
           <ul id="songList" class="item-list"></ul>
           </div><div id="lyricsOnlinePane" hidden><label class="lyrics-filter">Search scope<select id="lyricsSearchScope"><option value="worship">Worship-first</option><option value="christian">Christian sources only</option><option value="all">All music sources</option></select></label><p id="lyricsSearchStatus" class="hint" role="status">Results with words are shown first. Other titles need an availability check.</p><div id="lyricsOnlineResults" class="lyrics-results"></div>
           </div><div id="lyricsCommunityPane" class="lyrics-community" hidden>
+            <p><a href="community.html">Open Community library ↗</a></p>
             <div class="community-toolbar"><input id="communitySearch" type="search" aria-label="Find community hymn packs" placeholder="Search hymn packs"><button id="communityRefresh" type="button" aria-label="Refresh community packs">Refresh</button></div>
             <p id="communityStatus" class="hint" role="status"></p>
             <div id="communityPacks" class="community-list"></div>
             <div id="communityPack" class="community-pack" hidden></div>
-            <details id="communityContribute"><summary>Contribute a pack</summary>
+            <details id="communityContribute"><summary>Build a hymn pack</summary>
               <p id="communityMemberStatus" class="hint" role="status"></p>
               <button id="communitySignIn" type="button" hidden>Sign in with Sync</button>
               <form id="communitySubmit" hidden>
@@ -189,6 +191,7 @@
                 <fieldset><legend>Songs</legend><label id="communityCurrentLabel" hidden><input id="communityCurrent" type="checkbox"><span id="communityCurrentTitle"></span></label><label>Find saved songs<input id="communitySongSearch" type="search"></label><p id="communitySelection" class="hint" role="status"></p><div id="communitySongs" class="community-list"></div></fieldset>
                 <label class="lyrics-pack-confirm"><input name="confirmed" type="checkbox" required>I have the right to share every song in this pack publicly.</label>
                 <button class="primary" type="submit">Submit for review</button>
+                <button id="communityExport" type="button">Download selected songs as a pack</button>
               </form>
               <div id="communityQueue" class="community-list" hidden></div>
             </details>
@@ -277,6 +280,12 @@
   <!-- SERVICE -->
   <section id="tab-slides" class="tab-panel">
     <div class="lyrics-toolbar"><b>Slides</b><button id="slidesShowTitles" aria-pressed="true">Service slides</button><button id="slidesShowMedia" aria-pressed="false">Images &amp; video</button><span id="slidesStorageStatus"></span><button id="slidesAddService">+ All to Service</button></div>
+    <details id="slidesTemplateTools" class="slides-template-tools"><summary>Templates</summary><div class="row">
+      <button id="btnExportSlideTemplate" type="button">Export current slides</button>
+      <button id="btnImportSlideTemplate" type="button">Import a template</button>
+      <input id="slideTemplateFile" type="file" accept=".json,application/json" hidden>
+      <a href="community.html#library">Browse Community ↗</a>
+    </div><p class="hint">Templates include slide text, order, fonts and built-in colours. Uploaded photos stay on this device.</p></details>
     <div class="title-deck" id="titleWorkspace">
       <section class="card title-library"><h2>Order of service</h2><p class="hint">Select to design. Press ▶ to display.</p><div class="row"><select id="slidesPreset" aria-label="Service moment"></select><button id="slidesAdd">+ Add</button></div><div id="titleSlideList" class="title-slide-list"></div><div class="row"><button id="slidesUp" aria-label="Move selected slide up">↑ Move up</button><button id="slidesDown" aria-label="Move selected slide down">↓ Move down</button><button id="slidesDelete" class="danger">Delete</button></div></section>
       <section class="card title-editor"><h2>Design this moment</h2><label>Slide text<textarea id="slidesTitle" rows="3" maxlength="240" spellcheck="true" autocorrect="on" placeholder="Opening Prayers"></textarea></label><label class="title-uniform"><input id="slidesUniform" type="checkbox" checked> Uniform slides</label><p id="slidesStyleHint" class="hint"></p><div class="title-controls"><label>Background<select id="slidesBackground"><option value="blue">Deep blue</option><option value="black">Black</option><option value="purple">Royal purple</option><option value="green">Emerald</option><option value="gold">Warm gold</option></select></label><label>Upload image<input id="slidesImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><button id="slidesRemoveImage">Remove image</button><label>Background darkening <output id="slidesDimValue">20%</output><input id="slidesDim" type="range" min="0" max="100" value="20"></label><label>Font<select id="slidesFont"></select></label><label>Text colour<input id="slidesColor" type="color" value="#ffffff"></label><label>Text size <output id="slidesSizeValue">16 vh</output><input id="slidesSize" type="range" min="3" max="60" step="0.5" value="16"></label><label><input id="slidesAutoFit" type="checkbox"> Maximise text to fit</label></div><p class="hint">Darkening adds a black overlay. Text always shrinks to fit; maximise lets it grow too.</p><p id="slidesStatus" class="hint" role="status">Changes stay in preview until you press Display.</p></section>
@@ -453,6 +462,7 @@
       <div class="group-label">Scripture versions</div>
       <details class="group" id="addVersionsGroup">
         <summary>Add a Bible version</summary>
+        <p class="hint"><a href="community.html?category=bible">Browse community Bible packs ↗</a></p>
         <p class="hint">Import any translation as a JSON file — <code>{ "translation": "Name", "books": [ { "name": "Genesis", "chapters": [ ["verse 1", "verse 2"] ] } ] }</code> (66 books in order). It is stored on this device and appears in the translation list. <b id="addVersionsModeNote"></b></p>
         <div class="row">
           <label style="flex:1">Bible JSON file<br><input id="bibleFile" type="file" accept="application/json,.json"></label>
@@ -640,6 +650,11 @@
   <p id="recoveryStatus" role="status"></p>
   </form>
 </section>
+<dialog id="communityInstallDialog" class="editor-dialog toolbar-dialog" aria-labelledby="communityInstallTitle">
+  <header><h2 id="communityInstallTitle">Community pack</h2><form method="dialog"><button type="submit">Close</button></form></header>
+  <p id="communityInstallStatus" class="hint" role="status"></p>
+  <button id="btnInstallCommunityPack" type="button" class="primary" hidden>Add to Presenter</button>
+</dialog>
 <dialog id="appUpdateDialog" class="editor-dialog toolbar-dialog app-update-dialog" aria-labelledby="appUpdateTitle">
   <header><h2 id="appUpdateTitle">Refresh app</h2><button id="btnCloseAppUpdate" type="button" autofocus>Close</button></header>
   <p id="appUpdateStatus" class="hint" role="status">Check for the latest version and reopen KOGG. Saved work and offline downloads stay.</p>

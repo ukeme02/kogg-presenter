@@ -2686,6 +2686,7 @@ function showGate() {
 }
 function closeGate() {
   $('startGate').hidden = true;
+  openCommunityLink();
 }
 /* ---------- device detection + install guidance for Local Mode ---------- */
 let installEvent = null;
@@ -2873,6 +2874,65 @@ function loadOperatorScript(name) {
   }
   return operatorScripts.get(name);
 }
+async function loadCommunityLibrary() {
+  if(!window.KOGGCommunityLibrary)await loadOperatorScript('community-library');
+  return window.KOGGCommunityLibrary;
+}
+let communityInstallPack=null, communityLinkHandled=false;
+async function openCommunityLink() {
+  const address=new URL(location.href);
+  const ref=address.searchParams.get('community'), share=address.searchParams.get('share');
+  if((!ref&&!share)||communityLinkHandled||!$('startGate').hidden)return;
+  communityLinkHandled=true;
+  if(!ref){
+    if(share==='hymns'){
+      document.querySelector('.tab[data-tab="songs"]')?.click();
+      $('lyricsCommunityTab').click();$('communityContribute').open=true;
+    }
+    if(share==='template'){
+      document.querySelector('.tab[data-tab="slides"]')?.click();$('slidesTemplateTools').open=true;
+    }
+    address.searchParams.delete('share');history.replaceState(null,'',address);
+    return;
+  }
+  const dialog=$('communityInstallDialog'), status=$('communityInstallStatus');
+  $('btnInstallCommunityPack').hidden=true;status.textContent='Opening Community pack…';dialog.showModal();
+  try{
+    const library=await loadCommunityLibrary(), selected=library.parseReference(ref);
+    if(!selected)throw Error('This Community link is invalid.');
+    const item=await library.load(selected.kind,selected.id);
+    if(!dialog.open)return;
+    communityInstallPack=item;
+    $('communityInstallTitle').textContent=item.title;
+    status.textContent=item.kind==='template'?'Add these slides to the end of your Slides draft.':item.kind==='bible'?'Add this Bible to My versions on this device.':'Add these songs to your Lyrics library.';
+    $('btnInstallCommunityPack').hidden=false;
+  }catch(error){status.textContent=error.message;}
+}
+$('communityInstallDialog').addEventListener('close',()=>{
+  communityInstallPack=null;const address=new URL(location.href);
+  address.searchParams.delete('community');history.replaceState(null,'',address);
+});
+$('btnInstallCommunityPack').addEventListener('click',async()=>{
+  const item=communityInstallPack;if(!item)return;
+  const button=$('btnInstallCommunityPack'),status=$('communityInstallStatus');
+  button.disabled=true;
+  try{
+    if(item.kind==='hymns'){
+      status.textContent=addLyricsPack(item.pack);
+      document.querySelector('.tab[data-tab="songs"]')?.click();
+      $('songSearch').value=item.pack.songs[0].title;showLyricsSource(false);renderSongList();
+    }else if(item.kind==='template'){
+      const total=window.KOGGSlideDeck.addTemplate(item.pack);
+      document.querySelector('.tab[data-tab="slides"]')?.click();
+      status.textContent=total+' slides added. Open Slides to edit or display them.';
+    }else{
+      const name=await addCustomBible(window.KOGGCommunityLibrary.fileFor(item),item.title);
+      document.querySelector('.tab[data-tab="scripture"]')?.click();
+      status.textContent=name+' added to My versions.';
+    }
+    button.hidden=true;
+  }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
+});
 async function loadMediaTools() {
   if (!window.KOGGMediaDeck) await loadOperatorScript('media-deck');
   return window.KOGGMediaDeck;
@@ -3507,30 +3567,27 @@ function updateAddVersionsGate() {
   const btn = $('btnAddBible');
   if (btn) { btn.disabled = false; btn.title = 'Add a compatible Bible file on this device'; }
 }
+const bibleImports=new Set();
+async function addCustomBible(data,fallbackName) {
+  if(!window.KOGGScripture.bibleData(data))throw Error('Choose a KOGG Bible JSON with 66 canonical book entries and verse lists.');
+  const name=String(data.translation||fallbackName).trim().slice(0,40);
+  if(bibleImports.has(name)||customVersions().some(version=>version.name===name))throw Error('“'+name+'” is already in My versions.');
+  bibleImports.add(name);
+  try{
+    const assetId='bible-'+uid();
+    if(!await window.KOGGAssets?.put(assetId,JSON.stringify(data)))throw Error('Could not save the Bible on this device.');
+    const settings=LS.get(K.settings,{});
+    settings.customVersions=(settings.customVersions||[]).concat([{name,assetId}]);
+    LS.set(K.settings,settings);rebuildCustomOptions();return name;
+  }finally{bibleImports.delete(name);}
+}
 $('btnAddBible').addEventListener('click', async () => {
   const file = $('bibleFile').files[0];
   if (!file) { flash($('btnAddBible'), 'Pick a file'); return; }
-  const text = await file.text();
-  let data;
-  try { data = JSON.parse(text); } catch { flash($('btnAddBible'), 'Not valid JSON'); return; }
-  const shapeOk = data && Array.isArray(data.books) && data.books.length === 66 &&
-    data.books.every(b => b && typeof b.name === 'string' && Array.isArray(b.chapters) &&
-      b.chapters.length > 0 && b.chapters.every(c => Array.isArray(c) && c.every(t => typeof t === 'string')));
-  if (!shapeOk) {
-    flash($('btnAddBible'), 'Wrong shape');
-    alert('This file does not match the KOGG Bible shape.\n\nExpected: { "translation": "Name", "books": [ 66 books in canonical order, each { "name": "Genesis", "chapters": [ ["verse 1", "verse 2", …] ] } ] }');
-    return;
-  }
-  const name = String(data.translation || file.name.replace(/\.json$/i, '')).slice(0, 40);
-  const s = LS.get(K.settings, {});
-  if ((s.customVersions || []).some(v => v.name === name)) { flash($('btnAddBible'), 'Name exists'); return; }
-  const assetId = 'bible-' + uid();
-  if (!(window.KOGGAssets && await window.KOGGAssets.put(assetId, text))) { flash($('btnAddBible'), 'Storage failed'); return; }
-  s.customVersions = (s.customVersions || []).concat([{ name, assetId }]);
-  LS.set(K.settings, s);
-  $('bibleFile').value = '';
-  rebuildCustomOptions();
-  flash($('btnAddBible'), 'Added ✓');
+  try{
+    await addCustomBible(JSON.parse(await file.text()),file.name.replace(/\.json$/i,''));
+    $('bibleFile').value='';flash($('btnAddBible'),'Added ✓');
+  }catch(error){alert(error instanceof SyntaxError?'Choose a readable Bible JSON file.':error.message);}
 });
 $('bibleList').addEventListener('click', async e => {
   const b = e.target.closest('button[data-delver]');
@@ -3839,3 +3896,4 @@ $("gateSignin").addEventListener("submit",event=>event.preventDefault());
 
 $("providerKeyForm").addEventListener("submit",event=>{event.preventDefault();$("btnSaveApiBible").click();});
 $("recoveryForm").addEventListener("submit",event=>{event.preventDefault();$("btnSavePassword").click();});
+openCommunityLink();

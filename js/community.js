@@ -183,10 +183,12 @@
   async function accountChanged(){
    const token=++accountRequest;
    const oldId=accountId;
+   const submit=form.querySelector('[type=submit]');
    account=null;form.hidden=true;$('communityQueue').hidden=true;$('communityQueue').replaceChildren();
    if(openRow?.isPrivate)closeDetail();
    else if(openRow)detail.querySelectorAll('[data-community-review]').forEach(node=>node.remove());
    if(!contribution.open||$('lyricsCommunityPane').hidden)return;
+   form.hidden=false;submit.hidden=true;renderSelections();
    $('communitySignIn').hidden=true;
    memberStatus('Checking contributor access…');
    try{
@@ -197,32 +199,43 @@
     const id=session?.data?.session?.user?.id;
     if(oldId&&oldId!==id){form.reset();selection.clear();}
     accountId=id;
-    if(!id){$('communitySignIn').hidden=false;memberStatus('Sign in with Sync to contribute. Submissions are by invitation.');return;}
+    if(!id){$('communitySignIn').hidden=false;memberStatus('Download a pack from your library, or sign in with Sync to submit it.');return;}
     const {data,error}=await client.from('community_members').select('can_review').eq('user_id',id).abortSignal(AbortSignal.timeout(12000)).maybeSingle();
     if(token!==accountRequest)return;
     if(error)throw error;
-    if(!data){memberStatus('This account is signed in. Contributor access is by invitation.');return;}
-    account={id,client,canReview:data.can_review};
-    form.hidden=false;memberStatus('Packs stay private until a reviewer approves them.');
+    account={id,client,canReview:data?.can_review===true};
+    submit.hidden=false;memberStatus('Packs stay private until a reviewer approves them.');
     renderSelections();
     loadQueue(account);
     if(openRow&&!openRow.isPrivate&&account.canReview)viewPack(openRow.row,false);
    }catch{if(token===accountRequest)memberStatus('Could not check contributor access. Try Refresh.');}
   }
 
+  function selectedPack(){
+   const input=form.elements;
+   const songs=deps.savedSongs().filter(song=>selection.has(song.id));
+   if($('communityCurrent').checked&&currentSong?.lyrics?.trim())songs.push(currentSong);
+   const trackSet=new Map(songs.map(song=>[JSON.stringify([song.title,song.lyrics,song.order]),song]));
+   if(!trackSet.size)throw Error('Choose at least one song.');
+   const pack=scope.KOGGContent.songPack({format:'kogg-song-pack',version:1,name:input.title.value,
+    contributor:input.contributor.value,permission:input.permission.value,permissionConfirmed:input.confirmed.checked,songs:[...trackSet.values()]});
+   if(new Blob([JSON.stringify(pack)]).size>900000)throw Error('This pack is too large. Use smaller groups.');
+   return pack;
+  }
+  $('communityExport').addEventListener('click',()=>{
+   if(!form.reportValidity())return;
+   try{
+    deps.downloadPack({...selectedPack(),language:form.elements.language.value.trim(),rightsBasis:form.elements.basis.value});
+    memberStatus('Pack downloaded. Open the Community library to upload it.');
+   }catch(error){memberStatus(error.message);}
+  });
   form.addEventListener('submit',async event=>{
    event.preventDefault();
    const user=account;if(!user)return;
    const input=form.elements, submit=form.querySelector('[type=submit]');
-   const songs=deps.savedSongs().filter(song=>selection.has(song.id));
-   if($('communityCurrent').checked&&currentSong?.lyrics?.trim())songs.push(currentSong);
-   const trackSet=new Map(songs.map(song=>[JSON.stringify([song.title,song.lyrics,song.order]),song]));
-   if(!trackSet.size){memberStatus('Choose at least one song.');return;}
    submit.disabled=true;
    try{
-    const pack=scope.KOGGContent.songPack({format:'kogg-song-pack',version:1,name:input.title.value,
-     contributor:input.contributor.value,permission:input.permission.value,permissionConfirmed:input.confirmed.checked,songs:[...trackSet.values()]});
-    if(new Blob([JSON.stringify(pack)]).size>900000)throw Error('This pack is too large. Submit it in smaller groups.');
+    const pack=selectedPack();
     const language=input.language.value.trim();
     if(!language)throw Error('Enter a language for the pack.');
     const {error}=await user.client.from('community_packs').insert({pack,language,rights_basis:input.basis.value}).abortSignal(AbortSignal.timeout(12000));

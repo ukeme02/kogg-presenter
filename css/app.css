@@ -1964,6 +1964,10 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 .lyrics-online-main em{font-style:normal;color:var(--accent);font-size:10px;font-weight:700}
 .lyrics-community{min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 .community-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.tabs .community-nav-link{display:inline-flex;align-items:center;flex:none;min-height:43px;padding:8px 15px;color:var(--accent);text-decoration:none;font-size:12px;font-weight:800;white-space:nowrap}
+.tabs .community-nav-link:hover{background:var(--panel2)}
+.slides-template-tools{padding:0 12px 8px}
+.slides-template-tools .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:7px 0}
 .community-toolbar input{min-width:0;width:100%}
 .community-list,.community-pack,.lyrics-community form{display:grid;gap:8px;min-width:0}
 .community-pack[hidden],.lyrics-community [hidden]{display:none!important}

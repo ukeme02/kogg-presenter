@@ -9,6 +9,9 @@ const routes = new Map([
   ['/rest/v1/libraries', ['GET', 'HEAD', 'POST', 'PATCH']],
   ['/rest/v1/community_members', ['GET', 'HEAD']],
   ['/rest/v1/community_packs', ['GET', 'HEAD', 'POST', 'PATCH']],
+  ['/rest/v1/community_resources', ['GET', 'HEAD', 'POST', 'PATCH']],
+  ['/rest/v1/community_catalog', ['GET', 'HEAD']],
+  ['/rest/v1/community_inbox', ['GET', 'HEAD']],
 ]);
 const requestHeaders = [
   'accept', 'apikey', 'authorization', 'content-type', 'prefer', 'range', 'range-unit',

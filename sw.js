@@ -1,8 +1,8 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v171';
+const CACHE = 'kogg-presenter-v172';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
-  './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js',
+  './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
   './', './index.html', './display.html', './landing.html', './setup.html', './css/landing-overview.css', './js/landing-setup.js', './css/landing.css', './css/landing-experience.css', './css/landing-editorial.css', './css/landing-product.css', './js/landing.js', './js/landing-tour.js', './js/landing-experience.js', './images/landing/light-640.webp', './images/landing/light-1280.webp',
   './icons/kogg-wordmark.svg', './icons/kogg-media.webp', './css/app.css', './css/display.css', './js/app.js', './js/theme-studio.js', './js/display.js',
   './try.html', './css/landing-story.css', './js/landing-story.js', './css/website-appearance.css', './js/website-appearance.js',
@@ -16,7 +16,7 @@ const ASSETS = [
 ];
 // Base prepares KJV, BSB, KJV Strongâ€™s and Ibibio plus the lexicon. Extra translations cache only when used.
 const OPTIONAL_ASSETS = [
-  './tour.html',
+  './tour.html','./community.html','./css/community.css','./js/community-page.js',
   './data/hymns-extra.json','./data/web.json','./data/asv.json','./data/ylt.json','./data/darby.json','./data/akjv.json','./data/webster.json','./data/geneva1599.json','./data/lsv.json','./data/bbe.json','./data/erv.json','./data/yoruba.json','./data/hausa.json','./data/igbo.json','./data/msb.json','./data/efik-nt.json'
 ];
 // BEGIN ASSET HASHES
@@ -37,11 +37,12 @@ const ASSET_HASHES = {
   "./js/media.js": "e6ee2ab9c19eb553a91bc736c42d095554d67b32550f5638f94b2caae758d0cb",
   "./js/media-deck.js": "d028cf1f24dab260cf2652ff04ee381284cd61c9fc22aae3b5c8ef0078ebfec1",
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
-  "./js/community.js": "c60808d081c73bf8e2ebba22f9908984eaca3c3c23ab6ebc462de347184df827",
-  "./": "4ce6873ebb2cc081c6959aefe93a20bad53d62cea8e087aac74706b9df64a66e",
-  "./index.html": "4ce6873ebb2cc081c6959aefe93a20bad53d62cea8e087aac74706b9df64a66e",
+  "./js/community.js": "36fe16c8a8b1862f45a60f1a0e269d60e681fa3c8c81d93d6623e943923ebeb7",
+  "./js/community-library.js": "715216e47e0d55e9342c5a62a4dd025b00fba08db4ba0cbd4d320d18970a567e",
+  "./": "8ce03e387a6908dd50fcc504b6f0357638ad16d803a9114ca8ee7dcfaddc576c",
+  "./index.html": "8ce03e387a6908dd50fcc504b6f0357638ad16d803a9114ca8ee7dcfaddc576c",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "2185b4b320f64878e7c17090ac385f0cd6941d92e4720d59bd27372b79c9b84b",
+  "./landing.html": "914a51a43a9fb40d236ea38276cfacabeb3d78de3368253d9b17aea7e7b237a3",
   "./setup.html": "11b45089373a5b6e612ebb65eccc9bff9d82454e6ddc152ddc3c4bfc7aacc8ad",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
@@ -56,12 +57,12 @@ const ASSET_HASHES = {
   "./images/landing/light-1280.webp": "97bb9d4f6645cab8cbb1f6ef8fe5cd8616965bb3430a9248ed76c7984ef29ab5",
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
-  "./css/app.css": "4c7c731f01cd3fcdd6e8f69cf07e47faa88dc0d6b160806cbc2443fbbdc3d858",
+  "./css/app.css": "2ffc871a4eba34bdaae3b259c0046131e78e706c79f792327a63b262111c5d3d",
   "./css/display.css": "400ec67a01dd4bd8dc7bef8af5c8c7d22588e4bfe91150a597cfc30e1075f4fe",
-  "./js/app.js": "b2dbcc794084ffa21e4d32a5ffc07fbc035dc2ff1f3ef6faba2830d9c761833e",
+  "./js/app.js": "00b48625714f232305df53980541ec12cf78ef5c91579424af3403e28fa404c2",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
-  "./try.html": "00758a0da453067465dfa67f10b256e60db0e8df40b399dfdd638dc16409be2c",
+  "./try.html": "715e5c9116f6b0bc09cdf64085261e7da079f64fccbafbf7d7f115cec7addf66",
   "./css/landing-story.css": "6e3fd6a464e0ce5d380a84d6a52d8ebe49d05e9e278555a47c787abcfd36d9f0",
   "./js/landing-story.js": "fad95f3785c32c1391e90a474e4eabf2b16ed5f92b64848f63676debe7784254",
   "./css/website-appearance.css": "6c03b376db121f30c64f4be5b8b3552bde4b7f7d3cf414a87c804492dac55783",
@@ -85,7 +86,7 @@ const ASSET_HASHES = {
   "./js/content.js": "e46ac71124b0b0b356fa2f6887b744e87a34525e1d4c1fdef32a763666de67ec",
   "./js/notes.js": "19a7c289292a2bf363f5467d03ffb5dbd1df4405e945a73fce9e6a568378b305",
   "./js/slides.js": "218bfe920a1fd4e17b7616bf1752bf3374438f04f3f27fe85254482de20dbdce",
-  "./js/slides-deck.js": "816c7270d3de7aef19aea2ac00cc187a7d994faf568feb8416aada6adfacece7",
+  "./js/slides-deck.js": "1f35ed2dad7a1c2fd9c82df89d4f1a39396fe1dd8235b08b875da05952b0bb33",
   "./js/stream.js": "7119a9dcb1bc86d29e61e58f6854121ed338a0190beb03fb6add534ed85bfbec",
   "./js/stream-deck.js": "0b50d00246742af77984704a55fe47eb475d0c8362cbf571a0c64c83af99ef1c",
   "./js/remote-operator.js": "fe0984f41dec1c56ad08dcb70f3358aa6ce776d2cc14f9115587c707298af8ed",
@@ -120,6 +121,9 @@ const ASSET_HASHES = {
   "./icons/icon.svg": "5a0f198d5f641be8ba303ba04515bd2a317c912f50445e1c33b89a2ca995b30a",
   "./icons/icon-maskable.svg": "3bae5f287c463637c98be5d0a4bef622d7d07d5d0eee6a33cc0d7585d946d4fd",
   "./tour.html": "c6a7dba2f0837ff575a47929bd5ea9ccb6ec0a4b3df9f07b2519d9e66383affb",
+  "./community.html": "9635cd8ec0cdcde7e7124dca9fee80067ffb11ab0f2e2f53761e71b41c1d1353",
+  "./css/community.css": "bf82ee19e614b4bd9036994e8c8e4d8a3cd4343f18ac2f6c3acf139d02e94bdd",
+  "./js/community-page.js": "83343bb3e811420005565b1942f5fa04fb9fdb27c5c270e739cc8b3363dec915",
   "./data/hymns-extra.json": "9f30b9660889ba3a54068ffa56674df34d9a8698519067ef8e164f4a5de432fb",
   "./data/web.json": "29ef26a1b12dde5612d4cabd2a6b08d6925e1375244bc38aacc8fbf2864566e8",
   "./data/asv.json": "698bd7d0b21ecdf17061c43edf6aee8e13a45a755a6bdc6221300f39693b53e8",

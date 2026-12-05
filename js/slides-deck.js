@@ -47,6 +47,35 @@
  }
  function display(id=state.selected){const item=state.items.find(x=>x.id===id);if(!item?.title.trim())return;state.selected=id;const items=itemsForOutput(state.items);const index=state.items.filter(x=>x.title.trim()).findIndex(x=>x.id===id);const frames=items.map(serviceFrame);pushLive({mode:'normal',slides:items.map(x=>x.slides[0]),index,title:'Service slides',...frames[index],serviceFrames:frames});save();render();view(true);$('slidesStatus').textContent='Slide displayed. Use Previous / Next to move through this order.';}
  function addService(all){const items=itemsForOutput(all?state.items:[selected()].filter(Boolean));if(!items.length)return;service.push(...items);LS.set(K.service,service);renderService();$('slidesStatus').textContent=items.length+' slide'+(items.length===1?'':'s')+' added to '+(baseLyrics()?'this session’s Service queue.':'Service.');}
+ function addTemplate(template){
+  const before=state,{deck}=template;
+  if(state.items.length+deck.items.length>100)throw Error('This workspace can hold 100 slides. Remove a few or import a smaller template.');
+  const added=deck.items.map(item=>({id:uid(),title:item.title,style:M.effective(deck,item)}));
+  const previousItems=state.items.map(item=>({...item,style:M.effective(state,item)}));
+  uploadToken++;state={...state,uniform:false,items:previousItems.concat(added),selected:added[0].id};
+  if(!save()){state=before;throw Error('Could not save the template on this device.');}
+  render();view(false);$('slidesStatus').textContent=added.length+' slides added from “'+template.name+'”.';
+  return added.length;
+ }
+ $('btnExportSlideTemplate').addEventListener('click',async ()=>{
+  try{
+   const library=await loadCommunityLibrary();
+   const name=(state.items.find(item=>item.title.trim())?.title||'Service slides').slice(0,180)+' template';
+   library.download(library.templateFromDeck(name,state),name);
+   $('slidesStatus').textContent='Template downloaded. You can upload it in Community.';
+  }catch(error){$('slidesStatus').textContent=error.message;}
+ });
+ $('btnImportSlideTemplate').addEventListener('click',()=>$('slideTemplateFile').click());
+ $('slideTemplateFile').addEventListener('change',async ()=>{
+  const input=$('slideTemplateFile'),file=input.files?.[0];
+  if(!file)return;
+  try{
+   const library=await loadCommunityLibrary();
+   if(file.size>library.kinds.template.max)throw Error('Choose a template under 160 KB.');
+   addTemplate(library.packFile('template',JSON.parse(await file.text())));
+  }catch(error){$('slidesStatus').textContent=error instanceof SyntaxError?'Choose a readable template JSON.':error.message;}
+  finally{input.value='';}
+ });
  $('slidesPreset').innerHTML=M.presets.concat('Custom slide').map(x=>'<option>'+esc(x)+'</option>').join('');
  $('slidesFont').innerHTML=M.fonts.map((font,i)=>`<option value="${esc(font)}">${['Nunito Sans Expanded','Arial','Georgia','Verdana','System UI','Impact'][i]}</option>`).join('');
  $('slidesAdd').addEventListener('click',()=>{if(state.items.length>=100)return;const item={id:uid(),title:$('slidesPreset').value,style:M.style(state.shared)};state.items.push(item);state.selected=item.id;save();render();$('slidesTitle').focus();});
@@ -68,5 +97,5 @@
  document.fonts?.ready?.then(()=>{preview();renderLive();});
  $('slidesViewDesign').addEventListener('click',()=>view(false));$('slidesViewLive').addEventListener('click',()=>view(true));
  const firstSlide=()=>state.items.find(item=>item.title.trim());
- window.KOGGSlideDeck={load,renderLive,hasContent:()=>!!firstSlide(),present:()=>{const item=firstSlide();if(item)display(item.id);}};load();
+ window.KOGGSlideDeck={load,renderLive,addTemplate,hasContent:()=>!!firstSlide(),present:()=>{const item=firstSlide();if(item)display(item.id);}};load();
 })();

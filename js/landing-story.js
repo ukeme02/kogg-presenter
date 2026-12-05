@@ -4,6 +4,10 @@
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const hoverInput = matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  // An explicit preview link can enable hover zoom while the other motion stays reduced.
+  if (new URLSearchParams(location.search).get('photo-zoom') === 'on') {
+    document.documentElement.dataset.previewPhotoZoom = '';
+  }
   const hero = document.getElementById('room');
   const replay = document.getElementById('room-replay');
   const roomImage = document.getElementById('room-image');

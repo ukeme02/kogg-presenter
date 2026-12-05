@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v164';
+const CACHE = 'kogg-presenter-v165';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
@@ -61,8 +61,8 @@ const ASSET_HASHES = {
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
   "./try.html": "86acf937fa53831e0be3ed0610caadf217e93d8df06c2feca7e73acc1a00a3a2",
-  "./css/landing-story.css": "064bc065f75cd0fcad1ec8964043ee09aab78e02e3d537f8d99eec207c3db96d",
-  "./js/landing-story.js": "de3eebe4d47cc229da0c710e514c3076a5a6c8194ff627f72063dea7ad150244",
+  "./css/landing-story.css": "0023f9373c27e0c1d9ddce5ce6a679d11743a22a26d918e66886ec4da3dcc3fc",
+  "./js/landing-story.js": "fad95f3785c32c1391e90a474e4eabf2b16ed5f92b64848f63676debe7784254",
   "./images/landing/sanctuary-evening-768.webp": "8de50e458ea5ac0151ea387c8dcbf4b1d478ed7d1a94042ec779232c3d6d91f1",
   "./images/landing/sanctuary-evening-1536.webp": "283f5396aebfadc96fb4721c976e0f989143359c4850278f18d01cc62a817c83",
   "./images/landing/rehearsal-680.webp": "014bad3142209986108be4bbe06d18b58afb752268e578cc2bfe9970c9bbd8c2",

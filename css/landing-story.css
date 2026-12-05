@@ -22,6 +22,8 @@
   --rhythm: clamp(52px, 7.1vw, 108px);
   --ease-out: cubic-bezier(.22, .72, .22, 1);
   --photo-zoom: 650ms cubic-bezier(.22, .61, .36, 1);
+  --room-photo-hover-scale: 1.065;
+  --stage-photo-hover-scale: 1.135;
   --paper-texture: radial-gradient(#1826513b .7px, transparent .9px) 0 0 / 8px 8px, repeating-linear-gradient(135deg, transparent 0 47px, #324e7820 47px 48px);
   --night-texture: repeating-linear-gradient(135deg, transparent 0 8px, #b0c7fa25 8px 9px), linear-gradient(120deg, transparent 35%, #b0c7fa13);
 }
@@ -271,17 +273,23 @@ a { color: inherit; text-underline-offset: .22em; }
 
 @media (prefers-reduced-motion: no-preference) and (any-hover: hover) and (any-pointer: fine) {
   .room-scene { transition: scale var(--photo-zoom), transform .36s var(--ease-out); }
-  .room-chapter[data-pointed] .room-scene { scale: 1.065; transform: translate(calc(var(--pointer-x) * -11px), calc(var(--pointer-y) * -7px)); }
+  .room-chapter[data-pointed] .room-scene { scale: var(--room-photo-hover-scale); transform: translate(calc(var(--pointer-x) * -11px), calc(var(--pointer-y) * -7px)); }
   .room-reflection, .stage-reflection { transition: transform .34s var(--ease-out), opacity .36s ease; }
   [data-pointed] .room-reflection { transform: translate(calc(var(--pointer-x) * 13%), calc(var(--pointer-y) * 12%)); opacity: .64; }
   .stage-surface { transition: transform .34s var(--ease-out), box-shadow .34s var(--ease-out); }
   [data-pointed] .stage-surface { transform: perspective(1100px) translateY(-4px) rotateX(calc(var(--pointer-y) * -3deg)) rotateY(calc(var(--pointer-x) * 4deg)); box-shadow: 0 22px 42px -17px #07122998; }
   .stage-surface img { transition: scale var(--photo-zoom), transform .34s var(--ease-out); }
-  [data-pointed] .stage-surface img { scale: 1.135; transform: translate(calc(var(--pointer-x) * -1.7%), calc(var(--pointer-y) * -1.7%)); }
+  [data-pointed] .stage-surface img { scale: var(--stage-photo-hover-scale); transform: translate(calc(var(--pointer-x) * -1.7%), calc(var(--pointer-y) * -1.7%)); }
   [data-pointed] .stage-reflection { transform: translate(calc(var(--pointer-x) * 43%), calc(var(--pointer-y) * 43%)); opacity: .55; }
   :is(.story-button, .quick-start a):hover { transform: translateY(-3px); box-shadow: 0 11px 24px -10px #17295785; }
   :is(.story-button, .quick-start a):hover span:last-child { transform: translate(3px, -3px); }
   :is(.room-control-panel button:not(:disabled), .format-controls button):hover { box-shadow: inset 0 0 0 1px currentColor; }
+}
+
+@media (prefers-reduced-motion: reduce) and (any-hover: hover) and (any-pointer: fine) {
+  [data-preview-photo-zoom] :is(.room-scene, .stage-surface img) { transition: scale var(--photo-zoom); }
+  [data-preview-photo-zoom] .room-chapter:hover .room-scene { scale: var(--room-photo-hover-scale); }
+  [data-preview-photo-zoom] .stage-viewport:hover .stage-surface img { scale: var(--stage-photo-hover-scale); }
 }
 
 @keyframes room-opening { from { scale: 1.095; filter: brightness(.49); } to { scale: 1; filter: brightness(1); } }

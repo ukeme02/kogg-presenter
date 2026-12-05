@@ -21,6 +21,7 @@
   --blue: #2646a5;
   --rhythm: clamp(52px, 7.1vw, 108px);
   --ease-out: cubic-bezier(.22, .72, .22, 1);
+  --photo-zoom: 650ms cubic-bezier(.22, .61, .36, 1);
   --paper-texture: radial-gradient(#1826513b .7px, transparent .9px) 0 0 / 8px 8px, repeating-linear-gradient(135deg, transparent 0 47px, #324e7820 47px 48px);
   --night-texture: repeating-linear-gradient(135deg, transparent 0 8px, #b0c7fa25 8px 9px), linear-gradient(120deg, transparent 35%, #b0c7fa13);
 }
@@ -57,7 +58,7 @@ a { color: inherit; text-underline-offset: .22em; }
 
 .room-chapter { isolation: isolate; position: relative; display: grid; grid-template-rows: 1fr auto; min-height: clamp(510px, min(48vw, 86svh), 730px); overflow: hidden; background: var(--night); color: var(--text-light); }
 .room-landscape { position: absolute; z-index: -1; right: 0; top: 46%; translate: 0 -50%; width: min(100%, 1680px); aspect-ratio: 16 / 9; transform-origin: 74% 38%; background: radial-gradient(ellipse at 75% 43%, #193d7a, transparent 61%), var(--night-texture); }
-.room-scene { position: absolute; inset: 0; }
+.room-scene { position: absolute; inset: 0; transform-origin: 72% 40%; }
 .room-photo, .room-photo img { display: block; width: 100%; height: 100%; }
 .room-photo img { object-fit: cover; }
 .room-chapter::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #071229 0%, #071229df 28%, #07122934 52%, #07122900 69%), linear-gradient(0deg, #071229 0%, #07122900 30%); pointer-events: none; }
@@ -134,7 +135,7 @@ a { color: inherit; text-underline-offset: .22em; }
 .broadcast-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .37fr); align-items: center; gap: clamp(16px, 3.1vw, 44px); }
 .stage-viewport { min-width: 0; }
 .stage-surface { position: relative; overflow: hidden; isolation: isolate; border: 1px solid #798ec6; border-radius: 12px; }
-.stage-surface img { transform: scale(1.045); }
+.stage-surface img { scale: 1.045; transform-origin: 56% 48%; }
 .stage-reflection { position: absolute; z-index: 1; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 50%, #d4e2ff60, transparent 58%); mix-blend-mode: screen; }
 .broadcast-frame { aspect-ratio: 16 / 9; display: grid; align-content: end; padding: clamp(12px, 3vw, 36px); background: #161d38; color: white; box-shadow: 0 1px 2px #0b142a4d, 0 18px 36px -18px #172957a6; }
 .broadcast-photo { position: absolute; z-index: -2; inset: 0; }
@@ -269,14 +270,14 @@ a { color: inherit; text-underline-offset: .22em; }
 }
 
 @media (prefers-reduced-motion: no-preference) and (any-hover: hover) and (any-pointer: fine) {
-  .room-scene { transition: transform .36s var(--ease-out); }
-  .room-chapter[data-pointed] .room-scene { transform: translate(calc(var(--pointer-x) * -11px), calc(var(--pointer-y) * -7px)) scale(1.022); }
+  .room-scene { transition: scale var(--photo-zoom), transform .36s var(--ease-out); }
+  .room-chapter[data-pointed] .room-scene { scale: 1.065; transform: translate(calc(var(--pointer-x) * -11px), calc(var(--pointer-y) * -7px)); }
   .room-reflection, .stage-reflection { transition: transform .34s var(--ease-out), opacity .36s ease; }
   [data-pointed] .room-reflection { transform: translate(calc(var(--pointer-x) * 13%), calc(var(--pointer-y) * 12%)); opacity: .64; }
   .stage-surface { transition: transform .34s var(--ease-out), box-shadow .34s var(--ease-out); }
   [data-pointed] .stage-surface { transform: perspective(1100px) translateY(-4px) rotateX(calc(var(--pointer-y) * -3deg)) rotateY(calc(var(--pointer-x) * 4deg)); box-shadow: 0 22px 42px -17px #07122998; }
-  .stage-surface img { transition: transform .34s var(--ease-out); }
-  [data-pointed] .stage-surface img { transform: translate(calc(var(--pointer-x) * -1.7%), calc(var(--pointer-y) * -1.7%)) scale(1.067); }
+  .stage-surface img { transition: scale var(--photo-zoom), transform .34s var(--ease-out); }
+  [data-pointed] .stage-surface img { scale: 1.135; transform: translate(calc(var(--pointer-x) * -1.7%), calc(var(--pointer-y) * -1.7%)); }
   [data-pointed] .stage-reflection { transform: translate(calc(var(--pointer-x) * 43%), calc(var(--pointer-y) * 43%)); opacity: .55; }
   :is(.story-button, .quick-start a):hover { transform: translateY(-3px); box-shadow: 0 11px 24px -10px #17295785; }
   :is(.story-button, .quick-start a):hover span:last-child { transform: translate(3px, -3px); }

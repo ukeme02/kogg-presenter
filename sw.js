@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v163';
+const CACHE = 'kogg-presenter-v164';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
@@ -47,7 +47,7 @@ const ASSET_HASHES = {
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
   "./css/landing-experience.css": "bf4f3138a545f6df1f0d29e082a777c51186426dbfb0eccfc529e4b40509bd27",
   "./css/landing-editorial.css": "76e88112c1e384c6fae54923b3763f764e13792095685357c107c8ef5fd727a6",
-  "./css/landing-product.css": "71b864131cafd0ec27c613e8912345f7ff2b4ea08de05d166f045c3d322dd67d",
+  "./css/landing-product.css": "69ea6c5f8ab54e6dec71ea88adb804f867fc8c842bbf3a56f2a271b1590b3822",
   "./js/landing.js": "a7d98b8023a4441f9c86ce0f1777ce592241a5a3bc2297b398aaa8b1676a9d3e",
   "./js/landing-tour.js": "9d4a74a9c470a38a31b68d9b10893502d461a5428401d72ccb1a0203a65fec3e",
   "./js/landing-experience.js": "b841f776cef3852e84a877683bcb5ab3cf2ad1f5bb29e50ac1c643466e1956ea",
@@ -61,7 +61,7 @@ const ASSET_HASHES = {
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
   "./try.html": "86acf937fa53831e0be3ed0610caadf217e93d8df06c2feca7e73acc1a00a3a2",
-  "./css/landing-story.css": "3441593363f4967c06a9ba1b0ac2b66123168e05296cd4e324fe9ed417b812f3",
+  "./css/landing-story.css": "064bc065f75cd0fcad1ec8964043ee09aab78e02e3d537f8d99eec207c3db96d",
   "./js/landing-story.js": "de3eebe4d47cc229da0c710e514c3076a5a6c8194ff627f72063dea7ad150244",
   "./images/landing/sanctuary-evening-768.webp": "8de50e458ea5ac0151ea387c8dcbf4b1d478ed7d1a94042ec779232c3d6d91f1",
   "./images/landing/sanctuary-evening-1536.webp": "283f5396aebfadc96fb4721c976e0f989143359c4850278f18d01cc62a817c83",

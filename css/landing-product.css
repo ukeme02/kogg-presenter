@@ -359,8 +359,9 @@
 @media (prefers-reduced-motion: no-preference) and (any-hover: hover) and (any-pointer: fine) {
   .program-stage .story-projection::after { transition: opacity .3s ease-out; }
   .stage-frame:hover .story-projection::after { opacity: 1; }
-  .production-photo img, .guide-row i, .program-resources > details > summary > span { transition: transform .35s cubic-bezier(.22, .72, .22, 1); }
-  .production-photo:hover img { transform: scale(1.055); }
+  .production-photo img { transform-origin: 56% 48%; transition: scale 650ms cubic-bezier(.22, .61, .36, 1); }
+  .production-photo:hover img { scale: 1.09; }
+  .guide-row i, .program-resources > details > summary > span { transition: transform .35s cubic-bezier(.22, .72, .22, 1); }
   .guide-row:hover i { transform: translate(3px, -3px); }
 }
 

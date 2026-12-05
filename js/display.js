@@ -138,6 +138,7 @@ function render(state) {
     if(lowerSettings){
       document.documentElement.style?.setProperty?.('--lower-slide-inset',lowerSettings.slideInset+'vh');
       document.documentElement.style?.setProperty?.('--lower-tag-inset',lowerSettings.tagInset+'vh');
+      document.documentElement.style?.setProperty?.('--lower-slide-scale',String(lowerSettings.slideScale/100));
     }
   }
   renderNotesAlert(state.mode === 'blank' ? null : state.alert);
@@ -166,13 +167,14 @@ function render(state) {
       labelEl.textContent = plain(slide.label) + (versionName?' • '+versionName:'');
       if(lowerSettings&&(lower||layout==='broadcast-lower')){
         const showLabel=(lowerSettings.showLabel??(t.showLabel!==false))&&!!labelEl.textContent;
+        labelEl.style.fontSize=displayNumber(t.labelSize,3,1.5,5)*Math.max(.45,lowerSettings.slideScale/100)+'vh';
         labelEl.style.display=showSlide&&showLabel?'':'none';
         labelEl.style.visibility=showLabel?'visible':'hidden';
         const root=document.documentElement.style;
         root?.setProperty?.('--lower-label-space',showLabel?`calc(${labelEl.offsetHeight || 0}px + 0.5vh)`:'0px');
         root?.setProperty?.('--lower-credit-space',credit&&!credit.hidden?`calc(${credit.offsetHeight || 0}px + 0.8vh)`:'0px');
       }
-      textEl.style.fontSize = t.fontSize + 'vh';
+      textEl.style.fontSize = t.fontSize * (lower||layout==='broadcast-lower'?(lowerSettings?.slideScale??100)/100:1) + 'vh';
       fitText(false,t.fillScreen!==false,displayNumber(t.fontScale,1,.2,1));
     }
   } else if (!OVERLAY) {

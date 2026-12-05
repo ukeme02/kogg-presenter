@@ -1652,7 +1652,8 @@ function fitProjectorPreview(box,theme=box._previewTheme||outputPreviewTheme()){
   box.style.setProperty('--preview-label-clearance',label?`calc(${label.offsetHeight}px + .5%)`:'0px');
  }
  const words=box.querySelector('.preview-words')||content;
- const maxH=box.clientHeight*(lower ? .22 : box.classList.contains('preview-has-tag') ? .50 : box.classList.contains('preview-has-alert') ? .68 : .82),maxW=Math.ceil(box.clientWidth*(lower?.86:.92));let low=1,high=theme.fillScreen===false?box.clientHeight*(Number(theme.fontSize)||15)/100:box.clientHeight*.8;
+ const scale=lower?(box._lowerSlideScale||1):1;
+ const maxH=box.clientHeight*(lower ? .22*scale : box.classList.contains('preview-has-tag') ? .50 : box.classList.contains('preview-has-alert') ? .68 : .82),maxW=Math.ceil(box.clientWidth*(lower?.86:.92));let low=1,high=theme.fillScreen===false?Math.max(1,box.clientHeight*(Number(theme.fontSize)||15)*scale/100):box.clientHeight*.8;
  for(let i=0;i<11;i++){const mid=(low+high)/2;content.style.fontSize=mid+'px';if(words.scrollHeight<=maxH&&words.scrollWidth<=maxW)low=mid;else high=mid;}
  content.style.fontSize=(low*Math.max(.2,Math.min(1,Number(theme.fontScale)||1)))+'px';
 }
@@ -1663,7 +1664,11 @@ function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,fal
  const lower=layout.startsWith('lower-')||layout==='broadcast-lower';
  const placement=window.KOGGStream?.lowerThirdSettings(state.lowerThirdSettings);
  const showLabel=lower?(placement?.showLabel??(theme.showLabel!==false)):theme.showLabel!==false;
- if(placement)box.style.setProperty?.('--preview-lower-inset',placement.slideInset+'%');
+ if(placement){
+  box._lowerSlideScale=placement.slideScale/100;
+  box.style.setProperty?.('--preview-lower-inset',placement.slideInset+'%');
+  box.style.setProperty?.('--preview-lower-height',26*box._lowerSlideScale+'%');
+ }
  box.classList.toggle('preview-broadcast-lower',layout==='broadcast-lower');
  box.classList.toggle('preview-output-lower',layout.startsWith('lower-'));
  box.classList.toggle('preview-output-transparent',layout.endsWith('-transparent'));

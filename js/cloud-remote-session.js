@@ -3,8 +3,28 @@
  const failed=['CHANNEL_ERROR','TIMED_OUT','CLOSED','closed'];
  const actions=['next','previous','blank','resume'];
  const extendedActions=['jump','logo','deck-list','select-deck','play-video','pause-video','restart-video'];
- function validCommand(action,value,offset,extended){
+ const workspaceReads=['scripture-books','scripture-verses','quick-find','lyrics-find','lyrics-online','lyrics-open'];
+ const workspaceWrites=['scripture-display','quick-display','quick-select','lyrics-display','lyrics-apply','lyrics-apply-live'];
+ const queryActions=['quick-find','quick-display','lyrics-find','lyrics-online'];
+ const selectionActions=['quick-select','lyrics-open','lyrics-display'];
+ const editActions=['lyrics-apply','lyrics-apply-live'];
+ const contentActions=workspaceReads.concat(workspaceWrites);
+ const slowActions=['scripture-verses','scripture-display','quick-display','quick-select','lyrics-online','lyrics-open','lyrics-display'];
+ const readAction=action=>action==='deck-list'||workspaceReads.includes(action);
+ function validCommand(action,value,offset,extended,workspace){
   if(actions.includes(action))return true;
+  if(extended&&workspace&&contentActions.includes(action)){
+   if(action==='scripture-books')return true;
+   if(queryActions.includes(action))return typeof value==='string'&&value.length<=100;
+   if(selectionActions.includes(action))return typeof value==='string'&&/^[a-zA-Z0-9-]{12,80}$/.test(value);
+   if(action==='scripture-verses'||action==='scripture-display')return !!value&&
+    typeof value.edition==='string'&&value.edition.length<=150&&
+    Number.isInteger(value.book)&&value.book>=0&&value.book<66&&
+    Number.isInteger(value.chapter)&&value.chapter>=1&&value.chapter<=150&&
+    (action==='scripture-verses'||(Number.isInteger(value.verse)&&value.verse>=1&&value.verse<=500));
+   if(editActions.includes(action))return !!value&&typeof value.token==='string'&&/^[a-zA-Z0-9-]{12,80}$/.test(value.token)&&
+    typeof value.text==='string'&&value.text.length<=10000&&new TextEncoder().encode(JSON.stringify(value)).length<=10000;
+  }
   if(!extended||!extendedActions.includes(action))return false;
   if(action==='jump'||action==='select-deck')return typeof value==='string'&&value.length<=(action==='jump'?100:240)&&value.trim().length>0;
   if(action==='deck-list')return typeof value==='string'&&value.length<=100&&Number.isSafeInteger(offset)&&offset>=0;
@@ -37,7 +57,7 @@
    if(nextSlides!==slides||keys.length!==Object.keys(view).length||keys.some(key=>next[key]!==view[key])){
     slides=nextSlides;view=next;revision++;
    }
-   return {type:'state',...view,extended:!!o.extended,revision};
+  return {type:'state',...view,extended:!!o.extended,...(o.workspace?{workspace:true}:{}),revision};
   }
   async function sendState(session,state){
    await session.send(state);
@@ -85,12 +105,19 @@
      if(!handled.has(packet.id)){
       const task=(async()=>{
        let error='',catalog;refresh();
-       if(busy)error='Another command is still finishing.';
-       else if(packet.action!=='deck-list'&&packet.revision!==revision)error='Output changed. Review the preview and try again.';
-       else if(!validCommand(packet.action,packet.value,packet.offset,o.extended))error='Unsupported command.';
-       else {busy=true;try{catalog=await o.execute(packet.action,packet.value,packet.offset);}catch(e){error=e.message||'The command could not finish.';}finally{if(run===generation)busy=false;}}
+       const read=readAction(packet.action);
+       if(!validCommand(packet.action,packet.value,packet.offset,o.extended,o.workspace))error='Unsupported command.';
+       else if(!read&&busy)error='Another command is still finishing.';
+       else if(!read&&packet.revision!==revision)error='Output changed. Review the preview and try again.';
+       else {
+        if(!read)busy=true;
+        try{catalog=await o.execute(packet.action,packet.value,packet.offset,()=>run===generation&&connection===session&&ready&&!expired(pair,now));}
+        catch(e){error=e.message||'The command could not finish.';}
+        finally{if(!read&&run===generation)busy=false;}
+       }
        if(packet.action==='deck-list'&&!error)return {type:'ack',id:packet.id,ok:true,message:'Choose a deck to display.',catalog};
-       return {type:'ack',id:packet.id,ok:!error,message:error||'Operator confirmed.',state:refresh()};
+       return {type:'ack',id:packet.id,ok:!error,message:error||catalog?.message||'Operator confirmed.',
+        ...(catalog?{catalog}:{}),...(read&&catalog?{}:{state:refresh()})};
       })();
       handled.set(packet.id,task);if(handled.size>200)handled.delete(handled.keys().next().value);
      }
@@ -114,7 +141,7 @@
   let pair=o.pair,connection=null,generation=0,revision=-1,seen=0,ready=false,stopped=true,timer=null,pending=null,lastState=null,pinging=null;
   const status=message=>o.onStatus?.(message);
   function active(){return !!connection&&ready&&!stopped&&seen>0&&now()-seen<STALE_MS;}
-  function draw(){o.onState?.(lastState,{active:active(),pending:!!pending});}
+  function draw(){o.onState?.(lastState,{active:active(),pending:!!pending,reading:pending?.read===true});}
   function accept(state){
    if(!Number.isInteger(state?.revision)||state.revision<revision)return;
    const changed=revision!==state.revision,wasActive=active();
@@ -163,15 +190,18 @@
   }
   async function command(action,value,offset=0){
    if(expired(pair,now)){stop('Pairing expired. Scan a new code from the laptop.',true);return false;}
-   if(!active()||pending)return false;
-   if(!validCommand(action,value,offset,lastState?.extended))return false;
+   const interrupt=pending?.read&&(actions.includes(action)||action==='logo');
+   if(!active()||(pending&&!interrupt))return false;
+   if(!validCommand(action,value,offset,lastState?.extended,lastState?.workspace))return false;
    if(['next','previous'].includes(action)&&lastState?.mode!=='normal')return false;
+   if(interrupt){clear(pending.timer);pending.resolve(false);pending=null;}
    const run=generation,id=(o.uuid||(()=>crypto.randomUUID()))(),session=connection;
    let resolve;const result=new Promise(r=>resolve=r);
-   pending={id,resolve,timer:set(()=>{if(pending?.id!==id)return;pending=null;seen=0;status('No confirmation received. Check the laptop before trying again.');draw();resolve(false);},ACK_MS)};
+   pending={id,resolve,read:readAction(action),timer:set(()=>{if(pending?.id!==id)return;pending=null;seen=0;status('No confirmation received. Check the laptop before trying again.');draw();resolve(false);},slowActions.includes(action)?22000:ACK_MS)};
    status('Sending…');draw();
    const packet={type:'command',id,action,revision};
    if(['jump','select-deck','deck-list'].includes(action))packet.value=value.trim();
+   if(contentActions.includes(action)&&value!==undefined)packet.value=value;
    if(action==='deck-list')packet.offset=offset;
    // A transport failure may arrive after delivery. Keep the acknowledgement window open.
    Promise.resolve().then(()=>{if(run===generation&&pending?.id===id)return session.send(packet);}).catch(()=>{

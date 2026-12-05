@@ -14,3 +14,50 @@
 #remoteDecks{margin-top:12px;padding:12px;border:1px solid #354b6b;border-radius:12px;background:#0b1220}
 .remote-form{margin-top:16px}.remote-form label{display:block;margin-bottom:5px;font-size:13px;font-weight:700}.remote-form>div{display:flex;gap:8px}.remote-form input{flex:1;min-width:0;padding:8px 10px;font:inherit;color:inherit;background:#080d17;border:1px solid #526b8c;border-radius:10px}.remote-form input::placeholder{color:#a9bdd8}.remote-form input:focus-visible{outline:2px solid #9cbfff;outline-offset:2px}
 #remoteDeckForm{margin-top:0}.remote-decks{display:grid;gap:6px}.remote-decks button{text-align:left;background:#1d3559;overflow-wrap:anywhere}.remote-decks small{margin-top:3px}
+
+main{padding-top:14px}
+.remote-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 7px}
+.remote-heading h1{margin:0}
+#remoteStatus{min-height:0;margin:7px 0 10px}
+.remote-preview{aspect-ratio:auto;min-height:112px;max-height:160px;padding:12px 14px;border-radius:12px}
+.remote-preview p{margin:6px 0 3px}
+.remote-nav{gap:6px;margin-top:7px}
+.remote-nav button{min-height:46px;padding:8px 9px}
+.remote-display button{min-height:42px}
+#remoteTools{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#remoteTools button,#remoteLyricsEdit button{min-height:44px;font-size:13px;padding:6px 9px;border-radius:9px}
+#remoteTools>.remote-nav:has(#remoteDeckToggle){order:3;margin:0}
+#remoteTools>.remote-nav:has(#remoteDeckToggle):not(:has(#remoteSpeak:not([hidden]))) #remoteDeckToggle{grid-column:1/-1}
+#remoteDecks{order:4;margin:0;padding:9px}
+#remoteVideo{order:5;margin:0}
+#remoteWorkspace{order:1;display:grid;gap:8px;padding:8px;background:#0b1220;border:1px solid #354b6b;border-radius:12px}
+.remote-workspace-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#remoteTools .remote-workspace-tabs button{background:#151f32;border-color:#354b6b}
+#remoteTools .remote-workspace-tabs button[aria-pressed=true],#remoteTools button[aria-current=true],.remote-result button[aria-pressed=true]{background:#214d9a;border-color:#8bb9ff}
+#remoteWorkspace .remote-form{margin:0}
+#remoteQuickPane .remote-form label{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#remoteWorkspace .remote-form>div{gap:5px}
+#remoteWorkspace input,#remoteLyricsEdit textarea{min-width:0;min-height:44px;font-size:16px}
+#remoteWorkspace #remoteSpeak{background:#243b60}
+#remoteWorkspace #remoteSpeak[aria-pressed=true]{background:#703349}
+#remoteWorkspaceStatus,#remoteVoiceStatus,#remoteEditStatus{margin:0}
+#remoteWorkspaceStatus:empty,#remoteEditStatus:empty{display:none}
+.remote-results{display:grid;gap:5px;max-height:240px;overflow:auto;overscroll-behavior:contain}
+.remote-results:not(:empty),#remoteLyricsOnline{margin-top:6px}
+.remote-result{display:flex;gap:5px}
+.remote-result button:first-child{flex:1;min-width:0;text-align:left;background:#1d3559;overflow-wrap:anywhere}
+.remote-result button:last-child:not(:first-child),#remoteLyricsOnline,#remotePickBack{background:#172840}
+.remote-picker-head{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#remotePickHint{margin:2px 0 6px}
+#remoteBookSearch,#remoteLyricsEdit textarea{width:100%;padding:8px;border:1px solid #526b8c;border-radius:9px;background:#080d17;color:#edf4ff}
+.remote-pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:5px;max-height:min(34dvh,285px);overflow:auto;overscroll-behavior:contain;padding:2px;margin-top:6px}
+.remote-pick-grid.remote-pick-books{grid-template-columns:repeat(3,minmax(0,1fr))}
+.remote-pick-grid button{background:#1d3559;overflow-wrap:anywhere}
+#remoteLyricsEdit{width:min(500px,calc(100% - 22px));max-height:calc(100dvh - 28px);padding:12px;border:1px solid #526b8c;border-radius:12px;background:#101725;color:#edf4ff}
+#remoteLyricsEdit::backdrop{background:#070a13b8}
+#remoteLyricsEdit h2{margin:0;font-size:18px}
+#remoteLyricsEdit textarea{max-height:40dvh;resize:vertical}
+.remote-edit-label{font-size:12px}
+.remote-edit-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
+#remoteApplyLyrics{background:#243b60}
+@media(max-width:360px){main{padding-inline:10px}#remoteTools button{padding-inline:5px}.remote-pick-grid.remote-pick-books{grid-template-columns:repeat(2,minmax(0,1fr))}}

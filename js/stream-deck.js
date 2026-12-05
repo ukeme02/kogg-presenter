@@ -38,11 +38,12 @@
   'lower-transparent':$('displayLowerTransparent'),
   auto:$('displayUseSlide'),
  };
- const displayControls={slideInset:'displaySlideInset',tagInset:'displayTagInset',tagEdge:'displayTagEdge',showLabel:'displayShowReference'};
+ const displayControls={slideInset:'displaySlideInset',slideScale:'displaySlideScale',tagInset:'displayTagInset',tagEdge:'displayTagEdge',showLabel:'displayShowReference'};
+ const sliders=new Set(['slideInset','slideScale','tagInset']);
  function refreshInsetLabel(id){$(`${id}Value`).textContent=`${$(id).value}%`;}
  for(const [key,id] of Object.entries(displayControls)){
   const field=$(id);
-  if(key.endsWith('Inset'))field.addEventListener('input',()=>refreshInsetLabel(id));
+  if(sliders.has(key))field.addEventListener('input',()=>refreshInsetLabel(id));
   field.addEventListener('change',()=>{
    const value=key==='showLabel'?field.checked:field.value;
    pushLive({lowerThirdSettings:M.lowerThirdSettings({...live.lowerThirdSettings,[key]:value})});
@@ -59,12 +60,18 @@
   read();
   if(live.lowerThird?.on)pushLive({lowerThird:{...live.lowerThird,position:state.position}});
  });
+ $('displayTagSize').addEventListener('change',()=>{
+  $('streamSize').value=$('displayTagSize').value;
+  read();
+  if(live.lowerThird?.on)pushLive({lowerThird:{...live.lowerThird,size:state.size}});
+ });
  $('btnDisplayShowTag').addEventListener('click',()=>{
   try{
-   const patch=M.tag({...state,...(live.lowerThird?.on?live.lowerThird:{}),position:$('displayTagPosition').value,l1:$('displayTagLine1').value,l2:$('displayTagLine2').value},live);
+   const patch=M.tag({...state,...(live.lowerThird?.on?live.lowerThird:{}),position:$('displayTagPosition').value,size:$('displayTagSize').value,l1:$('displayTagLine1').value,l2:$('displayTagLine2').value},live);
    $('ltLine1').value=patch.lowerThird.l1;
    $('ltLine2').value=patch.lowerThird.l2;
    $('streamPosition').value=patch.lowerThird.position;
+   $('streamSize').value=patch.lowerThird.size;
    read();
    pushLive(patch);
    $('displayTagStatus').textContent='Name tag is live.';
@@ -83,12 +90,13 @@
   for(const [key,id] of Object.entries(displayControls)){
    if(key==='showLabel')$(id).checked=settings.showLabel??outputPreviewTheme().showLabel!==false;
    else $(id).value=String(settings[key]);
-   if(key.endsWith('Inset'))refreshInsetLabel(id);
+   if(sliders.has(key))refreshInsetLabel(id);
   }
   const tag=live.lowerThird?.on?live.lowerThird:state;
   $('displayTagLine1').value=tag.l1||'';
   $('displayTagLine2').value=tag.l2||'';
   $('displayTagPosition').value=M.look(tag).position;
+  $('displayTagSize').value=M.look(tag).size;
   $('displayGraphicsTarget').value=M.normalise(live.broadcast).graphicsTarget;
   $('displayTagStatus').textContent='';
   layoutDialog.showModal();

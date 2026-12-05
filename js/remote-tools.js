@@ -21,8 +21,11 @@
   const results=$('remoteDeckList'),deckPrev=$('remoteDeckPrev'),deckNext=$('remoteDeckNext');
   const jumpInput=$('remoteJumpInput'),Recognition=scope.SpeechRecognition||scope.webkitSpeechRecognition;
   const voiceAvailable=!!Recognition&&scope.isSecureContext!==false;
-  let interactive=false,lastState=null,speech=null,deckQuery='',catalog=null;
+  let interactive=false,navigation=false,lastState=null,speech=null,deckQuery='',catalog=null;
   speak.hidden=!voiceAvailable;
+  const navigationActions=['next','previous','blank','resume','logo'];
+  const workspace=scope.KOGGRemoteWorkspace?.create({send:command,canSend:()=>interactive,
+   feedback:()=>$('remoteStatus').textContent,jumpInput});
   function voiceMessage(message){voiceStatus.textContent=message;voiceStatus.hidden=!message;}
   function stopVoice(){
    if(!speech)return;
@@ -33,7 +36,7 @@
   }
   async function command(action,value,offset){stopVoice();return await send(action,value,offset);}
   function disabled(action,state){
-   if(!interactive)return true;
+   if(!(navigationActions.includes(action)?navigation:interactive))return true;
    if(action==='next')return state.mode!=='normal'||!state.scripture&&state.index>=state.total-1;
    if(action==='previous')return state.mode!=='normal'||!state.scripture&&state.index<=0;
    if(action==='blank')return state.mode==='blank';
@@ -51,6 +54,7 @@
   }
   function deckVisibility(open){deckPanel.hidden=!open;deckToggle.setAttribute('aria-expanded',String(open));}
   function receiveCatalog(data){
+   if(data?.kind){workspace?.accept(data);return;}
    if(!lastState?.extended||!Array.isArray(data?.decks))return;
    catalog=data;
    $('remoteDeckStatus').textContent=data.total?`${data.offset+1}–${data.offset+data.decks.length} of ${data.total} decks`:'No matching decks on the laptop.';
@@ -72,6 +76,11 @@
   }
   function applySpeech(transcript){
    const intent=speechIntent(transcript);
+   if(lastState?.workspace&&workspace&&transcript.trim()&&intent?.action!=='deck-list'){
+    const action=intent&&intent.action!=='jump'?intent.action:'';
+    workspace.receiveSpeech(intent?.value||transcript.trim().replace(/[,.!?]+$/,'').slice(0,100),action);
+    voiceMessage('Review what you said, then tap Go live.');return;
+   }
    if(!intent){voiceMessage('Try “Next”, “Show logo”, “Slide three” or “John three sixteen”.');return;}
    if(intent.action==='deck-list'){deckSearch.value=intent.value;findDecks(intent.value);return;}
    if(intent.action==='jump'){jumpInput.value=intent.value;submitJump();return;}
@@ -99,11 +108,13 @@
    }catch{stopVoice();voiceMessage('Speech is unavailable. Type a reference or use the controls below.');}
   }
   async function submitJump(){
+   if(lastState?.workspace&&workspace)return workspace.goLive();
    const value=jumpInput.value.trim();
    if(value&&await command('jump',value)&&jumpInput.value.trim()===value)jumpInput.value='';
   }
-  function render(state,{active,pending}){
+  function render(state,{active,pending,reading}){
    interactive=!!state&&active&&!pending;
+   navigation=!!state&&active&&(!pending||reading);
    if(speech&&(!interactive||state.revision!==lastState?.revision))stopVoice();
    lastState=state;
    $('remoteConnection').textContent=pending?'SENDING':active?badge:'NOT CONNECTED';
@@ -113,9 +124,11 @@
    $('remoteText').textContent=({blank:'Screen is blank',logo:'Logo screen',countdown:'Countdown running'})[state?.mode]||state?.text||'';
    $('remotePosition').textContent=state?.total?(state.index+1)+' / '+state.total:'';
    tools.hidden=!state?.extended;$('remoteLogo').hidden=tools.hidden;$('remoteVideo').hidden=tools.hidden||!state?.video;
-   speak.disabled=deckToggle.disabled=jumpInput.disabled=$('remoteJumpButton').disabled=deckSearch.disabled=$('remoteDeckSubmit').disabled=!interactive;
+   speak.disabled=deckToggle.disabled=$('remoteJumpButton').disabled=deckSearch.disabled=$('remoteDeckSubmit').disabled=!interactive;
+   jumpInput.disabled=state?.workspace?!active:!interactive;
    if(!state?.extended){catalog=null;results.replaceChildren();deckVisibility(false);}
    buttons.forEach(button=>{button.disabled=disabled(button.dataset.command,state);});deckButtons();
+   workspace?.render(state,active);
   }
   buttons.forEach(button=>button.addEventListener('click',()=>command(button.dataset.command)));
   speak.addEventListener('click',startVoice);

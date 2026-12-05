@@ -113,7 +113,7 @@ async function smoke(directory) {
     await context.route('**/api/lyrics?**',route=>{
       const query=new URL(route.request().url()).searchParams;
       if(query.get('action')==='import')return route.fulfill({json:{song:{...onlineFixture,pending:false,lyrics:'Opening online line\n\nNext online slide',source:{...onlineFixture.source,credits:'Fixture credit'}}}});
-      return route.fulfill({json:{items:query.get('provider')==='hymnary'?[onlineFixture]:[]}});
+      return route.fulfill({json:{items:query.get('provider')==='hymnary'||query.get('action')==='search'?[onlineFixture]:[],available:true}});
     });
     await operator.locator('#lyricsOnlineTab').click();
     await operator.locator('#lyricsSearchScope').selectOption('christian');
@@ -163,6 +163,12 @@ async function smoke(directory) {
     assert.equal(offer.hostname, 'kogg-presenter.pages.dev');
     const phone = await context.newPage();
     await phone.setViewportSize({width:390,height:844});
+    await phone.addInitScript(()=>{
+      window.SpeechRecognition=class{
+        start(){this.onresult({results:[[{transcript:'Romans eight twenty eight'}]]});}
+        abort(){}
+      };
+    });
     await phone.goto(origin + '/wifi-remote/' + offer.hash);
     await phone.waitForFunction(() => document.querySelector('#wifiReply').value.length > 0);
     await operator.locator('#wifiManual').evaluate(details => { details.open = true; });
@@ -173,11 +179,63 @@ async function smoke(directory) {
     await output.waitForFunction(() => document.querySelector('#slideText').style.display === 'none');
     await phone.locator('[data-command=resume]').click();
     await output.waitForFunction(() => document.querySelector('#slideText').style.display !== 'none');
+    await phone.locator('[data-workspace=scripture]').click();
+    await phone.getByRole('button',{name:'John',exact:true}).click();
+    await phone.getByRole('button',{name:'Chapter 3',exact:true}).click();
+    await phone.getByRole('button',{name:'Verse 17',exact:true}).click();
+    await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('John 3:17'));
+    await phone.locator('[data-workspace=quick]').click();
+    await phone.locator('#remoteSpeak').click();
+    await phone.locator('#remoteQuickResults').getByText('Romans 8:28',{exact:true}).waitFor();
+    assert.match(await output.locator('#slideLabel').textContent(),/John 3:17/);
+    await phone.locator('#remoteJumpButton').click();
+    await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('Romans 8:28'));
+    await phone.locator('#remoteJumpInput').fill('God so loved the world');
+    await phone.locator('#remoteQuickResults').getByText('John 3:16',{exact:true}).click();
+    assert.match(await output.locator('#slideLabel').textContent(),/Romans 8:28/);
+    await phone.locator('#remoteJumpButton').click();
+    await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('John 3:16'));
+
+    await phone.locator('[data-workspace=lyrics]').click();
+    await phone.locator('#remoteLyricsSearch').fill('Online review fixture');
+    await phone.locator('#remoteLyricsOnline').click();
+    await phone.locator('#remoteLyricsResults').getByRole('button',{name:'Edit Online review fixture'}).click();
+    await phone.locator('#remoteLyricsEdit').waitFor();
+    assert.match(await phone.locator('#remoteEditText').inputValue(),/Opening online line/);
+    await phone.locator('#remoteLyricsEdit').getByRole('button',{name:'Cancel'}).click();
+    assert.match(await output.locator('#slideLabel').textContent(),/John 3:16/);
+    await phone.locator('#remoteLyricsSearch').fill('Community hymn fixture');
+    await phone.locator('#remoteLyricsResults').getByRole('button',{name:'Edit Community hymn fixture'}).first().click();
+    await phone.locator('#remoteEditText').fill('Phone edit stays private\n\nSecond phone slide');
+    await phone.locator('#remoteApplyLyrics').click();
+    await phone.locator('#remoteLyricsEdit').waitFor({state:'hidden'});
+    assert.match(await output.locator('#slideLabel').textContent(),/John 3:16/);
+    await phone.locator('#remoteLyricsSearch').fill('Phone edit stays private');
+    await phone.locator('#remoteLyricsResults').getByRole('button',{name:'Edit Community hymn fixture'}).click();
+    await phone.locator('#remoteDisplayLyrics').click();
+    await output.waitForFunction(() => document.querySelector('#slideContent').textContent.includes('Second phone slide'));
+    await phone.locator('[data-command=next]').waitFor({state:'visible'});
+    assert.equal(await phone.locator('[data-command=next]').isEnabled(),true);
+    await phone.locator('[data-command=next]').click();
+    await output.waitForFunction(() => document.querySelector('#slideContent').textContent.includes('Phone edit stays private'));
+    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await operator.locator('#wifiStop').click();
     await phone.waitForFunction(() => document.querySelector('#remoteConnection').dataset.connected === 'false');
     await phone.waitForFunction(() => document.querySelector('#wifiOfflineStatus').textContent.includes('Phone ready offline'));
     await operator.locator('#btnClosePhoneRemote').click();
-    console.log('PASS phone pairing, Blank, Resume and disconnect over real WebRTC');
+    console.log('PASS real WebRTC phone pairing, Scripture in three taps, private voice Quick Go, remembered words, lyric edits, and live controls');
+
+    await operator.locator('#btnDisplayLayout').click();
+    await operator.locator('#displayLowerTransparent').click();
+    await output.waitForFunction(() => document.body.classList.contains('output-lower-transparent'));
+    const initialLower=await output.locator('#slideText').boundingBox();
+    await operator.locator('#btnDisplayLayout').click();
+    await operator.locator('#displaySlideScale').fill('25');
+    await output.waitForFunction(() => document.documentElement.style.getPropertyValue('--lower-slide-scale')==='0.25');
+    const compactLower=await output.locator('#slideText').boundingBox();
+    assert.ok(compactLower.height<initialLower.height*.4);
+    await operator.locator('#btnCloseDisplayLayout').click();
+    console.log('PASS lower-third slider shrinks the actual transparent output to the compact setting');
 
     await context.setOffline(true);
     await operator.goto(origin + '/index.html');

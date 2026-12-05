@@ -1876,6 +1876,8 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 .preview-tag[data-style=minimal]{background:#000d;border-left:0;border-bottom:2px solid var(--lt-accent,#4f8cff)}
 .preview-tag[data-style=centered]{text-align:center;border-left:0;border-top:2px solid var(--lt-accent,#4f8cff);border-radius:8px}
 .preview-tag[data-size=small]{font-size:clamp(8px,1vw,13px)}.preview-tag[data-size=large]{font-size:clamp(11px,1.5vw,20px)}
+.preview-tag[data-size=compact]{font-size:clamp(6px,.6vw,9px);padding:1% 2%}
+.preview-tag[data-size=compact] small{font-size:.8em}
 
 .stream-body a{color:#83b7ff}.light .stream-body a{color:#174ea6}
 
@@ -1996,7 +1998,7 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 .preview-has-alert .preview-tag[data-edge=bottom]{bottom:calc(var(--preview-tag-inset,3%) + 10%)}
 .preview-tag[data-edge=top]{top:var(--preview-tag-inset,3%);bottom:auto}
 :is(.preview-output-lower,.preview-broadcast-lower){--preview-caption-bottom:calc(var(--preview-lower-inset,2%) + var(--preview-lower-clearance,0px))}
-:is(.preview-output-lower,.preview-broadcast-lower) .preview-content{position:absolute;box-sizing:border-box;left:4%;bottom:calc(var(--preview-caption-bottom) + var(--preview-label-clearance,0px));width:92%;height:26%;max-height:26%;padding:0 3%;margin:0;display:flex;align-items:center;justify-content:center;background:rgba(5,14,30,.9);color:#fff;border-radius:4px}
+:is(.preview-output-lower,.preview-broadcast-lower) .preview-content{position:absolute;box-sizing:border-box;left:4%;bottom:calc(var(--preview-caption-bottom) + var(--preview-label-clearance,0px));width:92%;height:var(--preview-lower-height,26%);max-height:var(--preview-lower-height,26%);padding:0 3%;margin:0;display:flex;align-items:center;justify-content:center;background:rgba(5,14,30,.9);color:#fff;border-radius:4px}
 :is(.preview-output-lower,.preview-broadcast-lower) .preview-caption{left:7%;right:7%;bottom:var(--preview-caption-bottom);padding:.3% 1%;color:#fff;background:rgba(5,14,30,.9)}
 .preview-output-transparent .preview-content,.preview-output-transparent .preview-caption{background:transparent;text-shadow:0 1px 3px #000,0 0 6px #000}
 

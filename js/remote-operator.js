@@ -2,6 +2,142 @@
 (()=>{'use strict';
  const planIds=new Map(),pageSize=10;
  const videoActions={'play-video':'play','pause-video':'pause','restart-video':'restart'};
+ const picks=new Map(),editors=new Map();
+ function keep(map,data,limit=60){
+  const id=globalThis.crypto?.randomUUID?.()||uid();map.set(id,data);
+  if(map.size>limit)map.delete(map.keys().next().value);
+  return id;
+ }
+ function lyricsState(){
+  const temporary=lyricSession.songs,ids=new Set(temporary.map(song=>song.id));
+  return temporary.concat(songs.filter(song=>!ids.has(song.id)));
+ }
+ function quickInput(value){return value.trim().replace(/^(?:go to|show|read|present)\s+/i,'');}
+ function spokenReference(query){
+  const words=query.toLowerCase().replace(/\b(?:chapters?|verses?)\b/g,' ').replace(/\b(?:through|to)\b/g,' - ').trim().split(/\s+/);
+  return parseQuickRef(numberize(words).join(' '));
+ }
+ function findQuick(value){
+  const query=quickInput(value);
+  if(!query)return [];
+  if(/^(?:slide\s+.+|\d+)$/i.test(query))return [{type:'slide',label:query,snippet:'Jump within the current deck',value:query}];
+  const spoken=spokenReference(query);
+  if(spoken&&!parseQuickRef(query)){
+   const label=bible.books[spoken.bookIdx].name+' '+spoken.ch+':'+spoken.vFrom+(spoken.vFrom!==spoken.vTo?'-'+spoken.vTo:'');
+   return [{type:'scripture',label,ref:spoken}];
+  }
+  return quickSearch(query);
+ }
+ function quickList(value){
+  return {kind:'quick',query:value,results:findQuick(value).map(item=>({
+   token:keep(picks,{kind:'quick',item,edition:loadedBibleFile}),label:item.label.slice(0,150),
+   detail:item.type==='scripture'&&bible?.provider?'Scripture':String(item.snippet||item.type).slice(0,120)
+  }))};
+ }
+ function requireCurrent(current,before){
+  if(!current()||(before&&before!==live))throw Error('Output changed or the remote disconnected. Try again.');
+ }
+ async function displayQuick(item,current){
+  const before=live;
+  if(item.type==='slide'){await jump(item.value,current);return;}
+  if(item.type==='scripture'){
+   await prepareChapter({edition:loadedBibleFile,book:item.ref.bookIdx,chapter:item.ref.ch});
+   requireCurrent(current,before);
+   if(!await goLiveScripture(item.ref,before))throw Error('The passage could not be displayed in this Bible.');
+   return;
+  }
+  requireCurrent(current,before);
+  if(item.type==='song'){
+   const song=lyricsState().find(candidate=>candidate.id===item.song.id);
+   if(!song||!presentLyricsSong(song))throw Error('The song could not be displayed. Search again.');
+   return;
+  }
+  if(item.type==='service'){
+   const index=service.findIndex(entry=>entry.id===item.id);
+   if(index>=0&&await presentServiceItems(service,index)!==false&&live!==before)return;
+  }
+  if(item.type==='plan'){
+   const plan=LS.get(K.plans,{})[item.plan];
+   if(Array.isArray(plan)&&await presentServiceItems(plan)!==false&&live!==before)return;
+  }
+  throw Error('This item is no longer available. Search again.');
+ }
+ function books(){
+  if(!bible)throw Error('Open a Bible on the laptop first.');
+  return {kind:'books',edition:loadedBibleFile,name:translationName(loadedBibleFile),books:bible.books.flatMap((book,index)=>
+   book.chapters.length?[{index,name:(book.localName||book.name).slice(0,70),standard:book.name.slice(0,50),count:book.chapters.length}]:[])};
+ }
+ async function prepareChapter({edition,book,chapter}){
+  const active=bible;
+  if(!active||edition!==loadedBibleFile)throw Error('The laptop changed Bible editions. Open the Scripture picker again.');
+  const selected=active.books[book];
+  if(!Array.isArray(selected?.chapters[chapter-1]))throw Error('This chapter is unavailable in the selected Bible.');
+  if(active.provider&&!window.KOGGBibles.chapterReady(active,book,chapter))await window.KOGGBibles.ensureChapter(active,book,chapter);
+  if(bible!==active||edition!==loadedBibleFile)throw Error('The laptop changed Bible editions. Open the Scripture picker again.');
+  return selected.chapters[chapter-1];
+ }
+ async function scripture(action,value,current){
+  if(action==='scripture-books')return books();
+  const before=live,verses=await prepareChapter(value);
+  if(action==='scripture-verses')return {kind:'verses',...value,verses:verses.flatMap((text,index)=>text?.trim()?[index+1]:[])};
+  requireCurrent(current,before);
+  const ref={bookIdx:value.book,ch:value.chapter,vFrom:value.verse,vTo:value.verse};
+  if(!verses[value.verse-1]?.trim()||!await goLiveScripture(ref,before))throw Error('This verse is unavailable in the selected Bible.');
+ }
+ function songResults(entries,query){
+  return {kind:'lyrics',query,results:entries.map(({song,source})=>({
+   token:keep(picks,{kind:'lyrics',source,id:song.id,song:source==='online'?song:null}),
+   label:String(song.title).slice(0,150),detail:[song.author,source==='online'?song.source?.name:source==='draft'?'Current draft':isHymnSong(song)?'Offline hymn':'Saved song'].filter(Boolean).join(' · ').slice(0,180)
+  }))};
+ }
+ async function lyricsSearch(action,value){
+  const query=value.trim(),words=query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if(action==='lyrics-online'){
+   if(query.length<3)throw Error('Enter at least three characters to search online.');
+   if(!navigator.onLine)throw Error('The laptop is offline. Search saved lyrics instead.');
+   const result=await window.KOGGLyricsSources.search(query,{signal:AbortSignal.timeout(14000)});
+   if(result.available===false&&!result.items?.length)throw Error('The online lyrics sources could not be reached.');
+   return songResults((result.items||[]).slice(0,8).map(song=>({song,source:'online'})),query);
+  }
+  const draft=editorSong(),items=lyricsState().map(song=>({song,source:'library'}));
+  if(draft.lyrics.trim())items.unshift({song:draft,source:'draft'});
+  return songResults(items.filter(({song})=>{
+   const text=[song.title,song.author,song.lyrics].join(' ').toLocaleLowerCase();
+   return words.every(word=>text.includes(word));
+  }).slice(0,10),query);
+ }
+ async function selectedSong(token){
+  const pick=picks.get(token);
+  if(pick?.kind!=='lyrics')throw Error('This song selection expired. Search again.');
+  const song=pick.source==='draft'?editorSong():pick.source==='online'?
+   await window.KOGGLyricsSources.lookup(pick.song,{signal:AbortSignal.timeout(14000)}):lyricsState().find(candidate=>candidate.id===pick.id);
+  if(!song?.lyrics?.trim())throw Error('Lyrics are unavailable for this result.');
+  return song.linesPerSlide||isHymnSong(song)?song:LY.prepare(song,4,{smart:true});
+ }
+ async function lyricsAction(action,value,current){
+  const before=live;
+  if(action==='lyrics-apply'||action==='lyrics-apply-live'){
+   const item=editors.get(value.token);
+   if(!item||item.mode!==workMode()||item.draft!==JSON.stringify(editorSong()))throw Error('The laptop lyrics draft changed. Reopen the song before applying.');
+   const sections=LY.parse(value.text);
+   if(!sections.length)throw Error('Add lyrics before applying this edit.');
+   requireCurrent(current,before);
+   const order=sections.length===LY.parse(item.song.lyrics).length?item.song.order:[];
+   openSongEditor({...item.song,lyrics:value.text,linesPerSlide:item.song.linesPerSlide||4,order});
+   editors.delete(value.token);
+   if(action==='lyrics-apply-live')displayLyrics(0);
+   return {kind:'notice',message:action==='lyrics-apply'?'Lyrics applied to the laptop draft.':'Edited lyrics are live.'};
+  }
+  const song=await selectedSong(value);
+  requireCurrent(current,action==='lyrics-display'?before:null);
+  if(action==='lyrics-display'){
+   if(!presentLyricsSong(song))throw Error('This song could not be displayed.');
+   return;
+  }
+  const token=keep(editors,{song,draft:JSON.stringify(editorSong()),mode:workMode()},8);
+  if(new TextEncoder().encode(JSON.stringify({token,text:song.lyrics})).length>10000)throw Error('This song is too long for the phone editor. Open Full edit on the laptop.');
+  return {kind:'editor',token,text:song.lyrics,title:String(song.title).slice(0,150)};
+ }
  function decks(){
   const entries=[],add=(id,title,type,present)=>entries.push({id,title:String(title||'Untitled deck'),type,present});
   if(service.some(item=>item.slides?.length)){
@@ -25,7 +161,7 @@
   const start=offset<matches.length?offset:0;
   return {offset:start,total:matches.length,decks:matches.slice(start,start+pageSize).map(({id,title,type})=>({id,title:title.slice(0,150),type}))};
  }
- async function jump(value){
+ async function jump(value,current=()=>true){
   const query=value.trim().toLowerCase().replace(/^(?:go to|show|read|present)\s+/,'');
   const slide=query.match(/^slide\s+(.+)$/)?.[1]??(/^\d+$/.test(query)?query:null);
   if(slide!==null){
@@ -33,16 +169,27 @@
    if(live.scripture||live.mode!=='normal'||!live.slides.length)throw Error('Open a slide deck before jumping to a slide number.');
    const index=Number(position)-1;
    if(!/^\d+$/.test(position)||index<0||index>=live.slides.length)throw Error('Choose a slide between 1 and '+live.slides.length+'.');
+   requireCurrent(current);
    if(!await showLiveSlide(index))throw Error('The slide could not be displayed. Check the current laptop output.');
    return;
   }
   if(!bible)throw Error('Open a Bible on the laptop first.');
-  const words=query.replace(/\b(?:chapters?|verses?)\b/g,' ').replace(/\b(?:through|to)\b/g,' - ').trim().split(/\s+/);
-  const reference=parseQuickRef(numberize(words).join(' '));
+  const reference=spokenReference(query);
   if(!reference)throw Error('Enter a valid reference, such as John 3:16.');
-  if(!await goLiveScripture(reference,live))throw Error('The passage could not be displayed. Check the Bible on the laptop.');
+  await displayQuick({type:'scripture',ref:reference},current);
  }
- async function execute(action,value,offset){
+ async function execute(action,value,offset,current=()=>true){
+  if(action.startsWith('scripture-'))return scripture(action,value,current);
+  if(action==='quick-find')return quickList(value);
+  if(action==='quick-display'||action==='quick-select'){
+   const found=action==='quick-select'?picks.get(value):null;
+   if(found&&(found.kind!=='quick'||found.edition!==loadedBibleFile))throw Error('The laptop changed its Bible. Search again.');
+   const item=action==='quick-select'?found?.item:findQuick(value)[0];
+   if(!item)throw Error('No matching reference, words, song or service item.');
+   return displayQuick(item,current);
+  }
+  if(action==='lyrics-find'||action==='lyrics-online')return lyricsSearch(action,value);
+  if(action.startsWith('lyrics-'))return lyricsAction(action,value,current);
   if(action==='deck-list')return listDecks(value,offset);
   if(action==='select-deck'){
    const deck=decks().find(entry=>entry.id===value);
@@ -56,7 +203,7 @@
    if(!controlLiveVideo(videoActions[action]))throw Error('No video is live.');
    return;
   }
-  if(action==='jump')return jump(value);
+  if(action==='jump')return jump(value,current);
   const modes={blank:'blank',logo:'logo',resume:'normal'};
   if(Object.hasOwn(modes,action)){if(live.mode!==modes[action])pushLive({mode:modes[action]});return;}
   if(live.mode!=='normal')throw Error('Resume the presentation before advancing.');

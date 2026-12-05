@@ -25,3 +25,31 @@ test('media transitions reset repeated video entries and pause for blank or logo
  const logo=M.transition(initial,{mode:'logo'},5000,'unused');assert.equal(logo.mediaControl.position,7);assert.equal(logo.mediaControl.playing,false);
  assert.equal(M.transition(initial,{index:2},5000,'new').mediaControl,null);assert.deepEqual(M.transition(initial,{themeId:'blue'},5000,'same'),{});
 });
+
+test('media list deletion preserves the file and selection if saving fails',async()=>{
+ const fixture={id:'media-welcome',name:'Welcome',kind:'image'};
+ let saved=JSON.stringify([fixture]),blocked=true;
+ const nodes=new Map(),removed=[];
+ function element(){
+  return {children:[],replaceChildren(){this.children=[];},appendChild(child){this.children.push(child);},
+   addEventListener(){},setAttribute(){},querySelector(){return null;}};
+ }
+ function $(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);}
+ const context=vm.createContext({$,window:{addEventListener(){}},document:{createElement:element},
+  baseLyrics:()=>false,KOGGMedia:M,live:{mode:'blank',slides:[]},service:[],K:{plans:'plans'},LS:{get:()=>({})},
+  localStorage:{getItem:()=>saved,setItem(key,value){if(blocked)throw Error('Storage full');saved=value;}},
+  KOGGAssets:{get:async()=>new Blob(['fixture']),del:async id=>{removed.push(id);return true;}},
+  Blob,URL:{createObjectURL:()=> 'blob:welcome',revokeObjectURL(){}}
+ });
+ vm.runInContext(fs.readFileSync('js/media-deck.js','utf8'),context);
+ await $('mediaRemove').onclick();
+ assert.deepEqual(JSON.parse(saved),[fixture]);
+ assert.deepEqual(removed,[]);
+ assert.equal($('mediaList').children.length,1);
+ assert.match($('mediaStatus').textContent,/Could not save/);
+ blocked=false;
+ await $('mediaRemove').onclick();
+ assert.deepEqual(JSON.parse(saved),[]);
+ assert.deepEqual(removed,[fixture.id]);
+ assert.equal($('mediaList').children.length,0);
+});

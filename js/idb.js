@@ -1,7 +1,7 @@
 /* KOGG Presenter — IndexedDB asset store.
    Big binary-ish assets (church logo, theme background images) are stored here
    so they never blow the ~5MB localStorage quota. Small ones stay inline.
-   Gracefully degrades: callers fall back to inline storage if IDB is missing. */
+   Callers can fall back to inline storage when IndexedDB is unavailable. */
 (function () {
   'use strict';
   const DB = 'kogg-assets';
@@ -16,29 +16,41 @@
       req.onupgradeneeded = () => {
         if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
       };
-      req.onsuccess = () => res(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onversionchange = () => { db.close(); dbp = null; };
+        res(db);
+      };
       req.onerror = () => rej(req.error);
+    }).catch(() => {
+      dbp = null;
+      return null;
     });
-    return dbp.catch(() => null);
+    return dbp;
+  }
+
+  async function write(change) {
+    const db = await open();
+    if (!db) return false;
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.oncomplete = resolve;
+        tx.onabort = tx.onerror = () => reject(tx.error);
+        change(tx.objectStore(STORE));
+      });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   window.KOGGAssets = {
     async put(id, value) {
       if (!id || value == null) return false;
+      if (!await write(store => store.put(value, id))) return false;
       mem[id] = value;
-      try {
-        const db = await open();
-        if (!db) return false;
-        await new Promise((res, rej) => {
-          const tx = db.transaction(STORE, 'readwrite');
-          tx.objectStore(STORE).put(value, id);
-          tx.oncomplete = res;
-          tx.onerror = () => rej(tx.error);
-        });
-        return true;
-      } catch {
-        return false;
-      }
+      return true;
     },
     async get(id) {
       if (!id) return null;
@@ -59,18 +71,9 @@
       }
     },
     async del(id) {
-      if (!id) return;
+      if (!id || !await write(store => store.delete(id))) return false;
       delete mem[id];
-      try {
-        const db = await open();
-        if (!db) return;
-        await new Promise((res) => {
-          const tx = db.transaction(STORE, 'readwrite');
-          tx.objectStore(STORE).delete(id);
-          tx.oncomplete = res;
-          tx.onerror = res;
-        });
-      } catch { /* ignore */ }
+      return true;
     }
   };
 })();

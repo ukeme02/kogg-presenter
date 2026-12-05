@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v166';
+const CACHE = 'kogg-presenter-v167';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
@@ -29,16 +29,16 @@ const ASSET_HASHES = {
   "./js/wifi-pairing.js": "e8b0d9a970b2dfe7682285c1954327bebfa0fcec417bb150a84efee0062e8fcb",
   "./js/wifi-remote.js": "85698bbe071d1c010fa7e546b3b63b9712e55e5d8cb386b0bd88c85e3c67bc1c",
   "./js/remote-tools.js": "4a6e65a249f5108246bb38af336ad68eea34c68555ad96593aad314c3915adcc",
-  "./js/wifi-remote-operator.js": "258e0fb7020db726173335b2cb73573c1da1daf7d32023b011a909592e4cbbd5",
+  "./js/wifi-remote-operator.js": "15c214d8d13086a2ddc44e747265f9f08d82a308e81fbe3663b3663b854d59a0",
   "./js/vendor/qrcode.js": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
   "./js/vendor/jsqr.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
   "./js/media-sync.js": "5bfc8d70552d3c737be02d61ebf32066bfb345c33bcbba3fc2c0d15d109ed1a7",
   "./js/service-media.js": "cd0c0f5985b23de6849e0bd86c8a64ad5ff46c97023203f9e6e9fe1c265b73bc",
   "./js/media.js": "e6ee2ab9c19eb553a91bc736c42d095554d67b32550f5638f94b2caae758d0cb",
-  "./js/media-deck.js": "93e9086b0a679af431e376aeb51cecca72f2f486b8f079cbe6426613e54be398",
+  "./js/media-deck.js": "054b0a9f60285db54cbcc0cbfbc656559724fbffa6631450ca01269632d8c88a",
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
-  "./": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
-  "./index.html": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
+  "./": "e99f1d0bcde4f66e57b6f1854b73309b2ddcc9519afb91df4596def9a5341c86",
+  "./index.html": "e99f1d0bcde4f66e57b6f1854b73309b2ddcc9519afb91df4596def9a5341c86",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
   "./landing.html": "2185b4b320f64878e7c17090ac385f0cd6941d92e4720d59bd27372b79c9b84b",
   "./setup.html": "11b45089373a5b6e612ebb65eccc9bff9d82454e6ddc152ddc3c4bfc7aacc8ad",
@@ -57,7 +57,7 @@ const ASSET_HASHES = {
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "6c699eb1d849dcd49fbc8b9ad19a7d745d3a3c9657fd694efa24309e80a98fd4",
   "./css/display.css": "400ec67a01dd4bd8dc7bef8af5c8c7d22588e4bfe91150a597cfc30e1075f4fe",
-  "./js/app.js": "3127d85415c45587bfab070ef2881d4b1044fdb619640a5842b8222e330fd850",
+  "./js/app.js": "126980245f5585ea045e96ca21b5ee316a3bce6b17ec46ead516c93c1f8950fc",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
   "./try.html": "00758a0da453067465dfa67f10b256e60db0e8df40b399dfdd638dc16409be2c",
@@ -87,16 +87,16 @@ const ASSET_HASHES = {
   "./js/slides-deck.js": "816c7270d3de7aef19aea2ac00cc187a7d994faf568feb8416aada6adfacece7",
   "./js/stream.js": "7119a9dcb1bc86d29e61e58f6854121ed338a0190beb03fb6add534ed85bfbec",
   "./js/stream-deck.js": "0b50d00246742af77984704a55fe47eb475d0c8362cbf571a0c64c83af99ef1c",
-  "./js/remote-operator.js": "b26142b5f21964d720c35f6bf6ea23e6d8bb5213054a1b892bbd8c6b5800ac5f",
+  "./js/remote-operator.js": "3437da033ac99cc0aad460b31de08ae919340f5d20f8f083e2c6c3f5fd2f1d63",
   "./js/cloud-transport.js": "2714206a89c96d47cfc524c4f94198f64c880818a9f2e7a47fa904534cf57719",
-  "./js/cloud-remote-session.js": "6d0435ccfba8df1390627afe3d07a7be1f7743f9265601fbc6e17d1a6ba5d692",
-  "./js/cloud-remote-operator.js": "ebee8dc77765e5774be71f5174f69aa022488ba7bcb1ce440cf79afec98f144a",
+  "./js/cloud-remote-session.js": "844fb84eba9c10a610b84402da2e5c0fb9b666f13f682827569101842d1d8fed",
+  "./js/cloud-remote-operator.js": "89e2d87440eb38e82b108b3d4c590db6be134022b7c62f12cde81f9bed3cdcd0",
   "./js/rehearsal.js": "3ffad2100c3de696500bdf5213808d2ba18354d1c81c198d7198b2acfe1bc7c1",
   "./js/rehearsal-deck.js": "9ded76d2a063babe8e36819058cc57b595ae965df3627b47379b6208111bb2c7",
   "./js/lyrics.js": "d268df545ef29eb481f23896b7c641f2dd1ca37f81261aec9e748f0ea2dbd9c6",
   "./js/lyrics-sources.js": "9b0d9a710716d1d096c2881620dd9eb1db93d0e3f76a0e7cff60aad2c0d6179c",
   "./js/supabase-config.js": "5c3ebf851c7a921f6fc47a847ebb46a2abb507d228f8839cc760f1802c80abe5",
-  "./js/idb.js": "9d2b847520d2e7fb9f2046e8be8e9362848c225980f71d62a9806e23dbae4d0f",
+  "./js/idb.js": "c29a15d3dee35cf4be5d1aea348340f85ffafab3ccfabcb7eadba75349ad6b02",
   "./data/kjv.json": "ab22e4f47e597771af955496f73a597f912abe31ed470390170e39c9fa9823c0",
   "./data/bsb.json": "b7020de50a79027c7df3b80bef74de882bf613cbc08094f5bfd192b05876d9e8",
   "./data/kjvs.json": "f60939897ef101d0b364093d01ec3a9f0fbcd016beb1c3117bd99cc361b10c2c",
@@ -138,10 +138,11 @@ const ASSET_HASHES = {
 };
 // END ASSET HASHES
 const HASH_KEY = './__asset_hashes__';
+const managedAssets = new Map([...ASSETS, ...OPTIONAL_ASSETS].map(asset => [cacheKey(asset), asset]));
 let preparing = null;
 function cacheKey(input) {
   const url = new URL(typeof input === 'string' ? input : input.url, location.href);
-  if (/\/(display|landing|setup|tour|index)$/.test(url.pathname)) url.pathname += '.html';
+  if (/\/(display|landing|try|setup|tour|index)$/.test(url.pathname)) url.pathname += '.html';
   if (/\/wifi-remote\/?$/.test(url.pathname)) url.pathname = url.pathname.replace(/\/?$/, '/index.html');
   url.search = '';
   return url.href;
@@ -150,11 +151,17 @@ function usableResponse(response) {
   // A cached redirected response can fail navigation requests with ERR_FAILED.
   return response.redirected ? new Response(response.body, {status:response.status,statusText:response.statusText,headers:response.headers}) : response;
 }
+async function matchesRelease(response, asset) {
+  const digest = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  return hash === ASSET_HASHES[asset];
+}
 async function offlineStatus(error) {
   const cache = await caches.open(CACHE);
   const present = await Promise.all(ASSETS.map(asset => cache.match(cacheKey(asset))));
   const done = present.filter(Boolean).length;
-  return {type:'offline-status',ready:done === ASSETS.length,done,total:ASSETS.length,error:error || ''};
+  const ready = done === ASSETS.length && !!await cache.match(cacheKey(HASH_KEY));
+  return {type:'offline-status',ready,done,total:ASSETS.length,error:error || ''};
 }
 async function broadcastStatus(message) {
   const clients = await self.clients.matchAll({includeUncontrolled:true});
@@ -169,12 +176,17 @@ async function prepareOffline() {
     // Carry only verified unchanged content; legacy caches are hashed once.
     for(const prior of (await caches.keys()).filter(key=>key.startsWith('kogg-presenter-')&&key!==CACHE).reverse()){
       const old=await caches.open(prior);let priorHashes={};
-      try{const metadata=await old.match(cacheKey(HASH_KEY));if(metadata)priorHashes=await metadata.json();}catch{}
+      try{
+        const metadata=await old.match(cacheKey(HASH_KEY));
+        const record=metadata&&await metadata.json();
+        if(record?.verified===true)priorHashes=record.hashes||{};
+      }catch{}
       for(const asset of new Set([...ASSETS,...OPTIONAL_ASSETS])){
         if(await cache.match(cacheKey(asset)))continue;
         const response=await old.match(cacheKey(asset));if(!response)continue;
-        let unchanged=priorHashes[asset]&&priorHashes[asset]===ASSET_HASHES[asset];
-        if(!priorHashes[asset]&&typeof crypto!=='undefined'&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer());unchanged=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')===ASSET_HASHES[asset];}
+        const unchanged=priorHashes[asset]
+          ? priorHashes[asset]===ASSET_HASHES[asset]
+          : await matchesRelease(response,asset);
         if(unchanged)await cache.put(cacheKey(asset),usableResponse(response));
         else if(OPTIONAL_ASSETS.includes(asset))refreshOptional.add(asset);
       }
@@ -183,7 +195,7 @@ async function prepareOffline() {
     const core=new Set(ASSETS),assets=[...new Set([...ASSETS,...refreshOptional])];
     const present=await Promise.all(assets.map(asset=>cache.match(cacheKey(asset))));
     let done=assets.filter((asset,i)=>core.has(asset)&&present[i]).length;
-    const report=()=>broadcastStatus({type:'offline-status',ready:done===ASSETS.length,done,total:ASSETS.length,error:''});
+    const report=(ready=false)=>broadcastStatus({type:'offline-status',ready,done,total:ASSETS.length,error:''});
     await report();
     const pending=assets.filter((asset,i)=>!present[i]);let next=0,failure=null;
     // Bound setup downloads so low-memory devices do not open the whole library at once.
@@ -193,6 +205,7 @@ async function prepareOffline() {
         const asset=pending[next++],key=cacheKey(asset);
         const response=await fetch(key,{cache:'reload',redirect:'follow'});
         if(!response.ok)throw new Error('Could not prepare '+asset);
+        if(!await matchesRelease(response,asset))throw new Error('Could not verify '+asset+'. Retry after the update finishes publishing.');
         await cache.put(key,usableResponse(response));
         if(core.has(asset))done++;
         await report();
@@ -200,7 +213,8 @@ async function prepareOffline() {
       }
     }));
     if(failure)throw failure;
-    await cache.put(cacheKey(HASH_KEY),new Response(JSON.stringify(ASSET_HASHES),{headers:{'Content-Type':'application/json'}}));
+    await cache.put(cacheKey(HASH_KEY),new Response(JSON.stringify({verified:true,hashes:ASSET_HASHES}),{headers:{'Content-Type':'application/json'}}));
+    await report(true);
   })().catch(async error => { await notify(error.message); throw error; }).finally(() => { preparing = null; });
   return preparing;
 }
@@ -219,12 +233,15 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== location.origin || (url.pathname.startsWith('/__kogg/') || /\/api\//.test(url.pathname))) return;
-  const cached = () => caches.open(CACHE).then(cache => cache.match(cacheKey(event.request)));
+  const key = cacheKey(event.request);
+  const asset = managedAssets.get(key);
+  const cached = () => caches.open(CACHE).then(cache => cache.match(key));
   const network = async () => {
     const response = usableResponse(await fetch(event.request,{redirect:'follow'}));
     if (response.ok) {
+      if(asset&&!await matchesRelease(response,asset))throw new Error('File does not match this release.');
       const cache = await caches.open(CACHE);
-      await cache.put(cacheKey(event.request),response.clone()).catch(() => {});
+      await cache.put(key,response.clone()).catch(() => {});
     }
     return response;
   };

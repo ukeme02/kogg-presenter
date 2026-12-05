@@ -17,7 +17,7 @@ try:
             assert request('/desktop-status')[0]==200
             break
         except OSError:time.sleep(.1)
-    names=['index.html','display.html','data/kjv.json','data/bsb.json','data/kjvs.json','data/ibibio.json','data/strongs.json','data/hymns.json','fonts/NunitoSans-Variable.woff2']
+    names=['index.html','display.html','landing.html','try.html','setup.html','data/kjv.json','data/bsb.json','data/kjvs.json','data/ibibio.json','data/strongs.json','data/hymns.json','fonts/NunitoSans-Variable.woff2']
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         results=list(pool.map(lambda n:request('/'+n),names))
     for name,(status,body) in zip(names,results):
@@ -34,6 +34,9 @@ try:
     assert request('/api/lyrics?action=search&q=grace')[0]==503
     assert request('/data/web.json')[0]==503
     assert request('/display')[0]==200
+    assert request('/try')[1]==(package/'www'/'try.html').read_bytes()
+    assert request('/setup')[1]==(package/'www'/'setup.html').read_bytes()
+    assert request('/wifi-remote/')[1]==(package/'www/wifi-remote/index.html').read_bytes()
     assert request('/index.html?launch=1')[0]==200
     print('PASS: bundled offline bytes, 300 hymns, concurrent loading, HEAD, routing, origin/host isolation, traversal denial, online separation',flush=True)
     if '--serve' in sys.argv:

@@ -2,6 +2,30 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const transport=require('../js/wifi-transport.js');
 const sdp='v=0\r\no=- 123 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=ice-ufrag:abcd\r\na=ice-pwd:abcdefghijklmnopqrstuvwxyz\r\na=fingerprint:sha-256 AA:BB:CC\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\na=candidate:1 1 udp 2113937151 example.local 12345 typ host generation 0\r\na=end-of-candidates\r\n';
 const pair=(kind='offer')=>({v:1,kind,id:crypto.randomUUID(),expires:Date.now()+300000,sdp});
+test('Wi-Fi setup and pairing use a phone-reachable page from a loopback operator',async()=>{
+ const nodes=new Map(),qrLinks=[];
+ const $=id=>{
+  if(!nodes.has(id))nodes.set(id,{value:'',hidden:true,open:false,replaceChildren(){},addEventListener(event,fn){this[event]=fn;}});
+  return nodes.get(id);
+ };
+ const phonePage=new URL('http://127.0.0.1:8768/index.html');
+ const window={addEventListener(){}};
+ const context={$,window,document:{addEventListener(){}},location:phonePage,URL,
+  KOGGWiFiTransport:{create:()=>({offer:async()=> 'fixture-offer',ready:Promise.resolve({close(){}})})},
+  KOGGWiFiUI:{qr:async(node,value)=>qrLinks.push(value)},
+  KOGGCloudSession:{createOperator(options){return {start:async()=>{
+   const pair=options.transport.createPair();
+   await options.transport.connect(pair,()=>{},()=>{});
+   assert.equal($('wifiOffer').value,'https://kogg-presenter.pages.dev/wifi-remote/#offer=fixture-offer');
+   options.onLink(pair);
+  }};}}
+ };
+ vm.runInNewContext(fs.readFileSync('js/wifi-remote-operator.js','utf8'),context);
+ await $('wifiPrepare').click();
+ await $('wifiStart').click();
+ assert.equal($('wifiPrepareLink').href,'https://kogg-presenter.pages.dev/wifi-remote/');
+ assert.deepEqual(qrLinks,[$('wifiPrepareLink').href,$('wifiPrepareLink').href+'#offer=fixture-offer']);
+});
 test('compressed pairing round-trips, accepts QR URLs and rejects wrong type / expiry',async()=>{
  const data=pair(),token=await transport.encode(data);assert.ok(token.length<1200);assert.deepEqual(await transport.decode(token,'offer'),data);assert.deepEqual(await transport.decode('https://example.test/wifi-remote/#offer='+token,'offer'),data);
  await assert.rejects(transport.decode(token,'answer'),/Wrong or expired/);await assert.rejects(transport.decode(token,'offer',data.expires+1),/expired/);

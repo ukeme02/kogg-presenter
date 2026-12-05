@@ -174,6 +174,7 @@ function pushLive(patch = {}) {
   renderLiveText();
   renderFloatPreview();
   licensedReporter?.view(live);
+  return true;
 }
 
 /* ---------- live indicator ---------- */
@@ -1964,9 +1965,9 @@ $('serviceList').addEventListener('click', e => {
   renderService();
 });
 function serviceFrame(item){return {themeId:themes.some(t=>t.id===item.themeId)?item.themeId:currentThemeId,lyricsSession:item.lyricsSession||null,lyricsKey:item.type==='song'?(item.lyricsKey||'service:'+item.id):null,lyricsLayout:item.type==='song'?LY.layout(item.lyricsLayout):'full',itemId:item.id};}
-function presentServiceItems(items,startItem=0){const slides=[],frames=[];let startIndex=0;for(const [i,item] of items.entries()){if(i===startItem)startIndex=slides.length;for(const slide of item.slides){slides.push(slide);frames.push(serviceFrame(item));}}if(!slides.length||startIndex>=slides.length)return;pushLive({mode:'normal',slides,index:startIndex,title:items.length===1?items[0].title:'Service',...frames[startIndex],serviceFrames:frames});}
-function showLiveSlide(index){if(live.mode!=='normal'||!Number.isInteger(index)||index<0||index>=live.slides.length)return false;const frame=live.serviceFrames?.[index];pushLive({index,...(frame?{...frame,themeId:themes.some(t=>t.id===frame.themeId)?frame.themeId:currentThemeId}:{}),strongsShowing:false,strongsCard:null,highlight:null});return true;}
-function advanceLiveSlide(dir){showLiveSlide(live.index+dir);}
+function presentServiceItems(items,startItem=0){const slides=[],frames=[];let startIndex=0;for(const [i,item] of items.entries()){if(i===startItem)startIndex=slides.length;for(const slide of item.slides){slides.push(slide);frames.push(serviceFrame(item));}}if(!slides.length||startIndex>=slides.length)return false;return pushLive({mode:'normal',slides,index:startIndex,title:items.length===1?items[0].title:'Service',...frames[startIndex],serviceFrames:frames});}
+function showLiveSlide(index){if(live.mode!=='normal'||!Number.isInteger(index)||index<0||index>=live.slides.length)return false;const frame=live.serviceFrames?.[index];return pushLive({index,...(frame?{...frame,themeId:themes.some(t=>t.id===frame.themeId)?frame.themeId:currentThemeId}:{}),strongsShowing:false,strongsCard:null,highlight:null});}
+function advanceLiveSlide(dir){return showLiveSlide(live.index+dir);}
 $('btnLiveService').addEventListener('click',()=>{if(!service.length){alert('Service is empty.');return;}presentServiceItems(service);});
 $('btnClearService').addEventListener('click', () => {
   if (confirm('Clear the whole service plan?')) { service = []; LS.set(K.service, service); renderService(); }
@@ -2221,6 +2222,7 @@ function goLiveScripture(r, expectedLive=null, requestTicket=null) {
   return true;
 }
 function quickGoLive(item) {
+  clearTimeout(quickGoTimer);
   if (item.type === 'scripture') {
     goLiveScripture(item.ref);
     // put the scripture deck in the operator's hands right after the jump
@@ -2287,20 +2289,28 @@ function renderQuickResults() {
   box.hidden = false;
   box.dataset.count = items.length;
   box._items = items;
+  box._query = q;
   box._selected = 0;
   box.querySelector('.quickgo-item')?.classList.add('selected');
   reportLicensedResults(items.filter(it=>it.type==='scripture'&&it.snippet).map(it=>it.ref),box);
 }
 let quickGoTimer = null;
+function submitQuickGo(event) {
+  event.preventDefault();
+  const box = $('quickGoResults');
+  const query = $('quickGo').value;
+  const current = !box.hidden && box._query === query;
+  const item = current ? box._items[box._selected || 0] : quickSearch(query)[0];
+  if (item) quickGoLive(item);
+}
+$('quickGoForm').addEventListener('submit', submitQuickGo);
 $('quickGo').addEventListener('input', () => {   // debounce: full-Bible search must not run on every keystroke
   clearTimeout(quickGoTimer);
   quickGoTimer = setTimeout(renderQuickResults, 200);
 });
 $('quickGo').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
-    const box = $('quickGoResults');
-    const items = (box._items && !box.hidden) ? box._items : quickSearch($('quickGo').value);
-    if (items.length) quickGoLive(items[box._selected || 0]);
+    if (!e.isComposing) submitQuickGo(e);
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     const box=$('quickGoResults'), items=box._items || [];
@@ -3592,7 +3602,7 @@ $('btnSavePassword').addEventListener('click', async () => {
 refreshUser();
 
 // Keep Scripture searches separate from credential forms and prevent accidental navigation.
-for(const id of ["quickGoForm","quickJumpForm"])$(id).addEventListener("submit",event=>event.preventDefault());
+$('quickJumpForm').addEventListener('submit', event=>event.preventDefault());
 $("authForm").addEventListener("submit",event=>event.preventDefault());
 $("gateSignin").addEventListener("submit",event=>event.preventDefault());
 

@@ -53,7 +53,13 @@ static DWORD WINAPI client(void *param){SOCKET s=(SOCKET)(UINT_PTR)param;char h[
  if(!strncmp(path,"/api/lyrics?",12)){online_get(s,path,head);goto done;}
  char *query=strchr(path,'?');if(query)*query=0;
  if(!strcmp(path,"/desktop-status")){const char *body="{\"app\":\"KOGG Presenter\",\"version\":\"0.1.3-preview\",\"bundled\":true}";response(s,200,"application/json",body,strlen(body),head);goto done;}
- if(!strcmp(path,"/"))strcpy(path,"/index.html");else if(!strcmp(path,"/display"))strcpy(path,"/display.html");else if(!strcmp(path,"/landing"))strcpy(path,"/landing.html");
+ if(!strcmp(path,"/")||!strcmp(path,"/index"))strcpy(path,"/index.html");
+ else if(!strcmp(path,"/display"))strcpy(path,"/display.html");
+ else if(!strcmp(path,"/landing"))strcpy(path,"/landing.html");
+ else if(!strcmp(path,"/try"))strcpy(path,"/try.html");
+ else if(!strcmp(path,"/setup"))strcpy(path,"/setup.html");
+ else if(!strcmp(path,"/tour"))strcpy(path,"/tour.html");
+ else if(!strcmp(path,"/wifi-remote/"))strcpy(path,"/wifi-remote/index.html");
  if(!allowed(path+1)){error(s,404,"File not included");goto done;}
  wchar_t rel[2300],full[6500];if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path+1,-1,rel,2300)){error(s,400,"Invalid path");goto done;}swprintf(full,6500,L"%ls\\www\\%ls",root,rel);
  FILE *f=_wfopen(full,L"rb");if(!f){if(!strncmp(path,"/data/",6))online_get(s,path,head);else error(s,404,"File missing");goto done;}

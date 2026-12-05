@@ -548,6 +548,19 @@ test('search and account forms prevent page navigation without triggering an ext
  assert.equal(signins,0);elements.get('authForm').handlers.submit[0]({preventDefault(){prevented++;}});assert.equal(signins,0);assert.equal(prevented,3);
 });
 
+test('Quick Go projects the submitted reference while the previous results are still visible',async()=>{
+ const {context,elements,storage}=boot();
+ await new Promise(r=>setImmediate(r));
+ const input=elements.get('quickGo');
+ input.value='John 3:16';
+ vm.runInContext('renderQuickResults()',context);
+ input.value='Psalm 23:1';
+ input.handlers.keydown[0]({key:'Enter',preventDefault(){}});
+ assert.equal(JSON.parse(storage.get('cp_live')).slides[0].label,'Psalms 23:1');
+ input.value='John 1:1';
+ elements.get('quickGoForm').handlers.submit[0]({preventDefault(){}});
+ assert.equal(JSON.parse(storage.get('cp_live')).slides[0].label,'John 1:1');
+});
 
 test('switching Base and Local does not revoke the explicitly paired guest remote or start Sync',async()=>{
  const {context}=boot();await new Promise(r=>setImmediate(r));let stops=0,cloud=0;context.window.KOGGCloudRemote={stop(){stops++;}};context.window.KOGGSync={configured:true,currentUser:async()=>{cloud++;return null;},getClient:async()=>{cloud++;throw Error('No Sync expected');}};
@@ -571,6 +584,29 @@ test('paired remote Next crosses into and out of scheduled video using shared pl
  vm.runInContext(`service=[{id:'start',title:'Start',type:'text',slides:[{text:'Welcome',label:'Start'}]},window.KOGGMedia.serviceItem({id:'media-remote',kind:'video',name:'Video'},{id:'video'}),{id:'end',title:'End',type:'text',slides:[{text:'Blessing',label:'End'}]}];presentServiceItems(service)`,context);
  await vm.runInContext("window.KOGGRemoteOperator.execute('next')",context);assert.equal(JSON.parse(storage.get('cp_live')).mediaControl.playing,true);
  await vm.runInContext("window.KOGGRemoteOperator.execute('next')",context);assert.equal(JSON.parse(storage.get('cp_live')).mediaControl,null);assert.equal(JSON.parse(storage.get('cp_live')).index,2);
+});
+
+test('paired remote waits for a scheduled connected verse before confirming Next',async()=>{
+ const {context,storage}=boot();
+ await new Promise(r=>setImmediate(r));
+ vm.runInContext(fs.readFileSync('js/remote-operator.js','utf8'),context);
+ let supplyChapter;
+ context.fetch=()=>new Promise(resolve=>{supplyChapter=resolve;});
+ vm.runInContext(`service=[
+  {id:'intro',type:'text',title:'Welcome',slides:[{text:'Welcome',label:'Welcome'}]},
+  {id:'reading',type:'scripture',title:'Reading',slides:[{text:'',label:'John 3:1',scriptureRef:{translation:'api:NIV',bookIdx:42,ch:3,vFrom:1,vTo:1}}]}
+ ];presentServiceItems(service)`,context);
+ let completed=false;
+ const command=vm.runInContext("window.KOGGRemoteOperator.execute('next')",context);
+ command.then(()=>{completed=true;},()=>{completed=true;});
+ await new Promise(r=>setImmediate(r));
+ assert.equal(completed,false);
+ assert.equal(JSON.parse(storage.get('cp_live')).index,0);
+ supplyChapter({ok:true,json:async()=>({data:{content:[{name:'verse',attrs:{number:'1'}},{text:'Ready verse'}],copyright:'Publisher'},expiresAt:Date.now()+10000,report:{token:'fixture'}})});
+ await command;
+ const current=JSON.parse(storage.get('cp_live'));
+ assert.equal(current.index,1);
+ assert.equal(current.slides[1].text,'Ready verse');
 });
 
 test('paired remote browses and presents decks, jumps to a slide or spoken reference, and resumes from logo',async()=>{

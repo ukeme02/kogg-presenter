@@ -31,7 +31,9 @@
   if(slide!==null){
    const position=numberize(slide.split(/[\s-]+/)).join(' ');
    if(live.scripture||live.mode!=='normal'||!live.slides.length)throw Error('Open a slide deck before jumping to a slide number.');
-   if(!/^\d+$/.test(position)||!showLiveSlide(Number(position)-1))throw Error('Choose a slide between 1 and '+live.slides.length+'.');
+   const index=Number(position)-1;
+   if(!/^\d+$/.test(position)||index<0||index>=live.slides.length)throw Error('Choose a slide between 1 and '+live.slides.length+'.');
+   if(!await showLiveSlide(index))throw Error('The slide could not be displayed. Check the current laptop output.');
    return;
   }
   if(!bible)throw Error('Open a Bible on the laptop first.');
@@ -46,7 +48,7 @@
    const deck=decks().find(entry=>entry.id===value);
    if(!deck)throw Error('This deck is no longer available. Refresh the list.');
    const before=live;
-   await deck.present();
+   if(await deck.present()===false)throw Error('This deck could not be displayed. Check the current laptop output.');
    if(live===before)throw Error('This deck has no slides to display.');
    return;
   }

@@ -28,10 +28,17 @@
  }
  function createOperator(o){
   const now=o.now||Date.now,set=o.setTimer||setTimeout,clear=o.clearTimer||clearTimeout;
-  let connection=null,generation=0,revision=0,view={},busy=false,timer=null,lastPhone=0,ready=false,publishing=null,published=-1;
+  let connection=null,generation=0,revision=0,view={},slides,busy=false,timer=null,lastPhone=0,ready=false,publishing=null,published=-1;
   const handled=new Map();
   const status=message=>o.onStatus?.(message);
-  function refresh(){const next=o.snapshot(),keys=Object.keys(next);if(keys.length!==Object.keys(view).length||keys.some(key=>next[key]!==view[key])){view=next;revision++;}return {type:'state',...view,extended:!!o.extended,revision};}
+  function refresh(){
+   const next=o.snapshot(),nextSlides=o.currentSlides?.(),keys=Object.keys(next);
+   // Different decks can open on the same title and first slide.
+   if(nextSlides!==slides||keys.length!==Object.keys(view).length||keys.some(key=>next[key]!==view[key])){
+    slides=nextSlides;view=next;revision++;
+   }
+   return {type:'state',...view,extended:!!o.extended,revision};
+  }
   async function sendState(session,state){
    await session.send(state);
    if(session===connection)published=Math.max(published,state.revision);

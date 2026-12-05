@@ -4,7 +4,7 @@ python desktop/windows/build.py --iscc path/to/ISCC.exe
 No user data or untracked content enters the package.
 """
 from pathlib import Path
-import argparse, hashlib, json, re, shutil, struct, subprocess, zipfile
+import argparse, hashlib, json, re, shutil, struct, subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = '0.1.3-preview'
@@ -16,9 +16,19 @@ parser.add_argument('--zig', default=str(ROOT / 'work/obs-build/zig-x86_64-windo
 args = parser.parse_args()
 PACKAGE.mkdir(parents=True, exist_ok=True)
 tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
-core = {'kjv.json', 'bsb.json', 'kjvs.json', 'ibibio.json', 'strongs.json', 'hymns.json', 'content-catalog.json', 'hymnary-sources.txt', 'bible-sources.txt'}
-top = {'index.html', 'display.html', 'landing.html', 'remote.html', 'cloud-remote.html', 'sw.js', 'manifest.webmanifest'}
-names = [n for n in tracked if n in top or n.startswith(('js/', 'css/', 'fonts/', 'icons/', 'wifi-remote/')) or n.startswith('images/landing/') and n.endswith('.webp') or n.startswith('data/') and Path(n).name in core]
+worker = (ROOT / 'sw.js').read_text(encoding='utf-8')
+
+def worker_paths(group):
+    block = re.search(rf'const {group} = \[([\s\S]*?)\];', worker).group(1)
+    return {name.removeprefix('./') or 'index.html' for name in re.findall(r"'([^']+)'", block)}
+
+core = worker_paths('ASSETS')
+optional = worker_paths('OPTIONAL_ASSETS')
+extra = {'sw.js', 'remote.html', 'cloud-remote.html', 'tour.html', 'js/vendor/jsqr-LICENSE.txt'}
+names = sorted(core | extra)
+missing = set(names).difference(tracked)
+if missing:
+    raise RuntimeError('Missing tracked runtime files: ' + ', '.join(sorted(missing)))
 # A fresh versioned staging directory prevents obsolete files from entering releases.
 stage = PACKAGE / 'www'
 if stage.exists():
@@ -31,9 +41,7 @@ for n in names:
     dest = stage / n
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / n, dest)
-optional = re.search(r'const OPTIONAL_ASSETS = \[([\s\S]*?)\];', (ROOT/'sw.js').read_text(encoding='utf-8')).group(1)
-extra = [s.removeprefix('./') for s in re.findall(r"'([^']+)'", optional)]
-(stage/'files.txt').write_text('\n'.join(sorted(set(names+extra)))+'\n', encoding='utf-8')
+(stage/'files.txt').write_text('\n'.join(sorted(set(names) | optional))+'\n', encoding='utf-8')
 subprocess.run(['node',str(ROOT/'scripts/verify-release.cjs'),str(stage),'--core'],cwd=ROOT,check=True)
 # Native ICO wraps our existing PNG unchanged; no redrawing of the official logo.
 png = (ROOT/'icons/icon-192.png').read_bytes()

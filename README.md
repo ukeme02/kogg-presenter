@@ -326,4 +326,4 @@ npx.cmd --no-install playwright install chromium --only-shell
 node scripts/build-release.cjs --iscc path/to/ISCC.exe
 ```
 
-Use `--host-only` to exercise the same check with the Windows host package when Inno Setup is unavailable. Set `KOGG_CHROMIUM_PATH` to use an existing Chromium executable for the smoke tests.
+Use `--host-only` to exercise the same check with the Windows host package when Inno Setup is unavailable. The OBS transport check uses OBS Studio 32's runtime. Set `KOGG_OBS_BIN` to its `bin/64bit` folder if OBS is outside the default installation path. Set `KOGG_CHROMIUM_PATH` to use an existing Chromium executable for the smoke tests.

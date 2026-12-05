@@ -14,13 +14,13 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - name: Install the browser test runner
@@ -40,12 +40,24 @@ jobs:
           $compiler = Join-Path $toolDir 'ISCC.exe'
           if (!(Test-Path -LiteralPath $compiler)) { throw 'Inno Setup compiler missing' }
           "compiler=$compiler" >> $env:GITHUB_OUTPUT
+      - name: Prepare verified OBS runtime for native tests
+        id: obs
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'OBS-Studio-32.0.2-Windows-x64.zip'
+          Invoke-WebRequest 'https://github.com/obsproject/obs-studio/releases/download/32.0.2/OBS-Studio-32.0.2-Windows-x64.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '60b4510590140bd83625cc694d4ccd56b34fb499fc41d18c9558636a53ceabfa') { throw 'OBS runtime checksum mismatch' }
+          $runtime = Join-Path $env:RUNNER_TEMP 'kogg-obs-runtime'
+          Expand-Archive -LiteralPath $archive -DestinationPath $runtime
+          $obsDll = Get-ChildItem -LiteralPath $runtime -Filter 'obs.dll' -File -Recurse | Select-Object -First 1
+          if (!$obsDll) { throw 'OBS test runtime missing' }
+          "bin=$($obsDll.DirectoryName)" >> $env:GITHUB_OUTPUT
       - name: Build and test the commit
         id: build
         env:
           KOGG_ISCC: ${{ steps.inno.outputs.compiler }}
+          KOGG_OBS_BIN: ${{ steps.obs.outputs.bin }}
         run: node scripts/build-release.cjs --iscc "$env:KOGG_ISCC"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: kogg-presenter-${{ github.sha }}
           path: ${{ steps.build.outputs.directory }}/

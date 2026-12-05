@@ -3,9 +3,24 @@ const test=require('node:test'),assert=require('node:assert/strict'),{spawn}=req
 const {create}=require('../js/obs-connect.js');
 const exe=path.resolve('work/obs-build/kogg-test-server.exe');
 test('native OBS transport: pairing, assets, leases, revocation and restart',{skip:process.platform!=='win32'||!fs.existsSync(exe)},async()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kogg-obs-test-')),root=path.join(tmp,'renderer');fs.mkdirSync(root);fs.writeFileSync(path.join(root,'files.txt'),'display.html\n');fs.writeFileSync(path.join(root,'display.html'),'<h1>Offline renderer</h1>');const config=path.join(tmp,'connection.json'),origin='https://kogg-presenter.pages.dev',base='http://127.0.0.1:18767';let child,lines;
- async function start(){child=spawn(exe,[root,config],{env:{...process.env,PATH:'C:\\Program Files\\obs-studio\\bin\\64bit;'+process.env.PATH},stdio:['pipe','pipe','pipe']});lines=readline.createInterface({input:child.stdout})[Symbol.asyncIterator]();const first=await lines.next();assert.equal(first.done,false);return JSON.parse(first.value);}
- async function stop(){const closed=new Promise(r=>child.once('exit',r));child.stdin.write('q\n');await closed;}
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kogg-obs-test-')),root=path.join(tmp,'renderer');fs.mkdirSync(root);fs.writeFileSync(path.join(root,'files.txt'),'display.html\n');fs.writeFileSync(path.join(root,'display.html'),'<h1>Offline renderer</h1>');const config=path.join(tmp,'connection.json'),origin='https://kogg-presenter.pages.dev',base='http://127.0.0.1:18767';let child,closed,lines;
+ async function start(){
+  const obsBin=process.env.KOGG_OBS_BIN||'C:\\Program Files\\obs-studio\\bin\\64bit';
+  child=spawn(exe,[root,config],{env:{...process.env,PATH:obsBin+path.delimiter+process.env.PATH},stdio:['pipe','pipe','pipe']});
+  let stderr='',spawnError;
+  child.on('error',error=>{spawnError=error;});
+  child.stdin.on('error',()=>{}); // The process can exit before the quit command reaches it.
+  child.stderr.setEncoding('utf8').on('data',text=>{stderr+=text;});
+  closed=new Promise(resolve=>child.once('close',resolve));
+  lines=readline.createInterface({input:child.stdout})[Symbol.asyncIterator]();
+  const first=await lines.next();
+  if(first.done){
+   const code=await closed;
+   throw Error(`OBS harness could not start (exit ${code}). Check the OBS runtime in ${obsBin}. ${stderr.trim()}`,{cause:spawnError});
+  }
+  return JSON.parse(first.value);
+ }
+ async function stop(){if(child.exitCode===null&&child.signalCode===null)child.stdin.end('q\n');await closed;}
  async function request(p,{token,client='1'.repeat(32),body,extra={},site=origin}={}){
   try{return await fetch(base+p,{method:body===undefined?'GET':'POST',headers:{Origin:site,...(token?{Authorization:'Bearer '+token,'X-Kogg-Client':client}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...extra},body:body===undefined?undefined:JSON.stringify(body)});}
   catch(error){throw new Error(`OBS test request failed at ${p}`,{cause:error});}

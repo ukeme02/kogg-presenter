@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Setup &amp; downloads · KOGG Presenter</title>
   <meta name="description" content="Set up a projector, phone remote or OBS for KOGG Presenter. Find the browser app, Windows installer and OBS plugin.">
-  <meta name="theme-color" content="#f3efff">
+  <meta name="theme-color" content="#f6f3ed">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <script src="js/website-appearance.js"></script>
+  <link rel="stylesheet" href="css/website-appearance.css">
   <link rel="stylesheet" href="css/landing-overview.css">
   <link rel="stylesheet" href="css/landing-product.css">
   <script src="js/landing-setup.js" defer></script>
@@ -20,7 +22,10 @@
         <span class="guide-wordmark"><img src="icons/kogg-wordmark.svg" alt="KOGG" width="92" height="26"><span>Presenter</span></span>
       </a>
       <nav class="guide-nav" aria-label="Main navigation"><a href="try.html">Try KOGG-Presenter</a><a href="#main" aria-current="page">Setup</a><a href="#downloads">Downloads</a></nav>
-      <a class="guide-link" href="index.html">Open Presenter</a>
+      <div class="guide-actions">
+        <a class="guide-link" href="index.html" aria-label="Open Presenter"><span>Open Presenter</span><span class="guide-open-short">Open app</span></a>
+        <button class="site-theme-toggle" type="button" aria-label="Switch to dark mode" hidden></button>
+      </div>
     </div>
   </header>
 
@@ -71,7 +76,7 @@
 
   <footer class="site-footer">
     <div class="shell footer-row">
-      <span>Built by KOGG MEDIA</span>
+      <span>Built by <strong>KOGG MEDIA AFRICA LABS</strong></span>
       <nav aria-label="Credits">
         <a href="data/bible-sources.txt">Bible credits</a>
         <a href="data/hymnary-sources.txt">Hymn credits</a>

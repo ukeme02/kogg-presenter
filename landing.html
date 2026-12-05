@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071229">
+  <meta name="theme-color" content="#f6f3ed">
   <title>KOGG Presenter · Worship in view</title>
   <meta name="description" content="Put Scripture, lyrics and service slides on your church screen and livestream. Run the service from a browser or your phone with KOGG Presenter.">
   <meta property="og:title" content="KOGG Presenter · Worship in view">
@@ -12,6 +12,8 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/NunitoSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="js/website-appearance.js"></script>
+  <link rel="stylesheet" href="css/website-appearance.css">
   <link rel="stylesheet" href="css/landing-story.css">
   <script>
     (() => {
@@ -30,14 +32,17 @@
   <header class="story-header">
     <div class="story-shell header-inner">
       <a class="story-brand" href="landing.html" aria-label="KOGG Presenter home">
-        <img src="icons/kogg-symbol-white.svg" alt="" width="34" height="34">
+        <img src="icons/kogg-symbol.svg" alt="" width="34" height="34">
         <span><img src="icons/kogg-wordmark.svg" alt="KOGG" width="88" height="25"><small>Presenter</small></span>
       </a>
       <nav class="story-nav" aria-label="Main navigation">
         <a href="try.html">Try KOGG-Presenter</a>
         <a href="setup.html">Setup</a>
       </nav>
-      <a class="story-button header-action" href="index.html">Open Presenter <span aria-hidden="true">↗</span></a>
+      <div class="header-actions">
+        <a class="story-button header-action" href="index.html">Open Presenter <span aria-hidden="true">↗</span></a>
+        <button class="site-theme-toggle" type="button" aria-label="Switch to dark mode" hidden></button>
+      </div>
     </div>
     <div class="story-progress" aria-hidden="true"></div>
   </header>
@@ -159,7 +164,7 @@
 
   <footer class="story-footer">
     <div class="story-shell footer-inner">
-      <span>Built by KOGG MEDIA</span>
+      <span>Built by <strong>KOGG MEDIA AFRICA LABS</strong></span>
       <nav aria-label="More about KOGG Presenter"><a href="try.html#faq">Help</a><a href="data/bible-sources.txt">Bible credits</a><a href="data/hymnary-sources.txt">Hymn credits</a><a href="https://github.com/ukeme02/kogg-presenter">Project source</a></nav>
     </div>
   </footer>

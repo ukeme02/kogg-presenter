@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v162';
+const CACHE = 'kogg-presenter-v163';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js',
@@ -40,14 +40,14 @@ const ASSET_HASHES = {
   "./": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
   "./index.html": "25dbfae7fc73f271d7678db84cc1e1470eca4cf05d14afb1308cd873a49ab710",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "00082d5be3e0f8b86da99d7301186e3e59252062ceaa82765b96a172529a1301",
+  "./landing.html": "8c5659883974d3f2759be6512054d936d9e234a6a62a2418f8837ffdd9171413",
   "./setup.html": "09a852c1c490a570d5e3720a58822e27064f77a4af23c9b9e0e0fe5682626943",
-  "./css/landing-overview.css": "b43d3b4d76bb756e4fa3253918bb0b4845b3b5d96edbda3f5207758db65f8ad6",
+  "./css/landing-overview.css": "8bb6e08b94b5ad80d9ff218ad83a21cc19ae8eec7a4b19613f56fec0b0850dd6",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
   "./css/landing-experience.css": "bf4f3138a545f6df1f0d29e082a777c51186426dbfb0eccfc529e4b40509bd27",
   "./css/landing-editorial.css": "76e88112c1e384c6fae54923b3763f764e13792095685357c107c8ef5fd727a6",
-  "./css/landing-product.css": "9f14a2bc2b530f4632f7d84ceea35e4c8c0ea0687eb2155b04d2bd2100888f5e",
+  "./css/landing-product.css": "71b864131cafd0ec27c613e8912345f7ff2b4ea08de05d166f045c3d322dd67d",
   "./js/landing.js": "a7d98b8023a4441f9c86ce0f1777ce592241a5a3bc2297b398aaa8b1676a9d3e",
   "./js/landing-tour.js": "9d4a74a9c470a38a31b68d9b10893502d461a5428401d72ccb1a0203a65fec3e",
   "./js/landing-experience.js": "b841f776cef3852e84a877683bcb5ab3cf2ad1f5bb29e50ac1c643466e1956ea",
@@ -61,8 +61,8 @@ const ASSET_HASHES = {
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "5da79997bff703453473faea9ef394275d30660163a25e66826a635acabb39ad",
   "./try.html": "86acf937fa53831e0be3ed0610caadf217e93d8df06c2feca7e73acc1a00a3a2",
-  "./css/landing-story.css": "6b430492c90cc57589efc87f334191ff79ae64a67bd122a9109906045f994719",
-  "./js/landing-story.js": "eebbd4df3fdcc1ce67e699a7c473d253f79e831eed9deb279d1063fa518dc7fe",
+  "./css/landing-story.css": "3441593363f4967c06a9ba1b0ac2b66123168e05296cd4e324fe9ed417b812f3",
+  "./js/landing-story.js": "de3eebe4d47cc229da0c710e514c3076a5a6c8194ff627f72063dea7ad150244",
   "./images/landing/sanctuary-evening-768.webp": "8de50e458ea5ac0151ea387c8dcbf4b1d478ed7d1a94042ec779232c3d6d91f1",
   "./images/landing/sanctuary-evening-1536.webp": "283f5396aebfadc96fb4721c976e0f989143359c4850278f18d01cc62a817c83",
   "./images/landing/rehearsal-680.webp": "014bad3142209986108be4bbe06d18b58afb752268e578cc2bfe9970c9bbd8c2",

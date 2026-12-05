@@ -43,21 +43,29 @@
   </header>
 
   <main id="main">
-    <section class="room-chapter" id="room" aria-labelledby="room-title">
+    <section class="room-chapter" id="room" aria-labelledby="room-title" data-depth-stage>
       <div class="room-landscape">
-        <picture class="room-photo">
-          <source srcset="images/landing/sanctuary-evening-768.webp 768w, images/landing/sanctuary-evening-1536.webp 1536w" sizes="(max-width: 600px) 118vw, (max-width: 760px) 100vw, (max-width: 850px) 850px, (max-width: 1680px) 100vw, 1680px">
-          <img src="images/landing/sanctuary-evening-1536.webp" width="1536" height="864" alt="" fetchpriority="high">
-        </picture>
-        <div class="room-projector" id="room-projector" aria-hidden="true">
-          <div class="room-projection" id="room-projection">
-            <div class="projection-content" id="projection-content">
-              <p id="room-word">The LORD is my shepherd;<br>I shall not want.</p>
-              <span id="room-reference">Psalm 23:1 · KJV</span>
+        <div class="room-scene">
+          <picture class="room-photo">
+            <source srcset="images/landing/sanctuary-evening-768.webp 768w, images/landing/sanctuary-evening-1536.webp 1536w" sizes="(max-width: 600px) 118vw, (max-width: 760px) 100vw, (max-width: 850px) 850px, (max-width: 1680px) 100vw, 1680px">
+            <img id="room-image" src="images/landing/sanctuary-evening-1536.webp" width="1536" height="864" alt="" fetchpriority="high">
+          </picture>
+          <div class="room-projector" id="room-projector" aria-hidden="true">
+            <div class="room-projection" id="room-projection">
+              <div class="projection-content" id="projection-content">
+                <p id="room-word">The LORD is my shepherd;<br>I shall not want.</p>
+                <span id="room-reference">Psalm 23:1 · KJV</span>
+              </div>
             </div>
           </div>
+          <div class="room-lighting" aria-hidden="true"></div>
+          <div class="room-reflection" aria-hidden="true"></div>
         </div>
-        <div class="room-lighting" aria-hidden="true"></div>
+        <div class="room-loader" id="room-loader" role="status" hidden>
+          <img src="icons/kogg-symbol-white.svg" width="32" height="32" alt="">
+          <span>Loading room preview</span>
+          <i aria-hidden="true"></i>
+        </div>
       </div>
       <div class="story-shell room-content">
         <div class="room-intro">
@@ -91,14 +99,17 @@
           <p>The same cue can sit over the camera as a lower third or fill the broadcast frame. Change the layout to see the difference.</p>
         </header>
         <div class="broadcast-layout">
-          <figure class="broadcast-frame" id="broadcast-frame" data-layout="lower" data-pointer-stage data-chapter-reveal>
-            <picture class="broadcast-photo">
-              <source srcset="images/landing/broadcast-720.webp 720w, images/landing/broadcast-1440.webp 1440w" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 900px) calc(100vw - 52px), (min-width: 1396px) 916px, 68vw">
-              <img src="images/landing/broadcast-1440.webp" alt="A worship leader singing on a cobalt-lit church stage" width="1440" height="810" loading="lazy" decoding="async">
-            </picture>
-            <span class="broadcast-label"><i aria-hidden="true"></i> Broadcast preview</span>
-            <figcaption class="broadcast-caption" id="broadcast-caption"><strong id="broadcast-word">The LORD is my shepherd; I shall not want.</strong><span id="broadcast-reference">Psalm 23:1 · KJV</span></figcaption>
-          </figure>
+          <div class="stage-viewport" data-depth-stage data-chapter-reveal>
+            <figure class="broadcast-frame stage-surface" id="broadcast-frame" data-layout="lower">
+              <picture class="broadcast-photo">
+                <source srcset="images/landing/broadcast-720.webp 720w, images/landing/broadcast-1440.webp 1440w" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 900px) calc(100vw - 52px), (min-width: 1396px) 916px, 68vw">
+                <img src="images/landing/broadcast-1440.webp" alt="A worship leader singing on a cobalt-lit church stage" width="1440" height="810" loading="lazy" decoding="async">
+              </picture>
+              <span class="stage-reflection" aria-hidden="true"></span>
+              <span class="broadcast-label"><i aria-hidden="true"></i> Broadcast preview</span>
+              <figcaption class="broadcast-caption" id="broadcast-caption"><strong id="broadcast-word">The LORD is my shepherd; I shall not want.</strong><span id="broadcast-reference">Psalm 23:1 · KJV</span></figcaption>
+            </figure>
+          </div>
           <div class="format-picker" data-chapter-reveal>
             <p class="format-label" id="format-label">Preview a layout</p>
             <div class="format-controls" role="group" aria-labelledby="format-label">
@@ -121,12 +132,15 @@
           <p>Find a passage mid-service, cue the next verse, or hand slide control to someone’s phone. Start in a browser with no account.</p>
           <a class="story-button" href="try.html">Try KOGG-Presenter <span aria-hidden="true">↗</span></a>
         </div>
-        <figure class="team-photo" data-pointer-stage data-chapter-reveal>
-          <picture>
-            <source srcset="images/landing/rehearsal-680.webp 680w, images/landing/rehearsal-1360.webp 1360w" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 900px) calc(100vw - 52px), (min-width: 1396px) 680px, 52vw">
-            <img src="images/landing/rehearsal-1360.webp" alt="Two church volunteers operating the media desk during worship rehearsal" width="1360" height="907" loading="lazy" decoding="async">
-          </picture>
-        </figure>
+        <div class="stage-viewport" data-depth-stage data-chapter-reveal>
+          <figure class="team-photo stage-surface">
+            <picture>
+              <source srcset="images/landing/rehearsal-680.webp 680w, images/landing/rehearsal-1360.webp 1360w" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 900px) calc(100vw - 52px), (min-width: 1396px) 680px, 52vw">
+              <img src="images/landing/rehearsal-1360.webp" alt="Two church volunteers operating the media desk during worship rehearsal" width="1360" height="907" loading="lazy" decoding="async">
+            </picture>
+            <span class="stage-reflection" aria-hidden="true"></span>
+          </figure>
+        </div>
       </div>
     </section>
 

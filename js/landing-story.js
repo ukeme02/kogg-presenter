@@ -3,8 +3,11 @@
   'use strict';
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const hoverInput = matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const hero = document.getElementById('room');
   const replay = document.getElementById('room-replay');
+  const roomImage = document.getElementById('room-image');
+  const roomLoader = document.getElementById('room-loader');
   const landscape = document.querySelector('.room-landscape');
   const projector = document.getElementById('room-projector');
   const projectionContent = document.getElementById('projection-content');
@@ -29,8 +32,31 @@
   if ('ResizeObserver' in window) new ResizeObserver(fitProjection).observe(landscape);
   else window.addEventListener('resize', fitProjection, { passive: true });
 
-  if (!reducedMotion.matches) hero.dataset.heroMotion = 'auto';
+  if (!reducedMotion.matches) hero.dataset.heroEntry = '';
+  replay.disabled = true;
   replay.hidden = false;
+  async function prepareRoom() {
+    if (!roomImage.complete) {
+      hero.dataset.roomLoading = '';
+      roomLoader.hidden = false;
+      await new Promise(resolve => {
+        roomImage.addEventListener('load', resolve, { once: true });
+        roomImage.addEventListener('error', resolve, { once: true });
+      });
+    }
+    if (roomImage.naturalWidth) await roomImage.decode?.().catch(() => {});
+    delete hero.dataset.roomLoading;
+    roomLoader.hidden = true;
+    if (!roomImage.naturalWidth) {
+      hero.dataset.roomUnavailable = '';
+      replay.hidden = true;
+      return;
+    }
+    replay.disabled = false;
+    if (!reducedMotion.matches) hero.dataset.heroMotion = 'auto';
+  }
+  prepareRoom();
+
   replay.addEventListener('click', () => {
     delete hero.dataset.heroMotion;
     // Commit the style reset so the same CSS animations can play again.
@@ -54,7 +80,10 @@
     setSelection(roomCues, button);
     roomTransition?.cancel();
     if (!reducedMotion.matches && projectionContent.animate) {
-      roomTransition = projectionContent.animate([{ opacity: .25 }, { opacity: 1 }], {
+      roomTransition = projectionContent.animate([
+        { opacity: .25, transform: 'translateY(12px)' },
+        { opacity: 1, transform: 'none' }
+      ], {
         duration: 340,
         easing: 'ease-out'
       });
@@ -106,9 +135,9 @@
         observer.unobserve(target);
         if (reducedMotion.matches) return;
         target.animate?.([
-          { opacity: .65, transform: 'translateY(18px)' },
+          { opacity: .5, transform: 'translateY(25px)' },
           { opacity: 1, transform: 'translateY(0)' }
-        ], { duration: 570, easing: 'cubic-bezier(.22, .72, .22, 1)' });
+        ], { duration: 640, easing: 'cubic-bezier(.22, .72, .22, 1)' });
       });
     }, { threshold: .18 });
     chapterElements.forEach(element => reveal.observe(element));
@@ -117,31 +146,39 @@
   reducedMotion.addEventListener('change', () => {
     if (!reducedMotion.matches) return;
     delete hero.dataset.heroMotion;
+    delete hero.dataset.heroEntry;
     roomTransition?.cancel();
     broadcastTransition?.cancel();
     chapterElements.forEach(element => element.getAnimations?.().forEach(animation => animation.cancel()));
   });
 
-  for (const stage of document.querySelectorAll('[data-pointer-stage]')) {
+  for (const stage of document.querySelectorAll('[data-depth-stage]')) {
     let frame = 0;
+    let pointer;
     const reset = () => {
       cancelAnimationFrame(frame);
       frame = 0;
-      stage.style.removeProperty('--media-x');
-      stage.style.removeProperty('--media-y');
+      delete stage.dataset.pointed;
+      stage.style.removeProperty('--pointer-x');
+      stage.style.removeProperty('--pointer-y');
     };
     stage.addEventListener('pointermove', event => {
-      if (reducedMotion.matches || event.pointerType !== 'mouse' || frame) return;
+      if (!hoverInput.matches || reducedMotion.matches || event.pointerType !== 'mouse') return;
+      pointer = event;
+      if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         const bounds = stage.getBoundingClientRect();
-        const horizontal = (event.clientX - bounds.left) / bounds.width - .5;
-        const vertical = (event.clientY - bounds.top) / bounds.height - .5;
-        stage.style.setProperty('--media-x', `${horizontal * 1.4}%`);
-        stage.style.setProperty('--media-y', `${vertical * 1.4}%`);
+        const horizontal = Math.max(-1, Math.min(1, 2 * (pointer.clientX - bounds.left) / bounds.width - 1));
+        const vertical = Math.max(-1, Math.min(1, 2 * (pointer.clientY - bounds.top) / bounds.height - 1));
+        stage.style.setProperty('--pointer-x', horizontal.toFixed(3));
+        stage.style.setProperty('--pointer-y', vertical.toFixed(3));
+        stage.dataset.pointed = '';
       });
-    });
+    }, { passive: true });
     stage.addEventListener('pointerleave', reset);
+    stage.addEventListener('pointercancel', reset);
     reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) reset(); });
+    hoverInput.addEventListener('change', () => { if (!hoverInput.matches) reset(); });
   }
 })();

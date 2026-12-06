@@ -93,7 +93,7 @@ function applyTheme(state,clear=OVERLAY) {
   return t;
 }
 
-function fitText(fillScreen = true, scale = 1, minimum = 8) {
+function fitText(enlargeScripture = false, fillScreen = true, scale = 1, minimum = 8) {
   if (textEl.style.display === 'none') return;
   const style=getComputedStyle(textEl);
   const base = parseFloat(style.fontSize) || 24;
@@ -176,7 +176,7 @@ function render(state) {
         root?.setProperty?.('--lower-credit-space',credit&&!credit.hidden?`calc(${credit.offsetHeight || 0}px + 0.8vh)`:'0px');
       }
       textEl.style.fontSize = t.fontSize * lowerScale + 'vh';
-      fitText(t.fillScreen!==false,displayNumber(t.fontScale,1,.2,1),Math.max(2,8*lowerScale));
+      fitText(false,t.fillScreen!==false,displayNumber(t.fontScale,1,.2,1),Math.max(2,8*lowerScale));
     }
   } else if (!OVERLAY) {
     applyBackdrops(state,clear);

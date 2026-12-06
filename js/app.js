@@ -871,18 +871,8 @@ $('btnMemoryClear').addEventListener('click', () => { if(!confirm('Clear saved r
 
 function suggestBook(q) {
   if (!bible) return [];
-  const key = normKey(q.toLowerCase().replace(/[^a-z0-9. ]/g, ''));
-  if (!key) return [];
-  const exact = bible.books.findIndex(b => b.chapters.length && (normKey(b.name) === key || normKey(b.name) === normKey(BOOK_ABBR[key] || '')));
-  if (exact >= 0) return [exact];
-  const names=bible.books.map((b,i)=>({i,k:normKey(b.name)})).filter(o=>bible.books[o.i].chapters.length);
-  const prefixes=names.filter(o=>o.k.startsWith(key));
-  const out=(prefixes.length ? prefixes : names.filter(o=>o.k.includes(key))).map(o=>o.i);
-  if (!out.length && BOOK_ABBR[key] !== undefined) {
-    const idx = bible.books.findIndex(b => b.chapters.length && normKey(b.name) === normKey(BOOK_ABBR[key]));
-    if (idx >= 0) out.push(idx);
-  }
-  return out.slice(0, 6);
+  const books=bible.books.flatMap((book,index)=>book.chapters.length?[{name:book.localName||book.name,standard:book.name,index}]:[]);
+  return window.KOGGScripture.bookMatches(books,q,BOOK_ABBR).map(book=>book.index);
 }
 function commitJump(q) {
   const s = (q || '').trim().toLowerCase();
@@ -1396,24 +1386,29 @@ function initDockDrag() {
 
 /* ---------- full-text Bible search (find verses by remembered words/phrase) ---------- */
 let searchTimer = null;
-function searchBible(q, limit = 60) {
+function indexBibleText(source) {
+  const rows = [];
+  source.books.forEach((book, bi) => book.chapters.forEach((chapter, ci) => chapter.forEach((text, vi) => {
+    if (text.trim()) rows.push({bi,ci,vi,s:stripStrongs(text).toLowerCase()});
+  })));
+  return rows;
+}
+function searchBible(q, limit = 60, offset = 0, source = bible, rows = null) {
   const raw = q.trim();
-  if (!raw || !bible) return [];
-  if (!searchIndex) {
-    searchIndex = [];
-    bible.books.forEach((book, bi) => book.chapters.forEach((chapter, ci) => chapter.forEach((text, vi) => {
-      if (text.trim()) searchIndex.push({ bi, ci, vi, s: stripStrongs(text).toLowerCase() });
-    })));
-  }
+  if (!raw || !source) return [];
+  if(!rows)rows=source===bible?(searchIndex??=indexBibleText(source)):indexBibleText(source);
   // quoted text = strict phrase; otherwise every word must appear (order-free)
   const phrase = /^".*"$/s.test(raw);
   const searchable = phrase ? raw.slice(1, -1).toLowerCase() : raw.toLowerCase();
   const words = phrase ? [searchable] : searchable.split(/\s+/).filter(Boolean);
+  if(!words.some(Boolean))return [];
   const out = [];
-  for (let i = 0; i < searchIndex.length; i++) {
-    const it = searchIndex[i];
-    if(window.KOGGBibles.managedEdition(bible)&&!window.KOGGBibles.chapterReady(bible,it.bi,it.ci+1))continue;
+  let skipped = 0;
+  const managed=window.KOGGBibles.managedEdition(source);
+  for (const it of rows) {
     if (words.every(w => it.s.includes(w))) {
+      if(managed&&!window.KOGGBibles.chapterReady(source,it.bi,it.ci+1))continue;
+      if(skipped++ < offset)continue;
       out.push(it);
       if (out.length >= limit) break;
     }
@@ -2229,23 +2224,25 @@ const BOOK_ABBR = {
   '1pe':'1 peter','2pe':'2 peter','1pt':'1 peter','2pt':'2 peter',
   '1jn':'1 john','2jn':'2 john','3jn':'3 john', jud:'jude', jude:'jude', rev:'revelation', rv:'revelation',
 };
-function normKey(s) { return s.toLowerCase().replace(/[.\s]/g, ''); }
+function normKey(s) { return window.KOGGScripture.bookKey(s); }
 
 function parseQuickRef(q) {
-  const m = q.trim().toLowerCase().match(/^([1-3]?\s?[a-z.\s]+?)\s*(\d+)?\s*(?:[:.\s]\s*(\d+))?(?:\s*-\s*(\d+))?$/);
-  if (!m) return null;
-  const key = normKey(m[1]);
-  let bookIdx = bible ? bible.books.findIndex(b => normKey(b.name) === key) : -1;
-  if (bookIdx < 0 && BOOK_ABBR[key]) bookIdx = bible ? bible.books.findIndex(b => normKey(b.name) === normKey(BOOK_ABBR[key])) : -1;
+  const parts = window.KOGGScripture.referenceParts(q);
+  if (!parts) return null;
+  const keys=book=>[normKey(book.name),normKey(book.localName)];
+  const key = normKey(parts.name);
+  if(!key)return null;
+  let bookIdx = bible ? bible.books.findIndex(b => keys(b).includes(key)) : -1;
+  if (bookIdx < 0 && Object.hasOwn(BOOK_ABBR,key)) bookIdx = bible ? bible.books.findIndex(b => keys(b).includes(normKey(BOOK_ABBR[key]))) : -1;
   if (bookIdx < 0 && bible) {
-    const candidates = bible.books.map((b, i) => ({ i, n: normKey(b.name) }))
-      .filter(b => b.n.startsWith(key) && key.length >= 2);
+    const candidates = bible.books.map((b, i) => ({i,n:keys(b)}))
+      .filter(b => key.length >= 2 && b.n.some(name=>name.startsWith(key)));
     if (candidates.length === 1) bookIdx = candidates[0].i;
   }
   if (bookIdx < 0) return null;
-  const ch = m[2] ? +m[2] : 1;
-  const vFrom = m[3] ? +m[3] : 1;
-  const vTo = m[4] ? +m[4] : vFrom;
+  const ch = parts.chapter ?? 1;
+  const vFrom = parts.verse ?? 1;
+  const vTo = parts.end ?? vFrom;
   const ref = { bookIdx, ch, vFrom: Math.min(vFrom, vTo), vTo: Math.max(vFrom, vTo) };
   return validScriptureRef(ref) ? ref : null;
 }

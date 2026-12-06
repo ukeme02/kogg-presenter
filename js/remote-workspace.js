@@ -7,12 +7,19 @@
   workspace.innerHTML='<div class="remote-workspace-tabs" role="group" aria-label="Content controls">'+
    '<button type="button" data-workspace="quick" aria-pressed="true">Quick Go</button>'+
    '<button type="button" data-workspace="scripture" aria-pressed="false">Scripture</button>'+
+   '<button type="button" data-workspace="bible" aria-pressed="false" hidden>Bible search</button>'+
    '<button type="button" data-workspace="lyrics" aria-pressed="false">Lyrics</button></div>'+
-   '<div id="remoteQuickPane"><div id="remoteQuickResults" class="remote-results"></div></div>'+
+   '<div id="remoteQuickPane"><div id="remoteBookSuggestions" class="remote-book-suggestions" aria-label="Suggested Bible books"></div><div id="remoteQuickResults" class="remote-results"></div></div>'+
    '<div id="remoteScripturePane" hidden><div class="remote-picker-head"><strong id="remotePickTitle">Choose a book</strong>'+
    '<button id="remotePickBack" type="button" hidden>Back</button></div><p id="remotePickHint" class="help"></p>'+
    '<input id="remoteBookSearch" type="search" aria-label="Find a book" placeholder="Find a book" autocomplete="off">'+
    '<div id="remotePickGrid" class="remote-pick-grid"></div></div>'+
+   '<div id="remoteBiblePane" hidden><form class="remote-form" id="remoteBibleForm"><label for="remoteBibleSearch">Search by words or an exact phrase</label>'+
+   '<div><input id="remoteBibleSearch" type="search" maxlength="100" placeholder="Words you remember" autocomplete="off" autocapitalize="sentences">'+
+   '<button type="submit" data-content-control>Search</button></div></form>'+
+   '<p id="remoteBibleCoverage" class="help">Use quotes for an exact phrase.</p><div id="remoteBibleResults" class="remote-results"></div>'+
+   '<div class="remote-bible-actions"><button id="remoteBiblePrev" type="button" data-content-control hidden>Previous results</button>'+
+   '<button id="remoteBibleMore" type="button" data-content-control hidden>More results</button><button id="remoteBibleLive" type="button" disabled>Go live</button></div></div>'+
    '<div id="remoteLyricsPane" hidden><form class="remote-form" id="remoteLyricsForm"><label for="remoteLyricsSearch">Find lyrics</label>'+
    '<div><input id="remoteLyricsSearch" type="search" maxlength="100" placeholder="Song, artist, or words" autocomplete="off">'+
    '<button type="submit" data-content-control>Search</button></div></form>'+
@@ -33,9 +40,12 @@
   workspace.after(dialog);
   const pickGrid=$('remotePickGrid'),bookInput=$('remoteBookSearch'),lyricInput=$('remoteLyricsSearch');
   const quickResults=$('remoteQuickResults'), lyricResults=$('remoteLyricsResults'),editText=$('remoteEditText');
+  const suggestions=$('remoteBookSuggestions'),bibleInput=$('remoteBibleSearch'),bibleResults=$('remoteBibleResults');
+  const scripture=scope.KOGGScripture;
   const tabs=[...workspace.querySelectorAll('[data-workspace]')];
   let pane='quick',pickStep='books',books=null,book=null,chapter=null,verses=[],editor=null,quickToken='';
   let available=false,quickTimer,lyricsTimer,queuedQuick=null,queuedLyrics=null,voiceAction='';
+  let searchTools=false,edition,loadingBooks=false,bibleTimer,biblePage=null,bibleToken='',queuedBible=null,queuedSpeech=null;
 
   function status(message){$('remoteWorkspaceStatus').textContent=message;}
   function action(label,onClick,className){
@@ -44,10 +54,10 @@
    button.setAttribute('data-content-control','');button.disabled=!canSend();
    button.addEventListener('click',onClick);return button;
   }
-  async function request(name,value,message,target=status){
+  async function request(name,value,message,target=status,offset){
    if(!canSend())return false;
    target(message||'');
-   const ok=await send(name,value);
+   const ok=await send(name,value,offset);
    if(!ok)target(feedback()==='Sending…'?'':feedback()||'No confirmation from the laptop. Try again.');
    return ok;
   }
@@ -55,11 +65,77 @@
    pane=next;status('');
    for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.workspace===pane));
    $('remoteQuickPane').hidden=pane!=='quick';$('remoteScripturePane').hidden=pane!=='scripture';$('remoteLyricsPane').hidden=pane!=='lyrics';
+   $('remoteBiblePane').hidden=pane!=='bible';
    if(pane==='scripture'&&!books)loadBooks();
    if(pane==='lyrics'&&!lyricResults.childElementCount)lookupLyrics();
   }
-  function loadBooks(){
-   request('scripture-books',undefined,'Loading Bible books…');
+  async function loadBooks(){
+   if(loadingBooks||!canSend())return;
+   loadingBooks=true;
+   try{
+    if(pane==='scripture')await request('scripture-books',undefined,'Loading Bible books…');
+    else await send('scripture-books');
+   }finally{loadingBooks=false;}
+  }
+  function quickBooks(query){
+   const parts=scripture?.referenceParts(query);
+   if(!parts||!books||scripture.bookKey(parts.name).replace(/^\d/,'').length<2)return [];
+   if(parts.chapter===0||parts.verse===0||parts.end===0)return [];
+   return scripture.bookMatches(books.books,parts.name,books.aliases)
+    .filter(entry=>!parts.chapter||parts.chapter<=entry.count).map(entry=>({entry,parts}));
+  }
+  function chooseBook(entry,parts={}){
+   if(parts.verse){
+    jumpInput.value=entry.standard+' '+parts.chapter+':'+parts.verse+(parts.end?'-'+parts.end:'');
+    runQuick();return;
+   }
+   openPane('scripture');book=entry;pickStep='chapters';renderPicker();pickGrid.scrollTop=0;
+   if(parts.chapter)request('scripture-verses',{edition:books.edition,book:entry.index,chapter:parts.chapter},'Loading verses…')
+    .then(ok=>{if(!ok)invalidateBibleIfNeeded();});
+  }
+  function renderBookSuggestions(){
+   suggestions.replaceChildren();
+   const go=$('remoteJumpButton');
+   go.textContent='Go live';
+   if(voiceAction)return;
+   const matches=quickBooks(jumpInput.value);
+   if(matches.length===1&&!matches[0].parts.verse&&!quickToken)go.textContent='Open';
+   if(matches.length===1&&matches[0].parts.verse)return;
+   for(const {entry,parts} of matches){
+    const label=entry.name+(parts.chapter?' '+parts.chapter+(parts.verse?':'+parts.verse+(parts.end?'-'+parts.end:''):''):'');
+    const button=action(label,()=>chooseBook(entry,parts));
+    button.setAttribute('aria-label',(parts.verse?'Choose ':parts.chapter?'See verses in ':'See chapters in ')+label);
+    suggestions.append(button);
+   }
+  }
+  function lookupBible(offset=0){
+   const query=bibleInput.value.trim();
+   bibleToken='';$('remoteBibleLive').disabled=true;
+   if(query.length<3){queuedBible=null;bibleResults.replaceChildren();status(query?'Type at least three characters.':'');return;}
+   queuedBible={query,offset};
+   if(!canSend())return;
+   queuedBible=null;
+   request('bible-find',query,'Searching Bible…',status,offset);
+  }
+  function renderBiblePage(data){
+   biblePage=data;bibleToken='';
+   $('remoteBibleCoverage').textContent=data.name+' · Whole Bible'+(data.alternate?' · Go live uses KJV for this verse.':'');
+   $('remoteBiblePrev').hidden=!data.offset;$('remoteBibleMore').hidden=!data.more;
+   $('remoteBibleLive').disabled=true;
+   bibleResults.replaceChildren();
+   for(const result of data.results){
+    const button=action('',()=>{
+     bibleToken=result.token;
+     for(const row of bibleResults.children)row.setAttribute('aria-pressed',String(row===button));
+     $('remoteBibleLive').disabled=!canSend();status('Selected '+result.label+'. Tap Go live.');
+    });
+    button.setAttribute('aria-pressed','false');
+    const name=doc.createElement('span');name.textContent=result.label;button.append(name);
+    if(result.detail){const detail=doc.createElement('small');detail.textContent=result.detail;button.append(detail);}
+    bibleResults.append(button);
+   }
+   bibleResults.scrollTop=0;
+   status(data.results.length?'Matches '+(data.offset+1)+'–'+(data.offset+data.results.length):'No verses match. Try fewer or different words.');
   }
   function renderPicker(){
    if(!books)return;
@@ -71,7 +147,7 @@
    if(pickStep==='books'){
     title.textContent='Choose a book';hint.textContent=books.name;
     const query=bookInput.value.toLocaleLowerCase().trim();
-    const filtered=books.books.filter(item=>[item.name,item.standard].some(name=>name.toLocaleLowerCase().includes(query)));
+    const filtered=query&&scripture?scripture.bookMatches(books.books,query,books.aliases):books.books;
     for(const entry of filtered)pickGrid.append(action(entry.name,()=>{
      book=entry;pickStep='chapters';renderPicker();pickGrid.scrollTop=0;
     }));
@@ -110,6 +186,7 @@
     const primary=action('',()=>{
      if(!quick){request('lyrics-display',result.token,'Opening song…');return;}
      quickToken=result.token;
+     $('remoteJumpButton').textContent='Go live';
      for(const button of list.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===primary));
      status('Selected '+result.label+'. Tap Go live.');
     });
@@ -124,11 +201,13 @@
     }
     list.append(row);
    }
-   if(!results.length)status(quick?'No matches on the laptop. Try a reference, words, or a title.':'No lyrics match. Try different words or Search online.');
+   if(!results.length&&!suggestions.childElementCount)status(quick?'No matches. Try a reference, words, or a title.':'No lyrics match. Try different words or Search online.');
   }
   function runQuick(){
    const query=jumpInput.value.trim();queuedQuick=null;quickToken='';quickResults.replaceChildren();
+   renderBookSuggestions();
    if(!query){status('');return;}
+   if(quickBooks(query).some(({parts})=>!parts.verse)){status('Choose a book or enter a verse number.');return;}
    queuedQuick=query;
    if(!canSend())return;
    queuedQuick=null;request('quick-find',query,'Searching…');
@@ -142,9 +221,14 @@
    const query=jumpInput.value.trim();if(!query)return false;
    const selection=quickToken;
    scope.clearTimeout(quickTimer);queuedQuick=null;
+   const matches=voiceAction||selection?[]:quickBooks(query);
+   if(matches.length&&(!matches[0].parts.verse||matches.length>1)){
+    if(matches.length===1){chooseBook(matches[0].entry,matches[0].parts);return true;}
+    status('Choose the book you mean.');return false;
+   }
    const ok=await request(voiceAction||(selection?'quick-select':'quick-display'),selection||query,'Sending to Presenter…');
    if(ok&&query===jumpInput.value.trim()){
-    jumpInput.value='';quickToken='';voiceAction='';quickResults.replaceChildren();
+    jumpInput.value='';quickToken='';voiceAction='';quickResults.replaceChildren();renderBookSuggestions();
    }
    return ok;
   }
@@ -152,11 +236,19 @@
    if(!data?.kind)return;
    if(data.kind==='quick'&&data.query!==jumpInput.value.trim())return;
    if(data.kind==='lyrics'&&data.query!==lyricInput.value.trim())return;
-   status(data.message||'');
+   if(data.kind==='bible'&&(data.query!==bibleInput.value.trim()||data.edition!==edition))return;
+   if(data.kind==='speech'&&data.query!==jumpInput.value.trim())return;
+   if(data.kind!=='books'||pane==='scripture')status(data.message||'');
    if(data.kind==='books'){
-    books=data;pickStep='books';book=null;chapter=null;renderPicker();
+    books=data;pickStep='books';book=null;chapter=null;renderPicker();renderBookSuggestions();
    }else if(data.kind==='verses'&&pickStep==='chapters'&&book?.index===data.book&&books?.edition===data.edition){
     chapter=data.chapter;verses=data.verses;pickStep='verses';renderPicker();pickGrid.scrollTop=0;
+   }else if(data.kind==='bible'){
+    renderBiblePage(data);
+   }else if(data.kind==='speech'){
+    if(data.matched)jumpInput.value=data.matched;
+    renderBookSuggestions();renderResults('quick',data.results);
+    if(data.matched&&data.results.length)status('Heard '+data.matched+'. Review it, then tap Go live.');
    }else if(data.kind==='quick'||data.kind==='lyrics'){
     if(data.kind==='quick'&&!jumpInput.value.trim())return;
     renderResults(data.kind,data.results);
@@ -175,7 +267,18 @@
   }
   tabs.forEach(tab=>tab.addEventListener('click',()=>openPane(tab.dataset.workspace)));
   jumpInput.addEventListener('input',()=>{
-   scope.clearTimeout(quickTimer);quickToken='';voiceAction='';quickResults.replaceChildren();quickTimer=scope.setTimeout(runQuick,230);
+   scope.clearTimeout(quickTimer);quickToken='';voiceAction='';queuedSpeech=null;quickResults.replaceChildren();renderBookSuggestions();quickTimer=scope.setTimeout(runQuick,230);
+  });
+  bibleInput.addEventListener('input',()=>{
+   scope.clearTimeout(bibleTimer);bibleResults.replaceChildren();biblePage=null;bibleToken='';
+   $('remoteBibleLive').disabled=true;$('remoteBiblePrev').hidden=$('remoteBibleMore').hidden=true;
+   bibleTimer=scope.setTimeout(()=>lookupBible(),270);
+  });
+  $('remoteBibleForm').addEventListener('submit',event=>{event.preventDefault();scope.clearTimeout(bibleTimer);lookupBible();});
+  $('remoteBiblePrev').addEventListener('click',()=>{if(biblePage)lookupBible(Math.max(0,biblePage.offset-12));});
+  $('remoteBibleMore').addEventListener('click',()=>{if(biblePage)lookupBible(biblePage.offset+12);});
+  $('remoteBibleLive').addEventListener('click',async()=>{
+   if(bibleToken&&await request('quick-select',bibleToken,'Sending verse to Presenter…'))status('Verse is live.');
   });
   bookInput.addEventListener('input',renderPicker);
   $('remotePickBack').addEventListener('click',()=>{
@@ -198,29 +301,58 @@
    if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.metaKey||event.ctrlKey||event.altKey)return;
    event.preventDefault();editText.setRangeText('\n\n',editText.selectionStart,editText.selectionEnd,'end');
   });
-  function receiveSpeech(value,action=''){
+  function lookupSpeech(){
+   if(!queuedSpeech||!canSend())return;
+   const values=queuedSpeech;queuedSpeech=null;
+   if(values[0]===jumpInput.value.trim())request('quick-speech',values,'Matching spoken reference…');
+  }
+  function receiveSpeech(value,action='',alternatives=[]){
+   if(action==='bible-find'&&searchTools){
+    openPane('bible');bibleInput.value=value;lookupBible();return;
+   }
    openPane('quick');jumpInput.value=value;voiceAction=action;
+   scope.clearTimeout(quickTimer);queuedSpeech=null;
+   $('remoteJumpButton').textContent='Go live';
    if(action){
-    scope.clearTimeout(quickTimer);queuedQuick=null;quickToken='';quickResults.replaceChildren();
+    queuedQuick=null;quickToken='';quickResults.replaceChildren();suggestions.replaceChildren();
+   }else if(searchTools){
+    queuedQuick=null;quickToken='';quickResults.replaceChildren();suggestions.replaceChildren();
+    queuedSpeech=[value,...alternatives].slice(0,4);lookupSpeech();
    }else runQuick();
   }
   function render(state,active){
    available=state?.workspace===true;workspace.hidden=!available;
+   searchTools=state?.workspaceSearch===true;
+   workspace.querySelector('[data-workspace=bible]').hidden=!searchTools;
+   if(edition!==state?.bibleEdition){
+    edition=state?.bibleEdition;books=null;biblePage=null;bibleToken='';
+    bibleResults.replaceChildren();$('remoteBiblePrev').hidden=$('remoteBibleMore').hidden=true;
+    renderBookSuggestions();
+   }
+   if(!searchTools&&pane==='bible')openPane('quick');
    if(!available&&!dialog.open){
     workspace.before(jumpForm);$('remoteDeckToggle').after(voice);$('remoteDeckToggle').parentElement.after(voiceStatus);
    }else if(available&&jumpForm.parentElement!==$('remoteQuickPane')){
     $('remoteQuickPane').prepend(jumpForm);$('remoteJumpButton').before(voice);jumpForm.after(voiceStatus);
    }
    for(const control of workspace.querySelectorAll('[data-content-control]'))control.disabled=!canSend();
+   $('remoteBibleLive').disabled=!bibleToken||!canSend();
    $('remoteApplyLyrics').disabled=$('remoteDisplayLyrics').disabled=!canSend();
    if(!active&&dialog.open)$('remoteEditStatus').textContent='Disconnected. Keep this edit open and reconnect to apply it.';
    if(!state&&available===false){books=null;pickStep='books';quickToken='';}
    if(available&&canSend()){
+    if(!books&&!loadingBooks&&(edition||pane==='scripture'))scope.setTimeout(()=>{if(!books)loadBooks();},0);
     if(pane==='quick'&&queuedQuick!==null)scope.setTimeout(()=>{if(queuedQuick!==null&&canSend())runQuick();},0);
     if(pane==='lyrics'&&queuedLyrics!==null)scope.setTimeout(()=>{if(queuedLyrics!==null&&canSend())lookupLyrics();},0);
+    if(pane==='bible'&&queuedBible?.query===bibleInput.value.trim())scope.setTimeout(()=>{if(queuedBible&&canSend())lookupBible(queuedBible.offset);},0);
+    if(pane==='quick'&&queuedSpeech)scope.setTimeout(lookupSpeech,0);
    }
   }
-  return {accept,goLive,receiveSpeech,render};
+  function pauseLookups(){
+   scope.clearTimeout(quickTimer);scope.clearTimeout(bibleTimer);scope.clearTimeout(lyricsTimer);
+   queuedQuick=queuedBible=queuedLyrics=queuedSpeech=null;
+  }
+  return {accept,goLive,receiveSpeech,render,pauseLookups};
  }
  scope.KOGGRemoteWorkspace={create};
 })(window);

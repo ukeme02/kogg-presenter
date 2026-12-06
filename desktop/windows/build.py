@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, hashlib, json, re, shutil, struct, subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '0.1.4-preview'
+VERSION = '0.1.5-preview'
 WORK = ROOT / 'work/desktop-build'
 PACKAGE = WORK / 'package'
 parser = argparse.ArgumentParser()
@@ -55,7 +55,11 @@ manifest = f'<?xml version="1.0"?><assembly xmlns="urn:schemas-microsoft-com:asm
 def run(*cmd):
     subprocess.run([str(c) for c in cmd], cwd=ROOT, check=True)
 run(args.zig,'rc','/:no-preprocess','/:auto-includes','none','/fo',WORK/'app.res',WORK/'app.rc')
-run(args.zig,'cc','-Os','-Wall','-Wextra','-Werror',ROOT/'desktop/windows/launcher.c',WORK/'app.res','-municode','-Wl,/subsystem:windows','-lws2_32','-lwinhttp','-lshell32','-luser32','-o',PACKAGE/'KOGG Presenter.exe')
+# Zig otherwise targets the build machine's CPU, which may have AVX-512.
+run(args.zig,'cc','-target','x86_64-windows-gnu','-mcpu=baseline',
+    '-Os','-Wall','-Wextra','-Werror',f'-DKOGG_RELEASE="{VERSION}"',
+    ROOT/'desktop/windows/launcher.c',WORK/'app.res','-municode','-Wl,/subsystem:windows',
+    '-lws2_32','-lwinhttp','-lshell32','-luser32','-o',PACKAGE/'KOGG Presenter.exe')
 shutil.copy2(ROOT/'desktop/windows/README.txt',PACKAGE/'README.txt')
 print('Packaged',len(names),'runtime files;',sum(p.stat().st_size for p in PACKAGE.rglob('*') if p.is_file()),'bytes expanded')
 if args.iscc:

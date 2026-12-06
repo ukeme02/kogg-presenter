@@ -3,6 +3,8 @@
  const planIds=new Map(),pageSize=10;
  const videoActions={'play-video':'play','pause-video':'pause','restart-video':'restart'};
  const picks=new Map(),editors=new Map();
+ const wholeBibleFile='data/kjv.json';
+ let wholeBibleSearch;
  function keep(map,data,limit=60){
   const id=globalThis.crypto?.randomUUID?.()||uid();map.set(id,data);
   if(map.size>limit)map.delete(map.keys().next().value);
@@ -12,10 +14,16 @@
   const temporary=lyricSession.songs,ids=new Set(temporary.map(song=>song.id));
   return temporary.concat(songs.filter(song=>!ids.has(song.id)));
  }
- function quickInput(value){return value.trim().replace(/^(?:go to|show|read|present)\s+/i,'');}
+ function quickInput(value){return value.trim().replace(/^(?:please\s+)?(?:(?:go to|show(?: me)?|read|present)\s+)?(?:the book of\s+)?/i,'');}
+ function spokenInput(query){
+  const clean=query.toLowerCase().replace(/\bhundred and\b/g,'hundred')
+   .replace(/(?<=[a-z])[-–—](?=[a-z])/g,' ').replace(/[-–—]|\b(?:through|thru|to)\b/g,' - ')
+   .replace(/\bchapters?\b/g,' ').replace(/\bverses?\b/g,' : ')
+   .replace(/:/g,' : ').replace(/[,!?]+/g,' ').replace(/\s+/g,' ').trim();
+  return numberize(clean.split(' ')).join(' ').replace(/\s*:\s*/g,':').replace(/\s*-\s*/g,'-');
+ }
  function spokenReference(query){
-  const words=query.toLowerCase().replace(/\b(?:chapters?|verses?)\b/g,' ').replace(/\b(?:through|to)\b/g,' - ').trim().split(/\s+/);
-  return parseQuickRef(numberize(words).join(' '));
+  return parseQuickRef(query)||parseQuickRef(spokenInput(query));
  }
  function findQuick(value){
   const query=quickInput(value);
@@ -28,11 +36,56 @@
   }
   return quickSearch(query);
  }
- function quickList(value){
-  return {kind:'quick',query:value,results:findQuick(value).map(item=>({
+ function quickRows(items){
+  return items.map(item=>({
    token:keep(picks,{kind:'quick',item,edition:loadedBibleFile}),label:item.label.slice(0,150),
    detail:item.type==='scripture'&&bible?.provider?'Scripture':String(item.snippet||item.type).slice(0,120)
-  }))};
+  }));
+ }
+ function quickList(value){return {kind:'quick',query:value,results:quickRows(findQuick(value))};}
+ function spokenQuick(values){
+  const refs=new Map();
+  let bookOnly='';
+  for(const value of values){
+   const query=quickInput(value).replace(/[,.!?]+$/,''), text=spokenInput(query);
+   const direct=parseQuickRef(query);
+   const parts=window.KOGGScripture.referenceParts(direct?query:text);
+   const ref=direct||parseQuickRef(text);
+   if(!ref||!parts)continue;
+   if(!parts.chapter){bookOnly||=bible.books[ref.bookIdx].name;continue;}
+   const label=bible.books[ref.bookIdx].name+' '+ref.ch+(parts.verse?':'+ref.vFrom+(ref.vTo!==ref.vFrom?'-'+ref.vTo:''):'');
+   refs.set(label,{label,type:'scripture',ref,picker:!parts.verse});
+  }
+  const [first]=refs.values();
+  if(!first)return {kind:'speech',query:values[0],matched:bookOnly,results:bookOnly?[]:quickRows(findQuick(values[0]))};
+  return {kind:'speech',query:values[0],matched:first.label,results:quickRows([...refs.values()].filter(item=>!item.picker))};
+ }
+ async function bibleSearchResults(value,offset=0){
+  if(!bible)throw Error('Open a Bible on the laptop first.');
+  const active=bible, edition=loadedBibleFile;
+  const alternate=!!active.provider||active.books.some(book=>!book.chapters.length);
+  let source=active,rows;
+  if(alternate){
+   wholeBibleSearch??=fetch(wholeBibleFile,{signal:AbortSignal.timeout(15000)}).then(async response=>{
+    if(!response.ok)throw Error('Could not open the offline KJV on the laptop.');
+    const data=await response.json();
+    if(!window.KOGGScripture.bibleData(data))throw Error('The offline KJV on the laptop needs to be refreshed.');
+    return {data,index:indexBibleText(data)};
+   }).catch(error=>{wholeBibleSearch=null;throw error;});
+   const cached=await wholeBibleSearch;
+   if(active!==bible)throw Error('The laptop changed Bible editions. Search again.');
+   source=cached.data;rows=cached.index;
+  }
+  const size=12, hits=searchBible(value,size+1,offset,source,rows);
+  const items=hits.slice(0,size).map(({bi,ci,vi})=>{
+   const book=source.books[bi],chapter=ci+1,verse=vi+1;
+   return {type:'scripture',label:book.name+' '+chapter+':'+verse,
+    snippet:stripStrongs(book.chapters[ci][vi]).slice(0,120),translation:alternate?wholeBibleFile:edition,
+    ref:{bookIdx:bi,ch:chapter,vFrom:verse,vTo:verse}};
+  });
+  return {kind:'bible',query:value,edition,name:translationName(alternate?wholeBibleFile:edition),offset,alternate,
+   more:hits.length>size,
+   results:quickRows(items)};
  }
  function requireCurrent(current,before){
   if(!current()||(before&&before!==live))throw Error('Output changed or the remote disconnected. Try again.');
@@ -41,6 +94,11 @@
   const before=live;
   if(item.type==='slide'){await jump(item.value,current);return;}
   if(item.type==='scripture'){
+   if(item.translation&&item.translation!==loadedBibleFile){
+    requireCurrent(current,before);
+    if(!await loadBible(item.translation))throw Error('The search Bible could not be opened on the laptop.');
+    requireCurrent(current,before);
+   }
    await prepareChapter({edition:loadedBibleFile,book:item.ref.bookIdx,chapter:item.ref.ch});
    requireCurrent(current,before);
    if(!await goLiveScripture(item.ref,before))throw Error('The passage could not be displayed in this Bible.');
@@ -64,7 +122,7 @@
  }
  function books(){
   if(!bible)throw Error('Open a Bible on the laptop first.');
-  return {kind:'books',edition:loadedBibleFile,name:translationName(loadedBibleFile),books:bible.books.flatMap((book,index)=>
+  return {kind:'books',edition:loadedBibleFile,name:translationName(loadedBibleFile),aliases:BOOK_ABBR,books:bible.books.flatMap((book,index)=>
    book.chapters.length?[{index,name:(book.localName||book.name).slice(0,70),standard:book.name.slice(0,50),count:book.chapters.length}]:[])};
  }
  async function prepareChapter({edition,book,chapter}){
@@ -179,6 +237,8 @@
   await displayQuick({type:'scripture',ref:reference},current);
  }
  async function execute(action,value,offset,current=()=>true){
+  if(action==='bible-find')return bibleSearchResults(value,offset);
+  if(action==='quick-speech')return spokenQuick(value);
   if(action.startsWith('scripture-'))return scripture(action,value,current);
   if(action==='quick-find')return quickList(value);
   if(action==='quick-display'||action==='quick-select'){

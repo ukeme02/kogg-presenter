@@ -32,6 +32,7 @@ main{padding-top:14px}
 #remoteVideo{order:5;margin:0}
 #remoteWorkspace{order:1;display:grid;gap:8px;padding:8px;background:#0b1220;border:1px solid #354b6b;border-radius:12px}
 .remote-workspace-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.remote-workspace-tabs:has([data-workspace=bible]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
 #remoteTools .remote-workspace-tabs button{background:#151f32;border-color:#354b6b}
 #remoteTools .remote-workspace-tabs button[aria-pressed=true],#remoteTools button[aria-current=true],.remote-result button[aria-pressed=true]{background:#214d9a;border-color:#8bb9ff}
 #remoteWorkspace .remote-form{margin:0}
@@ -44,6 +45,13 @@ main{padding-top:14px}
 #remoteWorkspaceStatus:empty,#remoteEditStatus:empty{display:none}
 .remote-results{display:grid;gap:5px;max-height:240px;overflow:auto;overscroll-behavior:contain}
 .remote-results:not(:empty),#remoteLyricsOnline{margin-top:6px}
+.remote-book-suggestions{display:flex;flex-wrap:wrap;gap:4px}
+.remote-book-suggestions:not(:empty){margin-top:6px}
+#remoteTools .remote-book-suggestions button{background:#172840;min-height:40px}
+#remoteBibleCoverage{margin:5px 0 0}
+#remoteBibleResults button{text-align:left;background:#1d3559;overflow-wrap:anywhere}
+#remoteBibleResults button[aria-pressed=true]{background:#214d9a;border-color:#8bb9ff}
+.remote-bible-actions{display:flex;flex-wrap:wrap;justify-content:end;gap:5px;margin-top:6px}
 .remote-result{display:flex;gap:5px}
 .remote-result button:first-child{flex:1;min-width:0;text-align:left;background:#1d3559;overflow-wrap:anywhere}
 .remote-result button:last-child:not(:first-child),#remoteLyricsOnline,#remotePickBack{background:#172840}

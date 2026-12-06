@@ -52,7 +52,7 @@ static DWORD WINAPI client(void *param){SOCKET s=(SOCKET)(UINT_PTR)param;char h[
  if(path[0]!='/'||strchr(path,'\\')||strstr(path,"..")||strchr(path,'#')){error(s,403,"Invalid path");goto done;}
  if(!strncmp(path,"/api/lyrics?",12)){online_get(s,path,head);goto done;}
  char *query=strchr(path,'?');if(query)*query=0;
- if(!strcmp(path,"/desktop-status")){const char *body="{\"app\":\"KOGG Presenter\",\"version\":\"0.1.3-preview\",\"bundled\":true}";response(s,200,"application/json",body,strlen(body),head);goto done;}
+ if(!strcmp(path,"/desktop-status")){const char *body="{\"app\":\"KOGG Presenter\",\"version\":\"" KOGG_RELEASE "\",\"bundled\":true}";response(s,200,"application/json",body,strlen(body),head);goto done;}
  if(!strcmp(path,"/")||!strcmp(path,"/index"))strcpy(path,"/index.html");
  else if(!strcmp(path,"/display"))strcpy(path,"/display.html");
  else if(!strcmp(path,"/landing"))strcpy(path,"/landing.html");

@@ -3,17 +3,21 @@
  const failed=['CHANNEL_ERROR','TIMED_OUT','CLOSED','closed'];
  const actions=['next','previous','blank','resume'];
  const extendedActions=['jump','logo','deck-list','select-deck','play-video','pause-video','restart-video'];
- const workspaceReads=['scripture-books','scripture-verses','quick-find','lyrics-find','lyrics-online','lyrics-open'];
+ const workspaceReads=['scripture-books','scripture-verses','quick-find','quick-speech','bible-find','lyrics-find','lyrics-online','lyrics-open'];
  const workspaceWrites=['scripture-display','quick-display','quick-select','lyrics-display','lyrics-apply','lyrics-apply-live'];
  const queryActions=['quick-find','quick-display','lyrics-find','lyrics-online'];
  const selectionActions=['quick-select','lyrics-open','lyrics-display'];
  const editActions=['lyrics-apply','lyrics-apply-live'];
  const contentActions=workspaceReads.concat(workspaceWrites);
- const slowActions=['scripture-verses','scripture-display','quick-display','quick-select','lyrics-online','lyrics-open','lyrics-display'];
+ const slowActions=['scripture-verses','scripture-display','quick-display','quick-select','bible-find','lyrics-online','lyrics-open','lyrics-display'];
  const readAction=action=>action==='deck-list'||workspaceReads.includes(action);
- function validCommand(action,value,offset,extended,workspace){
+ function validCommand(action,value,offset,extended,workspace,workspaceSearch){
   if(actions.includes(action))return true;
   if(extended&&workspace&&contentActions.includes(action)){
+   if(action==='bible-find')return !!workspaceSearch&&typeof value==='string'&&value.trim().length>=3&&value.length<=100&&
+    Number.isSafeInteger(offset)&&offset>=0&&offset<=40000;
+   if(action==='quick-speech')return !!workspaceSearch&&Array.isArray(value)&&value.length>=1&&value.length<=4&&
+    value.every(part=>typeof part==='string'&&part.trim().length>0&&part.length<=100);
    if(action==='scripture-books')return true;
    if(queryActions.includes(action))return typeof value==='string'&&value.length<=100;
    if(selectionActions.includes(action))return typeof value==='string'&&/^[a-zA-Z0-9-]{12,80}$/.test(value);
@@ -57,7 +61,7 @@
    if(nextSlides!==slides||keys.length!==Object.keys(view).length||keys.some(key=>next[key]!==view[key])){
     slides=nextSlides;view=next;revision++;
    }
-  return {type:'state',...view,extended:!!o.extended,...(o.workspace?{workspace:true}:{}),revision};
+  return {type:'state',...view,extended:!!o.extended,...(o.workspace?{workspace:true}:{}),...(o.workspaceSearch?{workspaceSearch:true}:{}),revision};
   }
   async function sendState(session,state){
    await session.send(state);
@@ -106,7 +110,7 @@
       const task=(async()=>{
        let error='',catalog;refresh();
        const read=readAction(packet.action);
-       if(!validCommand(packet.action,packet.value,packet.offset,o.extended,o.workspace))error='Unsupported command.';
+       if(!validCommand(packet.action,packet.value,packet.offset,o.extended,o.workspace,o.workspaceSearch))error='Unsupported command.';
        else if(!read&&busy)error='Another command is still finishing.';
        else if(!read&&packet.revision!==revision)error='Output changed. Review the preview and try again.';
        else {
@@ -116,8 +120,9 @@
         finally{if(!read&&run===generation)busy=false;}
        }
        if(packet.action==='deck-list'&&!error)return {type:'ack',id:packet.id,ok:true,message:'Choose a deck to display.',catalog};
+       const state=refresh();
        return {type:'ack',id:packet.id,ok:!error,message:error||catalog?.message||'Operator confirmed.',
-        ...(catalog?{catalog}:{}),...(read&&catalog?{}:{state:refresh()})};
+        ...(catalog?{catalog}:{}),...(!read||!catalog||state.revision!==packet.revision?{state}:{})};
       })();
       handled.set(packet.id,task);if(handled.size>200)handled.delete(handled.keys().next().value);
      }
@@ -192,7 +197,7 @@
    if(expired(pair,now)){stop('Pairing expired. Scan a new code from the laptop.',true);return false;}
    const interrupt=pending?.read&&(actions.includes(action)||action==='logo');
    if(!active()||(pending&&!interrupt))return false;
-   if(!validCommand(action,value,offset,lastState?.extended,lastState?.workspace))return false;
+   if(!validCommand(action,value,offset,lastState?.extended,lastState?.workspace,lastState?.workspaceSearch))return false;
    if(['next','previous'].includes(action)&&lastState?.mode!=='normal')return false;
    if(interrupt){clear(pending.timer);pending.resolve(false);pending=null;}
    const run=generation,id=(o.uuid||(()=>crypto.randomUUID()))(),session=connection;
@@ -202,7 +207,7 @@
    const packet={type:'command',id,action,revision};
    if(['jump','select-deck','deck-list'].includes(action))packet.value=value.trim();
    if(contentActions.includes(action)&&value!==undefined)packet.value=value;
-   if(action==='deck-list')packet.offset=offset;
+   if(action==='deck-list'||action==='bible-find')packet.offset=offset;
    // A transport failure may arrive after delivery. Keep the acknowledgement window open.
    Promise.resolve().then(()=>{if(run===generation&&pending?.id===id)return session.send(packet);}).catch(()=>{
     if(run===generation&&pending?.id===id)status('Waiting for confirmation from the laptop…');

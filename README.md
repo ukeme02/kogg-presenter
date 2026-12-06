@@ -8,7 +8,7 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.1.4 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.1.4-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. Windows 10/11 x64 and installed Edge required; no Node or server setup. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.1.5 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.1.5-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. Windows 10/11 x64 and installed Edge required; no Node or server setup. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/setup#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
 - **[KOGG Presenter v148](https://github.com/ukeme02/kogg-presenter/releases/tag/v148)** — current self-hosted web ZIP, source and checksum. Includes shared Display layout controls, Smart split and Refresh app.
 - **[KOGG Connect 0.1.8 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.8-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
@@ -316,7 +316,7 @@ Use **Service → Rehearse & check**. It takes a private snapshot of the current
 
 Commit the intended release, then run `node scripts/stage-web.cjs`. This stages only committed web runtime files into a new ignored `work/web-release-*` directory and verifies every offline asset hash. Untracked files, credentials, tests, audit evidence and native build tools are excluded. Deploy this directory to the existing Cloudflare Pages project. Windows and OBS installers have separate build and hardware checks; do not point public download links at draft releases.
 
-Use the **Release check** workflow for a release candidate. It builds the web archive, Windows installer and OBS preview from one commit. It runs the native host and OBS transport checks, tests Windows install and upgrade, and uses Chromium to test projection, direct phone pairing, and offline relaunch. Passing runs attach the three packages and a `release.json` identifying the source commit. Publish the approved packages from that run.
+Use the **Release check** workflow for a release candidate. It builds the web archive, Windows installer and OBS preview from one commit. It runs the native host and OBS transport checks, tests Windows install and upgrade, and uses Chromium to test projection, direct phone pairing, and offline relaunch. Passing runs attach the three packages and a `release.json` identifying the source commit. For every live app update, bump the Windows installer version and update the download links in the release commit. Publish the tested installer from that run before deploying the website.
 
 To run the same check locally on Windows, install the pinned tools in [Windows presenter build](desktop/windows/BUILD.md) and run the following commands from a clean checkout.
 

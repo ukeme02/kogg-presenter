@@ -165,7 +165,12 @@ async function smoke(directory) {
     await phone.setViewportSize({width:390,height:844});
     await phone.addInitScript(()=>{
       window.SpeechRecognition=class{
-        start(){this.onresult({results:[[{transcript:'Romans eight twenty eight'}]]});}
+        start(){
+          this.onresult({results:[[
+            {transcript:'Romans chapter ate verse twenty eight'},
+            {transcript:'Romans chapter eight verse twenty eight'}
+          ]]});
+        }
         abort(){}
       };
     });
@@ -179,20 +184,50 @@ async function smoke(directory) {
     await output.waitForFunction(() => document.querySelector('#slideText').style.display === 'none');
     await phone.locator('[data-command=resume]').click();
     await output.waitForFunction(() => document.querySelector('#slideText').style.display !== 'none');
-    await phone.locator('[data-workspace=scripture]').click();
-    await phone.getByRole('button',{name:'John',exact:true}).click();
+    await phone.locator('#remoteJumpInput').fill('Jo');
+    const john = phone.getByRole('button',{name:'See chapters in John',exact:true});
+    await john.waitFor();
+    assert.match(await output.locator('#slideLabel').textContent(),/John 3:16/);
+    await john.click();
     await phone.getByRole('button',{name:'Chapter 3',exact:true}).click();
     await phone.getByRole('button',{name:'Verse 17',exact:true}).click();
     await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('John 3:17'));
     await phone.locator('[data-workspace=quick]').click();
+    await phone.locator('#remoteJumpInput').fill('jn 3');
+    await phone.getByRole('button',{name:'See verses in John 3',exact:true}).click();
+    await phone.getByRole('button',{name:'Verse 17',exact:true}).waitFor();
+    await phone.locator('[data-workspace=quick]').click();
     await phone.locator('#remoteSpeak').click();
     await phone.locator('#remoteQuickResults').getByText('Romans 8:28',{exact:true}).waitFor();
+    assert.equal(await phone.locator('#remoteJumpInput').inputValue(),'Romans 8:28');
     assert.match(await output.locator('#slideLabel').textContent(),/John 3:17/);
     await phone.locator('#remoteJumpButton').click();
     await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('Romans 8:28'));
     await phone.locator('#remoteJumpInput').fill('God so loved the world');
     await phone.locator('#remoteQuickResults').getByText('John 3:16',{exact:true}).click();
     assert.match(await output.locator('#slideLabel').textContent(),/Romans 8:28/);
+    await phone.locator('#remoteJumpButton').click();
+    await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('John 3:16'));
+
+    await phone.locator('[data-workspace=bible]').click();
+    const bibleSearch = phone.locator('#remoteBibleSearch');
+    await bibleSearch.fill('"the Lord"');
+    await phone.locator('#remoteBibleMore').click();
+    await phone.locator('#remoteWorkspaceStatus').getByText('Matches 13–24',{exact:true}).waitFor();
+    await phone.locator('#remoteBiblePrev').click();
+    await phone.locator('#remoteWorkspaceStatus').getByText('Matches 1–12',{exact:true}).waitFor();
+    await operator.evaluate(() => loadBible('nlt:NLT'));
+    await bibleSearch.fill('"in the beginning"');
+    await phone.waitForFunction(() => document.querySelector('#remoteBibleCoverage').textContent.includes('Go live uses KJV'));
+    await phone.locator('#remoteBibleResults').getByText('Genesis 1:1',{exact:true}).click();
+    assert.equal(await operator.evaluate(() => loadedBibleFile),'nlt:NLT');
+    assert.match(await output.locator('#slideLabel').textContent(),/John 3:16/);
+    await phone.locator('#remoteBibleLive').click();
+    await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('Genesis 1:1'));
+    assert.equal(await operator.evaluate(() => loadedBibleFile),'data/kjv.json');
+    await phone.locator('[data-workspace=quick]').click();
+    await phone.locator('#remoteJumpInput').fill('jn 3:16');
+    await phone.locator('#remoteQuickResults').getByText('John 3:16',{exact:true}).waitFor();
     await phone.locator('#remoteJumpButton').click();
     await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('John 3:16'));
 
@@ -221,7 +256,7 @@ async function smoke(directory) {
     await phone.waitForFunction(() => document.querySelector('#remoteConnection').dataset.connected === 'false');
     await phone.waitForFunction(() => document.querySelector('#wifiOfflineStatus').textContent.includes('Phone ready offline'));
     await operator.locator('#btnClosePhoneRemote').click();
-    console.log('PASS real WebRTC phone pairing, Scripture in three taps, private voice Quick Go, remembered words, lyric edits, and live controls');
+    console.log('PASS real WebRTC phone pairing, book suggestions, three-tap Scripture, reviewed voice matches, whole Bible search, lyric edits and live controls');
 
     await operator.locator('#btnDisplayLayout').click();
     await operator.locator('#displayLowerBackground').click();

@@ -1,6 +1,6 @@
 /* Small independent phone cache: no Bible library or cloud SDK download. */
-const CACHE='kogg-wifi-remote-v173';
-const FILES=['./','../css/remote.css','../css/wifi-remote.css','../fonts/NunitoSans-Variable.woff2','../icons/kogg-symbol-white.svg','../icons/icon.svg','../js/wifi-transport.js','../js/wifi-pairing.js','../js/cloud-remote-session.js','../js/remote-tools.js','../js/remote-workspace.js','../js/wifi-remote.js','../js/vendor/qrcode.js','../js/vendor/jsqr.js'];
+const CACHE='kogg-wifi-remote-v177';
+const FILES=['./','../css/remote.css','../css/wifi-remote.css','../fonts/NunitoSans-Variable.woff2','../icons/kogg-symbol-white.svg','../icons/icon.svg','../js/wifi-transport.js','../js/wifi-pairing.js','../js/cloud-remote-session.js','../js/remote-tools.js','../js/scripture-tools.js','../js/remote-workspace.js','../js/wifi-remote.js','../js/vendor/qrcode.js','../js/vendor/jsqr.js'];
 const key=input=>{const u=new URL(input,self.location.href);u.hash='';u.search='';if(u.pathname.endsWith('/wifi-remote/index.html')||u.pathname.endsWith('/wifi-remote/index'))u.pathname=u.pathname.replace(/index(?:\.html)?$/,'');return u.href;};
 const clean=r=>r.redirected?new Response(r.body,{status:r.status,statusText:r.statusText,headers:r.headers}):r;
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.all(FILES.map(async file=>{const response=await fetch(key(file),{cache:'reload'});if(!response.ok)throw Error('Could not save remote');await cache.put(key(file),clean(response));}));})()));

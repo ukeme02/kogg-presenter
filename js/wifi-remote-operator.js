@@ -2,7 +2,7 @@
  const status=$('wifiStatus'),offer=$('wifiOffer'),reply=$('wifiReply'),qr=$('wifiCode'),steps=$('wifiSteps');let peer=null,remote=null,scanStop=null,run=0;
  const start=$('wifiStart'),stopButton=$('wifiStop'),manual=$('wifiManual');
  const phonePage=wifiPhonePage();
- const snapshot=()=>KOGGCloudSession.snapshot(live);
+ const snapshot=()=>({...KOGGCloudSession.snapshot(live),bibleEdition:loadedBibleFile});
  const stopCamera=()=>{scanStop?.();scanStop=null;$('wifiCancelScan').hidden=true;};
  function clearPairing(){
   stopCamera();
@@ -42,7 +42,7 @@
   }};
   let connected=false;
   remote=KOGGCloudSession.createOperator({
-   transport,snapshot,currentSlides:()=>live.slides,pairingMessage:false,extended:true,workspace:true,execute:(...args)=>KOGGRemoteOperator.execute(...args),
+   transport,snapshot,currentSlides:()=>live.slides,pairingMessage:false,extended:true,workspace:true,workspaceSearch:true,execute:(...args)=>KOGGRemoteOperator.execute(...args),
    onStatus:message=>{if(current===run)status.textContent=message;},
    onLink:pair=>{
     if(current!==run||!pair)return;

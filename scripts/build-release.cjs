@@ -45,7 +45,7 @@ if (iscc) {
 
 assertClean();
 if (git('rev-parse','HEAD') !== commit) throw Error('The checkout changed during the build.');
-const metadata = {commit,windows:hostOnly?'host only':'installer tested',checks:['asset hashes','browser output, pairing and offline relaunch','automated test suite','Windows host']};
+const metadata = {commit,windows:hostOnly?'host only':'installer tested',checks:['asset hashes','browser output, pairing and offline relaunch','automated test suite','Windows host',...(iscc?['Windows operator window launch']:[])]};
 fs.writeFileSync(path.join(destination,'release.json'),JSON.stringify(metadata,null,2)+'\n');
 if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,`directory=${destination}\n`);
 console.log(`Verified ${commit}. Release artifacts: ${destination}`);

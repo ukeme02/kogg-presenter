@@ -1,13 +1,15 @@
-KOGG Presenter for Windows - 0.1.4 preview
+KOGG Presenter for Windows - 0.1.5 preview
 Worship without Limits
 
 Install, open KOGG, choose Local, and start presenting. No account, Node,
 terminal command, or server setup is required. KJV, BSB, KJV Strong's,
 the full Ibibio Bible, the Strong's lexicon and 300 traditional hymns are included in the installer.
 
-Requires Windows 10/11 x64 and Microsoft Edge already installed. Edge is
-the display engine, which keeps this download small. This preview installer
-is not code signed. Download only from the official KOGG GitHub release.
+Requires Windows 10/11 x64 and Microsoft Edge installed as its display
+engine. KOGG opens its own app window from the Start menu and works with
+your regular browser windows and tabs closed. Its core Bibles, hymns,
+Local library and Output work offline. This unsigned preview is available
+from the official KOGG GitHub release.
 
 Use Output to open the presentation window. Allow screen-management
 permission if offered for automatic extended-screen placement. Fullscreen
@@ -19,7 +21,8 @@ your KOGG account. Browser and desktop libraries are separate: sign in to
 Sync or import your library backup to move existing work to this edition.
 
 Phone remote: Choose Connect phone in the top toolbar, then scan with your
-phone. Use Quick Go, Scripture or Lyrics to find what you want to present.
+phone. Use Quick Go, Scripture, Bible search or Lyrics to find what you want
+to present. Speak a reference, review the match and tap Go live.
 Online pairing needs internet on both devices and works without a Sync account.
 The direct Wi-Fi browser option is experimental and needs a return pairing
 exchange. It is not a one-scan, six-digit offline connection.

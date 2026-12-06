@@ -3,6 +3,24 @@
   'use strict';
   const valid = r => r && [r.bookIdx,r.ch,r.vFrom,r.vTo].every(Number.isInteger) && r.bookIdx >= 0 && r.ch > 0 && r.vFrom > 0 && r.vTo >= r.vFrom;
   const same = (a,b) => valid(a?.r) && valid(b?.r) && a.translation === b.translation && ['bookIdx','ch','vFrom','vTo'].every(k => a.r[k] === b.r[k]);
+  const bookKey=value=>String(value||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\d]/gu,'');
+  function bookMatches(books,query,aliases={}) {
+    const key=bookKey(query);
+    if(!key)return [];
+    const alias=Object.hasOwn(aliases,key)?bookKey(aliases[key]):'';
+    const entries=books.map(book=>({book,names:[bookKey(book.name),bookKey(book.standard)]}));
+    const exact=entries.find(({names})=>names.includes(key)||alias&&names.includes(alias));
+    if(exact)return [exact.book];
+    const prefix=entries.filter(({names})=>names.some(name=>name.startsWith(key)));
+    const matches=prefix.length?prefix:entries.filter(({names})=>names.some(name=>name.includes(key)));
+    return matches.slice(0,6).map(({book})=>book);
+  }
+  function referenceParts(value) {
+    const match=String(value||'').trim().match(/^([1-3]?\s?[\p{L}\p{M}.'’\s]+?)\s*(?:(\d+)(?:\s*[:.]\s*(\d*)|\s+(\d+))?(?:\s*[-–—]\s*(\d+))?)?$/u);
+    if(!match)return null;
+    const number=part=>part?Number(part):null;
+    return {name:match[1].trim(),chapter:number(match[2]),verse:number(match[3]||match[4]),end:number(match[5])};
+  }
   function bibleData(data) {
     return !!data && Array.isArray(data.books) && data.books.length === 66 && data.books.every((b,i) =>
       b && typeof b.name === 'string' && Array.isArray(b.chapters) &&
@@ -40,6 +58,6 @@
     for(let v=r.vFrom;v<=Math.min(r.vTo,chapter.length);v++)if(chapter[v-1]?.trim())lines.push(v+' '+chapter[v-1]);
     return lines.join('\n');
   }
-  const api={valid,same,remember,forget,adjacent,passage,bibleData,nextBook};
+  const api={valid,same,remember,forget,adjacent,passage,bibleData,nextBook,bookKey,bookMatches,referenceParts};
   if(typeof module!=='undefined')module.exports=api;else scope.KOGGScripture=api;
 })(typeof window!=='undefined'?window:globalThis);

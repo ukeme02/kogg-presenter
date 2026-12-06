@@ -224,16 +224,35 @@ async function smoke(directory) {
     console.log('PASS real WebRTC phone pairing, Scripture in three taps, private voice Quick Go, remembered words, lyric edits, and live controls');
 
     await operator.locator('#btnDisplayLayout').click();
-    await operator.locator('#displayLowerTransparent').click();
-    await output.waitForFunction(() => document.body.classList.contains('output-lower-transparent'));
+    await operator.locator('#displayLowerBackground').click();
+    await output.waitForFunction(() => document.body.classList.contains('output-lower-background'));
     const initialLower=await output.locator('#slideText').boundingBox();
     await operator.locator('#btnDisplayLayout').click();
-    await operator.locator('#displaySlideScale').fill('25');
-    await output.waitForFunction(() => document.documentElement.style.getPropertyValue('--lower-slide-scale')==='0.25');
+    await operator.locator('#displaySlideScale').fill('10');
+    await operator.locator('#displaySlideOpacity').fill('35');
+    await output.waitForFunction(() => document.documentElement.style.getPropertyValue('--lower-slide-scale')==='0.1'
+      && getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(5, 14, 30, 0.35)');
     const compactLower=await output.locator('#slideText').boundingBox();
-    assert.ok(compactLower.height<initialLower.height*.4);
+    assert.ok(compactLower.height<initialLower.height*.2);
+    assert.equal(await output.locator('#slideContent').textContent(),'Phone edit stays private');
+    await operator.locator('#displaySlideOpacity').fill('0');
+    await output.waitForFunction(() => getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(0, 0, 0, 0)'
+      || getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(5, 14, 30, 0)');
+    await operator.locator('#displaySlideOpacity').fill('35');
+    await operator.locator('#displayLowerTransparent').click();
+    await output.waitForFunction(() => document.body.classList.contains('output-lower-transparent')
+      && getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(0, 0, 0, 0)');
+    await operator.locator('#btnDisplayLayout').click();
+    await operator.locator('#displayLayoutDialog .display-graphics summary').click();
+    await operator.locator('#displayTagLine1').fill('Sunday reader');
+    await operator.locator('#displayTagSize').selectOption('tiny');
+    await operator.locator('#displayTagOpacity').fill('30');
+    await operator.locator('#btnDisplayShowTag').click();
+    await output.waitForFunction(() => document.querySelector('#lowerThird').dataset.size==='tiny'
+      && getComputedStyle(document.querySelector('#ltBox')).backgroundImage.includes('rgba(0, 0, 0, 0.3)'));
+    await operator.locator('#btnDisplayHideTag').click();
     await operator.locator('#btnCloseDisplayLayout').click();
-    console.log('PASS lower-third slider shrinks the actual transparent output to the compact setting');
+    console.log('PASS 10% lower thirds, adjustable panel opacity, transparent output and tiny name tags');
 
     await context.setOffline(true);
     await operator.goto(origin + '/index.html');

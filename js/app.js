@@ -1668,6 +1668,8 @@ function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,fal
   box._lowerSlideScale=placement.slideScale/100;
   box.style.setProperty?.('--preview-lower-inset',placement.slideInset+'%');
   box.style.setProperty?.('--preview-lower-height',26*box._lowerSlideScale+'%');
+  box.style.setProperty?.('--preview-lower-opacity',String(placement.slideOpacity/100));
+  box.style.setProperty?.('--preview-tag-opacity',String(placement.tagOpacity/100));
  }
  box.classList.toggle('preview-broadcast-lower',layout==='broadcast-lower');
  box.classList.toggle('preview-output-lower',layout.startsWith('lower-'));

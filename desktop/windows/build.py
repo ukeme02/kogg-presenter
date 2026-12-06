@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, hashlib, json, re, shutil, struct, subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '0.1.3-preview'
+VERSION = '0.1.4-preview'
 WORK = ROOT / 'work/desktop-build'
 PACKAGE = WORK / 'package'
 parser = argparse.ArgumentParser()
@@ -24,7 +24,8 @@ def worker_paths(group):
 
 core = worker_paths('ASSETS')
 optional = worker_paths('OPTIONAL_ASSETS')
-extra = {'sw.js', 'remote.html', 'cloud-remote.html', 'tour.html', 'js/vendor/jsqr-LICENSE.txt'}
+extra = {'sw.js', 'remote.html', 'cloud-remote.html', 'tour.html', 'js/cloud-remote.js', 'js/remote.js',
+         'community.html', 'css/community.css', 'js/community-page.js', 'js/vendor/jsqr-LICENSE.txt'}
 names = sorted(core | extra)
 missing = set(names).difference(tracked)
 if missing:
@@ -47,7 +48,8 @@ subprocess.run(['node',str(ROOT/'scripts/verify-release.cjs'),str(stage),'--core
 png = (ROOT/'icons/icon-192.png').read_bytes()
 ico = struct.pack('<HHH',0,1,1)+struct.pack('<BBBBHHII',192,192,0,0,1,32,len(png),22)+png
 (PACKAGE/'kogg.ico').write_bytes(ico)
-manifest = '<?xml version="1.0"?><assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"><assemblyIdentity version="0.1.3.0" processorArchitecture="amd64" name="KOGG.Presenter" type="win32"/><trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security></trustInfo></assembly>'
+manifest_version = VERSION.split('-')[0] + '.0'
+manifest = f'<?xml version="1.0"?><assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"><assemblyIdentity version="{manifest_version}" processorArchitecture="amd64" name="KOGG.Presenter" type="win32"/><trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security></trustInfo></assembly>'
 (WORK/'app.manifest').write_text(manifest)
 (WORK/'app.rc').write_text('1 ICON "'+(PACKAGE/'kogg.ico').as_posix()+'"\n1 24 "'+(WORK/'app.manifest').as_posix()+'"\n')
 def run(*cmd):

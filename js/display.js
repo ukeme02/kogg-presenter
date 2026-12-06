@@ -93,7 +93,7 @@ function applyTheme(state,clear=OVERLAY) {
   return t;
 }
 
-function fitText(enlargeScripture = false, fillScreen = true, scale = 1) {
+function fitText(fillScreen = true, scale = 1, minimum = 8) {
   if (textEl.style.display === 'none') return;
   const style=getComputedStyle(textEl);
   const base = parseFloat(style.fontSize) || 24;
@@ -101,9 +101,7 @@ function fitText(enlargeScripture = false, fillScreen = true, scale = 1) {
   const availableHeight=textEl.clientHeight-(parseFloat(style.paddingTop)||0)-(parseFloat(style.paddingBottom)||0);
   const availableWidth=textEl.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);
   const maximum=fillScreen?Math.max(base,availableHeight):base;
-  let low = 8, high = Math.max(8, maximum);
-  // Ensure low <= high for binary search to work correctly
-  if (low > high) high = low;
+  let low = minimum, high = Math.max(minimum, maximum);
   const fits = () => contentEl.scrollHeight <= availableHeight + 1 && contentEl.scrollWidth <= availableWidth + 1;
   for (let i = 0; i < 12; i++) {
     const size = (low + high) / 2;
@@ -139,6 +137,8 @@ function render(state) {
       document.documentElement.style?.setProperty?.('--lower-slide-inset',lowerSettings.slideInset+'vh');
       document.documentElement.style?.setProperty?.('--lower-tag-inset',lowerSettings.tagInset+'vh');
       document.documentElement.style?.setProperty?.('--lower-slide-scale',String(lowerSettings.slideScale/100));
+      document.documentElement.style?.setProperty?.('--lower-slide-opacity',String(lowerSettings.slideOpacity/100));
+      document.documentElement.style?.setProperty?.('--lower-tag-opacity',String(lowerSettings.tagOpacity/100));
     }
   }
   renderNotesAlert(state.mode === 'blank' ? null : state.alert);
@@ -165,17 +165,18 @@ function render(state) {
       if(slide.bullets)textEl.style.textAlign='left';   // always clean text — numbers live only in the operator preview
       const versionName=state.scripture?.versionName||(['nlt:NLT','api:NIV'].includes(slide.scriptureRef?.translation)?slide.scriptureRef.translation.split(':')[1]:'');
       labelEl.textContent = plain(slide.label) + (versionName?' • '+versionName:'');
+      const lowerScale=lower||layout==='broadcast-lower'?(lowerSettings?.slideScale??100)/100:1;
       if(lowerSettings&&(lower||layout==='broadcast-lower')){
         const showLabel=(lowerSettings.showLabel??(t.showLabel!==false))&&!!labelEl.textContent;
-        labelEl.style.fontSize=displayNumber(t.labelSize,3,1.5,5)*Math.max(.45,lowerSettings.slideScale/100)+'vh';
+        labelEl.style.fontSize=displayNumber(t.labelSize,3,1.5,5)*Math.max(.3,lowerScale)+'vh';
         labelEl.style.display=showSlide&&showLabel?'':'none';
         labelEl.style.visibility=showLabel?'visible':'hidden';
         const root=document.documentElement.style;
         root?.setProperty?.('--lower-label-space',showLabel?`calc(${labelEl.offsetHeight || 0}px + 0.5vh)`:'0px');
         root?.setProperty?.('--lower-credit-space',credit&&!credit.hidden?`calc(${credit.offsetHeight || 0}px + 0.8vh)`:'0px');
       }
-      textEl.style.fontSize = t.fontSize * (lower||layout==='broadcast-lower'?(lowerSettings?.slideScale??100)/100:1) + 'vh';
-      fitText(false,t.fillScreen!==false,displayNumber(t.fontScale,1,.2,1));
+      textEl.style.fontSize = t.fontSize * lowerScale + 'vh';
+      fitText(t.fillScreen!==false,displayNumber(t.fontScale,1,.2,1),Math.max(2,8*lowerScale));
     }
   } else if (!OVERLAY) {
     applyBackdrops(state,clear);

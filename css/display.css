@@ -150,12 +150,12 @@ body.overlay #screen { background: transparent !important; }
 }
 #lowerThird.lt-hidden { display: none; }
 #ltBox {
-  background: linear-gradient(90deg, rgba(0,0,0,.85), rgba(20,30,60,.85));
+  background: linear-gradient(90deg, rgba(0,0,0,var(--lower-tag-opacity,.85)), rgba(20,30,60,var(--lower-tag-opacity,.85)));
   border-left: 6px solid #4f8cff;
   border-radius: 6px;
   padding: 1.6vh 4vw;
   text-align: left;
-  box-shadow: 0 4px 24px rgba(0,0,0,.45);
+  box-shadow: 0 4px 24px rgba(0,0,0,calc(.53 * var(--lower-tag-opacity,.85)));
   max-width: 80vw;
 }
 #ltLine1 {
@@ -216,8 +216,11 @@ body.has-notes-alert{--visible-alert-height:var(--notes-alert-height,8vh)}
 #lowerThird[data-size=compact] #ltBox{padding:.8vh 1.2vw}
 #lowerThird[data-size=compact] #ltLine1{font-size:2.2vh}
 #lowerThird[data-size=compact] #ltLine2{font-size:1.55vh}
+#lowerThird[data-size=tiny] #ltBox{padding:.45vh .8vw}
+#lowerThird[data-size=tiny] #ltLine1{font-size:1.55vh}
+#lowerThird[data-size=tiny] #ltLine2{font-size:1.1vh;margin-top:.2vh}
 #lowerThird[data-size=large] #ltLine1{font-size:7vh}#lowerThird[data-size=large] #ltLine2{font-size:4.2vh}
-#lowerThird[data-style=minimal] #ltBox{background:rgba(0,0,0,.82);border-left:0;border-bottom:3px solid var(--lt-accent,#4f8cff);border-radius:0}
+#lowerThird[data-style=minimal] #ltBox{background:rgba(0,0,0,var(--lower-tag-opacity,.82));border-left:0;border-bottom:3px solid var(--lt-accent,#4f8cff);border-radius:0}
 #lowerThird[data-style=centered] #ltBox{text-align:center;border-left:0;border-top:4px solid var(--lt-accent,#4f8cff);border-radius:18px}
 
 /* Keep live Scripture above an active name tag rather than behind it. */
@@ -241,9 +244,9 @@ body:is(.output-lower,.broadcast-lower) #screen{inset:0}
 
 /* Lower-third output uses the same fitted text on a clear canvas. */
 html.output-clear,body.output-clear,body.output-clear #screen{background:transparent!important}
-body:is(.output-lower,.broadcast-lower) #slideText{position:fixed;left:4vw;right:4vw;bottom:var(--lower-text-bottom);width:92vw;height:calc(26vh * var(--lower-slide-scale,1))!important;max-height:calc(26vh * var(--lower-slide-scale,1));padding:calc(2vh * var(--lower-slide-scale,1)) 3vw!important;background:rgba(5,14,30,.9);color:#fff;border-radius:1vh;align-items:center!important}
-body:is(.output-lower,.broadcast-lower) #slideLabel{left:7vw;right:7vw;bottom:var(--lower-label-bottom);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(5,14,30,.9);color:#fff;padding:.6vh 1vw;border-radius:.4vh;opacity:1}
-body.broadcast-lower #slideText{border-left:.5vw solid #4f8cff}
+body:is(.output-lower,.broadcast-lower) #slideText{position:fixed;left:4vw;right:4vw;bottom:var(--lower-text-bottom);width:92vw;height:calc(26vh * var(--lower-slide-scale,1))!important;max-height:calc(26vh * var(--lower-slide-scale,1));padding:calc(2vh * var(--lower-slide-scale,1)) 3vw!important;background:rgba(5,14,30,var(--lower-slide-opacity,.9));color:#fff;border-radius:1vh;align-items:center!important}
+body:is(.output-lower,.broadcast-lower) #slideLabel{left:7vw;right:7vw;bottom:var(--lower-label-bottom);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(5,14,30,var(--lower-slide-opacity,.9));color:#fff;padding:max(.2vh,calc(.6vh * var(--lower-slide-scale,1))) 1vw;border-radius:.4vh;opacity:1}
+body.broadcast-lower #slideText{border-left:.5vw solid rgba(79,140,255,var(--lower-slide-opacity,.9))}
 body.output-lower-transparent #slideText,body.output-lower-transparent #slideLabel{background:transparent}
 body.output-clear:not(.output-lower-background):not(.broadcast-lower) :is(#slideText,#slideLabel,#strongsCard,#countdown,#logoName){text-shadow:0 2px 4px #000,0 0 10px #000!important}
 body.output-clear #logoScreen::before{display:none}
@@ -255,6 +258,6 @@ body.output-lower #strongsCard .sc-def{font-size:2.8vh}
 body.output-lower #strongsCard .sc-lang,body.output-lower #strongsCard .sc-translit{font-size:2.3vh}
 body.output-lower #strongsCard .sc-hint{display:none}
 body.output-lower #mediaScreen :is(img,video){object-fit:contain!important;border-radius:inherit}
-body.output-lower-background :is(#mediaScreen,#strongsCard){background:rgba(5,14,30,.9)}
+body.output-lower-background :is(#mediaScreen,#strongsCard){background:rgba(5,14,30,var(--lower-slide-opacity,.9))}
 body.has-notes-alert #scriptureCredit{bottom:calc(var(--notes-alert-height,8vh) + 1vh)}
 body:is(.output-lower,.broadcast-lower) #scriptureCredit{bottom:var(--lower-base);color:#fff}

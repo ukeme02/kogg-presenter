@@ -1731,7 +1731,7 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 .preview-logo{display:block;width:40%;max-height:70%;margin:auto}
 .preview-caption{position:absolute;left:4%;bottom:3%;font-size:clamp(7px,.8vw,12px);max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .preview-bullets .preview-content{text-align:left;align-self:center}
-.preview-tag{position:absolute;left:4%;bottom:12%;max-width:88%;background:#101b2ee8;padding:3% 4%;font-size:clamp(9px,1.2vw,16px);color:#fff;text-align:left}.preview-tag small{display:block}
+.preview-tag{position:absolute;left:4%;bottom:12%;max-width:88%;background:rgba(16,27,46,var(--preview-tag-opacity,.85));padding:3% 4%;font-size:clamp(9px,1.2vw,16px);color:#fff;text-align:left}.preview-tag small{display:block}
 .preview-alert{position:absolute;bottom:0;left:0;width:100%;padding:1.5%;background:#133868;color:white;white-space:nowrap;font-size:clamp(9px,1vw,14px);overflow:hidden}
 .result-section-title{font-size:12px;margin:20px 0 10px;padding-top:14px;border-top:1px solid var(--hairline);text-transform:uppercase;letter-spacing:.06em}
 .lyrics-filter{display:flex;align-items:center;gap:10px;font-size:12px;margin:14px 0}.lyrics-filter select{min-width:0;flex:1;width:100%}
@@ -1873,11 +1873,13 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 .preview-tag{border-left:3px solid var(--lt-accent,#4f8cff);overflow-wrap:anywhere;box-sizing:border-box}
 .preview-tag[data-position=center]{left:50%;transform:translateX(-50%);width:max-content;max-width:80%}
 .preview-tag[data-position=right]{left:auto;right:4%}
-.preview-tag[data-style=minimal]{background:#000d;border-left:0;border-bottom:2px solid var(--lt-accent,#4f8cff)}
+.preview-tag[data-style=minimal]{background:rgba(0,0,0,var(--preview-tag-opacity,.82));border-left:0;border-bottom:2px solid var(--lt-accent,#4f8cff)}
 .preview-tag[data-style=centered]{text-align:center;border-left:0;border-top:2px solid var(--lt-accent,#4f8cff);border-radius:8px}
 .preview-tag[data-size=small]{font-size:clamp(8px,1vw,13px)}.preview-tag[data-size=large]{font-size:clamp(11px,1.5vw,20px)}
 .preview-tag[data-size=compact]{font-size:clamp(6px,.6vw,9px);padding:1% 2%}
 .preview-tag[data-size=compact] small{font-size:.8em}
+.preview-tag[data-size=tiny]{font-size:clamp(5px,.48vw,7px);padding:.6% 1%}
+.preview-tag[data-size=tiny] small{font-size:.78em}
 
 .stream-body a{color:#83b7ff}.light .stream-body a{color:#174ea6}
 
@@ -1998,8 +2000,9 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 .preview-has-alert .preview-tag[data-edge=bottom]{bottom:calc(var(--preview-tag-inset,3%) + 10%)}
 .preview-tag[data-edge=top]{top:var(--preview-tag-inset,3%);bottom:auto}
 :is(.preview-output-lower,.preview-broadcast-lower){--preview-caption-bottom:calc(var(--preview-lower-inset,2%) + var(--preview-lower-clearance,0px))}
-:is(.preview-output-lower,.preview-broadcast-lower) .preview-content{position:absolute;box-sizing:border-box;left:4%;bottom:calc(var(--preview-caption-bottom) + var(--preview-label-clearance,0px));width:92%;height:var(--preview-lower-height,26%);max-height:var(--preview-lower-height,26%);padding:0 3%;margin:0;display:flex;align-items:center;justify-content:center;background:rgba(5,14,30,.9);color:#fff;border-radius:4px}
-:is(.preview-output-lower,.preview-broadcast-lower) .preview-caption{left:7%;right:7%;bottom:var(--preview-caption-bottom);padding:.3% 1%;color:#fff;background:rgba(5,14,30,.9)}
+:is(.preview-output-lower,.preview-broadcast-lower) .preview-content{position:absolute;box-sizing:border-box;left:4%;bottom:calc(var(--preview-caption-bottom) + var(--preview-label-clearance,0px));width:92%;height:var(--preview-lower-height,26%);max-height:var(--preview-lower-height,26%);padding:0 3%;margin:0;display:flex;align-items:center;justify-content:center;background:rgba(5,14,30,var(--preview-lower-opacity,.9));color:#fff;border-radius:4px}
+:is(.preview-output-lower,.preview-broadcast-lower) .preview-caption{left:7%;right:7%;bottom:var(--preview-caption-bottom);padding:.3% 1%;color:#fff;background:rgba(5,14,30,var(--preview-lower-opacity,.9))}
+.preview-broadcast-lower .preview-content{border-left-color:rgba(79,140,255,var(--preview-lower-opacity,.9))}
 .preview-output-transparent .preview-content,.preview-output-transparent .preview-caption{background:transparent;text-shadow:0 1px 3px #000,0 0 6px #000}
 
 /* Soft surfaces on operator controls, where translucency cannot obscure the content. */

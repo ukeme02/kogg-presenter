@@ -38,8 +38,8 @@
   'lower-transparent':$('displayLowerTransparent'),
   auto:$('displayUseSlide'),
  };
- const displayControls={slideInset:'displaySlideInset',slideScale:'displaySlideScale',tagInset:'displayTagInset',tagEdge:'displayTagEdge',showLabel:'displayShowReference'};
- const sliders=new Set(['slideInset','slideScale','tagInset']);
+ const displayControls={slideInset:'displaySlideInset',slideScale:'displaySlideScale',slideOpacity:'displaySlideOpacity',tagInset:'displayTagInset',tagOpacity:'displayTagOpacity',tagEdge:'displayTagEdge',showLabel:'displayShowReference'};
+ const sliders=new Set(['slideInset','slideScale','slideOpacity','tagInset','tagOpacity']);
  function refreshInsetLabel(id){$(`${id}Value`).textContent=`${$(id).value}%`;}
  for(const [key,id] of Object.entries(displayControls)){
   const field=$(id);

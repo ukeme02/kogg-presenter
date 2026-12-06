@@ -1,4 +1,4 @@
-KOGG Presenter for Windows - 0.1.3 preview
+KOGG Presenter for Windows - 0.1.4 preview
 Worship without Limits
 
 Install, open KOGG, choose Local, and start presenting. No account, Node,
@@ -18,8 +18,9 @@ Base keeps a temporary session. Sync requires an internet connection and
 your KOGG account. Browser and desktop libraries are separate: sign in to
 Sync or import your library backup to move existing work to this edition.
 
-Phone remote: Stream > Phone remote (online) > Start, then scan with your
-phone. Both devices need internet; no Sync account or bridge is needed.
+Phone remote: Choose Connect phone in the top toolbar, then scan with your
+phone. Use Quick Go, Scripture or Lyrics to find what you want to present.
+Online pairing needs internet on both devices and works without a Sync account.
 The direct Wi-Fi browser option is experimental and needs a return pairing
 exchange. It is not a one-scan, six-digit offline connection.
 

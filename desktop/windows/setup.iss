@@ -8,7 +8,7 @@
 AppId={{B53D511A-126B-4F4A-91B3-570379846E86}
 AppName=KOGG Presenter
 AppVersion={#AppRelease}
-AppPublisher=KOGG MEDIA (Africa)
+AppPublisher=KOGG MEDIA AFRICA LABS
 AppPublisherURL=https://kogg-presenter.pages.dev/landing
 AppSupportURL=https://github.com/ukeme02/kogg-presenter/issues
 DefaultDirName={localappdata}\Programs\KOGG Presenter

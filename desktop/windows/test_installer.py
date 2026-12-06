@@ -21,21 +21,21 @@ def installation():
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER,key) as k:return Path(winreg.QueryValueEx(k,'InstallLocation')[0])
     except FileNotFoundError:return None
 
-def operator_visible():
+def operator_windows():
     user32 = ctypes.windll.user32
     user32.IsWindowVisible.argtypes = [wintypes.HWND]
     user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-    found = False
+    found = set()
 
     @callback_type
     def inspect(hwnd, _):
-        nonlocal found
         if user32.IsWindowVisible(hwnd):
             title = ctypes.create_unicode_buffer(512)
             user32.GetWindowTextW(hwnd, title, len(title))
-            found = 'KOGG Presenter' in title.value and 'Operator' in title.value
-        return not found
+            if 'KOGG Presenter' in title.value and 'Operator' in title.value:
+                found.add(hwnd)
+        return True
 
     user32.EnumWindows.argtypes = [callback_type, wintypes.LPARAM]
     user32.EnumWindows(inspect, 0)
@@ -43,7 +43,7 @@ def operator_visible():
 
 
 def check_window(executable, expected_version):
-    assert not operator_visible(), 'An operator window is already open'
+    existing = operator_windows()
     with tempfile.TemporaryDirectory(dir=work, prefix='launch-test-', ignore_cleanup_errors=True) as local:
         profile = Path(local) / 'KOGG Presenter' / 'Browser'
         process = subprocess.Popen([str(executable)], env={**os.environ, 'LOCALAPPDATA': local})
@@ -52,7 +52,7 @@ def check_window(executable, expected_version):
             while time.monotonic() < deadline:
                 if process.poll() is not None:
                     raise RuntimeError(f'Launcher exited before opening the app ({process.returncode & 0xffffffff:#010x})')
-                if (profile / 'Local State').is_file() and operator_visible():
+                if (profile / 'Local State').is_file() and operator_windows() - existing:
                     break
                 time.sleep(.25)
             else:

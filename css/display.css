@@ -244,6 +244,7 @@ body:is(.output-lower,.broadcast-lower) #screen{inset:0}
 
 /* Lower-third output uses the same fitted text on a clear canvas. */
 html.output-clear,body.output-clear,body.output-clear #screen{background:transparent!important}
+html.kogg-audio-capture.output-clear{background:#ff00ff!important}
 body:is(.output-lower,.broadcast-lower) #slideText{position:fixed;left:4vw;right:4vw;bottom:var(--lower-text-bottom);width:92vw;height:calc(26vh * var(--lower-slide-scale,1))!important;max-height:calc(26vh * var(--lower-slide-scale,1));padding:calc(2vh * var(--lower-slide-scale,1)) 3vw!important;background:rgba(5,14,30,var(--lower-slide-opacity,.9));color:#fff;border-radius:1vh;align-items:center!important}
 body:is(.output-lower,.broadcast-lower) #slideLabel{left:7vw;right:7vw;bottom:var(--lower-label-bottom);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(5,14,30,var(--lower-slide-opacity,.9));color:#fff;padding:max(.2vh,calc(.6vh * var(--lower-slide-scale,1))) 1vw;border-radius:.4vh;opacity:1}
 body.broadcast-lower #slideText{border-left:.5vw solid rgba(79,140,255,var(--lower-slide-opacity,.9))}

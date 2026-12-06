@@ -6,11 +6,15 @@ const screenEl = $('screen');
 const textEl = $('slideText');
 const contentEl = $('slideContent');
 const labelEl = $('slideLabel');
-const EMBEDDED = new URLSearchParams(location.search).has('obsconnect');
-const OVERLAY = new URLSearchParams(location.search).has('overlay'); // OBS transparent mode
-
-const BROADCAST = new URLSearchParams(location.search).get('feed')==='broadcast';
-const OVERLAYS_ONLY = OVERLAY && new URLSearchParams(location.search).get('layers')==='overlays';
+const displayOptions = new URLSearchParams(location.search);
+const EMBEDDED = displayOptions.has('obsconnect');
+const OVERLAY = displayOptions.has('overlay'); // OBS transparent mode
+const BROADCAST = displayOptions.get('feed')==='broadcast';
+const OVERLAYS_ONLY = OVERLAY && displayOptions.get('layers')==='overlays';
+if (!EMBEDDED && displayOptions.get('capture') === 'kogg-audio') {
+  document.documentElement.classList.add('kogg-audio-capture');
+  document.title = 'KOGG Presenter — Transparent output';
+}
 let publishedThemes=null;
 let licenseExpiryTimer=null;
 const usageReporter=window.KOGGLicensed?.create({storage:localStorage,fetch:window.fetch.bind(window),url:window.KOGGLicensed.endpoint(location),crypto:window.crypto,locks:navigator.locks});

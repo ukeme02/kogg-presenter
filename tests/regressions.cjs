@@ -4,7 +4,7 @@ const lib=require('../js/library.js');
 const app=fs.readFileSync('js/app.js','utf8'),output=fs.readFileSync('js/display.js','utf8'),tour=fs.readFileSync('try.html','utf8');
 function fn(name,src=app){const start=src.indexOf('function '+name+'(');assert(start>=0,name);return src.slice(start,src.indexOf('\n}',start)+2);}
 const bible=JSON.parse(fs.readFileSync('data/kjv.json','utf8'));
-function refContext(){const c=vm.createContext({window:{KOGGLyrics:require('../js/lyrics.js')},bible,Number,songs:[],service:[],K:{plans:'plans'},LS:{get:()=>({})},$:()=>({value:'0'}),flash(){}});vm.runInContext(app.slice(app.indexOf('const BOOK_ABBR ='),app.indexOf('function normKey')),c);for(const n of ['stripStrongs','normKey','validScriptureRef','parseQuickRef','quickSearch','suggestBook','songToSlides','scriptureToSlides'])vm.runInContext(fn(n),c);return c;}
+function refContext(){const c=vm.createContext({window:{KOGGLyrics:require('../js/lyrics.js'),KOGGScripture:require('../js/scripture-tools.js')},bible,Number,songs:[],service:[],K:{plans:'plans'},LS:{get:()=>({})},$:()=>({value:'0'}),flash(){}});vm.runInContext(app.slice(app.indexOf('const BOOK_ABBR ='),app.indexOf('function normKey')),c);for(const n of ['stripStrongs','normKey','validScriptureRef','parseQuickRef','quickSearch','suggestBook','songToSlides','scriptureToSlides'])vm.runInContext(fn(n),c);return c;}
 const theme={id:'t1',name:'Black',bg:'#000',font:'Arial',textColor:'#fff',fontSize:7};
 const song=(title='A')=>({id:'a',title,lyrics:'Line one\nLine two'});
 const payload=(songs=[])=>({songs,themes:[theme],plans:{},settings:{},assets:{}});

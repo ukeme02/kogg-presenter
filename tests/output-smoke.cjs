@@ -8,6 +8,24 @@ test('theme edits reach an existing output without waiting for another verse',()
 });
 test('overlay boot makes root transparent and blank suppresses active lower thirds',()=>{const nodes=new Map();const node=id=>{if(!nodes.has(id))nodes.set(id,{style:{},classList:{values:new Map(),add(k){this.values.set(k,true);},toggle(k,v){this.values.set(k,v);},remove(k){this.values.set(k,false);}}});return nodes.get(id);};const live={mode:'blank',slides:[],index:0,lowerThird:{on:true,l1:'Must hide'}};const c=vm.createContext({window:{addEventListener(){}},document:{getElementById:node,body:node('body'),documentElement:node('html'),addEventListener(){}},location:{search:'?overlay=1'},URLSearchParams,localStorage:{getItem:k=>k==='cp_live'?JSON.stringify(live):null},setInterval(){},requestAnimationFrame(){}});vm.runInContext(fs.readFileSync('js/display.js','utf8'),c);assert.equal(node('html').classList.values.get('overlay'),true);assert.equal(node('body').classList.values.get('overlay'),true);assert.equal(node('lowerThird').classList.values.get('lt-hidden'),true);assert.equal(node('slideText').style.display,'none');});
 
+test('KOGG Audio capture has a distinct title and leaves the OBS renderer alone',()=>{
+ const src=fs.readFileSync('js/display.js','utf8');
+ const setup=src.slice(src.indexOf('const displayOptions'),src.indexOf('let publishedThemes'));
+ for(const [search,keyed] of [
+  ['?overlay=1',false],
+  ['?capture=other',false],
+  ['?overlay=1&capture=kogg-audio',true],
+  ['?feed=broadcast&capture=kogg-audio',true],
+  ['?obsconnect=1&overlay=1&capture=kogg-audio',false]
+ ]){
+  const classes=new Set();
+  const document={title:'KOGG Presenter — Output',documentElement:{classList:classes}};
+  vm.runInNewContext(setup,{document,location:{search},URLSearchParams});
+  assert.equal(classes.has('kogg-audio-capture'),keyed);
+  assert.equal(document.title,keyed?'KOGG Presenter — Transparent output':'KOGG Presenter — Output');
+ }
+});
+
 test('screen-fill enlarges short text, fits long passages and preserves explicit manual size',()=>{
  const source=fs.readFileSync('js/display.js','utf8'),start=source.indexOf('function fitText('),end=source.indexOf('\nfunction render(',start);
  function fit(lines,enlarge,fillScreen=true,scale=1){const textEl={style:{fontSize:'50px'},clientHeight:600,clientWidth:1000};const contentEl={get scrollHeight(){return parseFloat(textEl.style.fontSize)*1.35*lines;},get scrollWidth(){return 500;}};const c=vm.createContext({textEl,contentEl,window:{innerHeight:720},getComputedStyle:()=>({fontSize:'50px',paddingTop:'40px',paddingBottom:'40px',paddingLeft:'60px',paddingRight:'60px'})});vm.runInContext(source.slice(start,end),c);c.fitText(enlarge,fillScreen,scale);return {size:parseFloat(textEl.style.fontSize),height:contentEl.scrollHeight};}

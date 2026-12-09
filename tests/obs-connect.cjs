@@ -6,7 +6,7 @@ function setup(seed="",opts={}){const requests=[],events=[],timers=[],store=new 
   if(path==='pair')data={token:'a'.repeat(64)};
   if(path==='approve')code=202;
   if(path==='approve/status')data={token:'e'.repeat(64)};
-  if(path==='claim'){claimed=true;code=deny||200;}
+  if(path==='claim'){claimed=true;code=deny||(options.headers.Authorization==='Bearer '+opts.revoked?401:200);}
   if(path==='state')assert.ok(claimed);
   return {ok:code>=200&&code<300,status:code,json:async()=>data};
  }});
@@ -47,6 +47,18 @@ test('OBS reports manual pairing and keeps the original method on reconnect',asy
  const reopened=setup('',{saved:x.store.get('cp_obs_connection')});
  await reopened.api.output();
  assert.equal(reopened.events.at(-1).connection,'Saved pairing (pairing code)');
+});
+
+test('one Output click requests a new grant when a saved OBS pairing was revoked',async()=>{
+ const revoked='b'.repeat(64);
+ const x=setup('',{info:{approval:true},revoked,saved:JSON.stringify({token:revoked,enabled:true})});
+ const connecting=x.api.output();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(x.requests.map(r=>r.path),['status','claim','approve']);
+ x.timers.find(t=>t.delay===500).fn();
+ await connecting;
+ assert.equal(x.api.status().connected,true);
+ assert.equal(JSON.parse(x.store.get('cp_obs_connection')).token,'e'.repeat(64));
 });
 
 test('Output leaves projector-only use quiet when OBS is absent and guides existing plugin installs',async()=>{

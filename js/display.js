@@ -31,7 +31,7 @@ function getThemes() {
   return [{ id: 't1', name: 'Black', bg: '#000000', bgImage: '', textColor: '#fff', font: "'Nunito Sans Expanded', Georgia, serif", fontSize: 15, fillScreen:true, margin:4, lineHeight:1.18, weight: '700' }];
 }
 function getLive() {
-  if(EMBEDDED)return window.KOGGOBSState?.live||{mode:"blank",slides:[],index:0};
+  if(EMBEDDED)return window.KOGGOBSState?.live||{mode:"blank",slides:[],index:0,outputLayout:'full-transparent'};
   try { return JSON.parse(localStorage.getItem('cp_live')) || { mode: 'blank', slides: [], index: 0 }; }
   catch { return { mode: 'logo', slides: [], index: 0 }; }
 }
@@ -156,6 +156,7 @@ function render(state) {
   const credit=typeof document!=='undefined'&&document.getElementById('scriptureCredit');
   if(credit){const licence=state.slides?.[state.index]?.license;credit.hidden=!showSlide||!licence||!!state.strongsShowing;credit.textContent=credit.hidden?'':licence.copyright+' • Scripture via API.Bible';textEl.style.height=credit.hidden?'':'80vh';}
   const card = !OVERLAYS_ONLY && state.mode === 'normal' && state.strongsShowing && state.strongsCard ? state.strongsCard : null;
+  if(typeof document!=='undefined')document.body.classList.toggle('output-slide',showSlide&&!card);
   $('strongsCard').classList.toggle('on', !!card);
   textEl.style.display = showSlide && !card ? '' : 'none';
   labelEl.style.display = showSlide && !card ? '' : 'none';

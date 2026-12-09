@@ -36,7 +36,7 @@ static void update(void *data,obs_data_t *settings) {
  const char *q=!strcmp(feed,"alerts")?"&overlay=1&layers=overlays":!strcmp(feed,"broadcast")?"&overlay=1&feed=broadcast":"";
  if(!strcmp(feed,"transparent"))obs_data_set_string(settings,"feed","full");
  snprintf(url,sizeof(url),"http://127.0.0.1:%d/display.html?obsconnect=1%s#%s",KOGG_PORT,q,token);
- obs_data_t *d=obs_data_create();obs_data_set_string(d,"url",url);obs_data_set_int(d,"width",1920);obs_data_set_int(d,"height",1080);obs_data_set_int(d,"fps",30);obs_data_set_bool(d,"shutdown",false);obs_data_set_bool(d,"restart_when_active",false);obs_data_set_bool(d,"reroute_audio",false);
+ obs_data_t *d=obs_data_create();obs_data_set_string(d,"url",url);obs_data_set_string(d,"css","");obs_data_set_int(d,"width",1920);obs_data_set_int(d,"height",1080);obs_data_set_int(d,"fps",30);obs_data_set_bool(d,"shutdown",false);obs_data_set_bool(d,"restart_when_active",false);obs_data_set_bool(d,"reroute_audio",false);
  if(s->browser)obs_source_update(s->browser,d);else{s->browser=obs_source_create_private("browser_source","KOGG bundled display",d);if(s->browser)obs_source_add_active_child(s->self,s->browser);}obs_data_release(d);
 }
 static void *create(obs_data_t *settings,obs_source_t *source) { if(!ready)return NULL;kogg_source *s=bzalloc(sizeof(*s));s->self=source;update(s,settings);if(!s->browser){bfree(s);return NULL;}kogg_reader_count(1);return s; }

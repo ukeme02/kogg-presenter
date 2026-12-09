@@ -143,7 +143,7 @@ static void handle(SOCKET s) {
  bool get=!strcmp(method,"GET"),post=!strcmp(method,"POST");char *query=strchr(path,'?');if(query)*query=0;
  AcquireSRWLockExclusive(&lock);
  bool writer=writer_key[0]&&!strncmp(auth,"Bearer ",7)&&equal(auth+7,writer_key),reader=!strncmp(auth,"Bearer ",7)&&equal(auth+7,reader_key);
- if(get&&!strcmp(path,"/v1/status")){char b[220];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"sources\":%ld,\"hasState\":%s,\"connected\":%s,\"approval\":%s}",InterlockedCompareExchange(&readers,0,0),snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false",approve_output?"true":"false");json(s,200,b,origin);}
+ if(get&&!strcmp(path,"/v1/status")){char b[220];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"release\":\"" KOGG_RELEASE "\",\"sources\":%ld,\"hasState\":%s,\"connected\":%s,\"approval\":%s}",InterlockedCompareExchange(&readers,0,0),snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false",approve_output?"true":"false");json(s,200,b,origin);}
  else if(post&&!strcmp(path,"/v1/approve"))handle_approval(s,origin,body,false);
  else if(post&&!strcmp(path,"/v1/approve/status"))handle_approval(s,origin,body,true);
  else if(post&&!strcmp(path,"/v1/pair")){

@@ -24,7 +24,7 @@
   async function publish(){if(!enabled||!token)return;latest++;if(pending)return pending;const epoch=stopped;
    pending=(async()=>{let sent=-1;while(enabled&&epoch===stopped&&sent!==latest){sent=latest;const packet=await snapshot();if(!enabled||epoch!==stopped)return;if(sent!==latest)continue;await request('state',packet);if(epoch===stopped)status('Connected to OBS · latest presentation sent.',true);}})().catch(e=>{if(epoch===stopped)failure(e);}).finally(()=>{pending=null;});return pending;
   }
-  async function heartbeat(){if(!enabled)return;const epoch=stopped;try{await request('claim',{});if(epoch!==stopped)return;const info=await request('status',undefined,false);if(!ready||info.hasState===false)await publish();if(epoch===stopped&&ready)status(info.sources?'Connected to OBS · '+info.sources+' source(s). Check the OBS preview.':'Connected · add a KOGG Presenter source in OBS.',true);}catch(e){if(epoch===stopped)failure(e);}finally{if(enabled&&epoch===stopped)timer=setTimer(heartbeat,2500);}}
+  async function heartbeat(alreadyClaimed=false){if(!enabled)return;const epoch=stopped;try{if(!alreadyClaimed)await request('claim',{});if(epoch!==stopped)return;const info=await request('status',undefined,false);if(!ready||info.hasState===false)await publish();if(epoch===stopped&&ready)status(info.sources?'Connected to OBS · '+info.sources+' source(s). Check the OBS preview.':'Connected · add a KOGG Presenter source in OBS.',true);}catch(e){if(epoch===stopped)failure(e);}finally{if(enabled&&epoch===stopped)timer=setTimer(heartbeat,2500);}}
   async function requestApproval(epoch){
    const body={id:randomId()};
    await request('approve',body,false);
@@ -55,7 +55,17 @@
      detected=info.plugin==='kogg-connect';
      if(!detected||info.version!==1)throw new Error('Update KOGG Connect in OBS.');
      if(fromOutput&&!info.sources)throw new Error('Add KOGG Presenter in OBS Sources, then click Output again.');
-     let paired;
+     let paired,claimed=false;
+     if(fromOutput&&token){
+      try{await request('claim',{});claimed=true;}
+      catch(e){
+       if(epoch!==stopped)return;
+       if(e.status===409){enabled=true;save();failure(e);timer=setTimer(heartbeat,2500);return;}
+       if(e.status!==401)throw e;
+       token='';pairedWith='';save();
+      }
+     }
+     if(epoch!==stopped)return;
      if(code)paired=await request('pair',{code:code.trim().toLowerCase()},false);
      else if(!token){
       if(!info.approval)throw new Error('This OBS plugin uses a pairing code. Enter it under Stream → KOGG Connect.');
@@ -70,7 +80,7 @@
      reused=!paired;
      enabled=true;
      save();
-     await heartbeat();
+     await heartbeat(claimed);
     }catch(e){
      if(epoch!==stopped)return;
      if(fromOutput&&!detected&&wasEnabled){enabled=true;save();failure(e);timer=setTimer(heartbeat,2500);return;}
@@ -96,7 +106,11 @@
  },snapshot:async()=>{
   const current=read('cp_live',{mode:'blank',slides:[],index:0}),themes=read('cp_themes',[]),ids=new Set([current.themeId,current.broadcast?.broadcastTheme,themes[0]?.id]);
   const packet={live:current,themes:themes.filter(t=>ids.has(t.id)),settings:window.KOGGLibrary.portableSettings(read('cp_settings',{})),assets:{}};
-  for(const id of window.KOGGLibrary.assetIds(packet,false)){const image=await window.KOGGAssets?.get(id);if(image)packet.assets[id]=image;}return packet;
+  for(const id of window.KOGGLibrary.assetIds(packet,false)){
+   try{const image=await window.KOGGAssets?.get(id);if(image)packet.assets[id]=image;}
+   catch{ /* Keep slides live if a stored image cannot be read. */ }
+  }
+  return packet;
  }});
  window.KOGGOBS={...api,output(){
   if(!api.status().enabled&&!/^win/i.test(navigator.userAgentData?.platform||navigator.platform||''))return;

@@ -2003,6 +2003,7 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(3px)}
 :is(.preview-output-lower,.preview-broadcast-lower) .preview-content{position:absolute;box-sizing:border-box;left:4%;bottom:calc(var(--preview-caption-bottom) + var(--preview-label-clearance,0px));width:92%;height:var(--preview-lower-height,26%);max-height:var(--preview-lower-height,26%);padding:0 3%;margin:0;display:flex;align-items:center;justify-content:center;background:rgba(5,14,30,var(--preview-lower-opacity,.9));color:#fff;border-radius:4px}
 :is(.preview-output-lower,.preview-broadcast-lower) .preview-caption{left:7%;right:7%;bottom:var(--preview-caption-bottom);padding:.3% 1%;color:#fff;background:rgba(5,14,30,var(--preview-lower-opacity,.9))}
 .preview-broadcast-lower .preview-content{border-left-color:rgba(79,140,255,var(--preview-lower-opacity,.9))}
+.preview-output-solid .preview-content,.preview-output-solid .preview-caption{background:#050e1e}
 .preview-output-transparent .preview-content,.preview-output-transparent .preview-caption{background:transparent;text-shadow:0 1px 3px #000,0 0 6px #000}
 
 /* Soft surfaces on operator controls, where translucency cannot obscure the content. */

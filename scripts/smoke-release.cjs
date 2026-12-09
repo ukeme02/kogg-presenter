@@ -13,6 +13,17 @@ const lazyScripts = [
   'wifi-transport', 'wifi-pairing', 'wifi-remote-operator',
 ];
 
+async function pixels(page,points){
+  const png=(await page.screenshot({omitBackground:true})).toString('base64');
+  return page.evaluate(async ({png,points})=>{
+    const image=await createImageBitmap(await (await fetch('data:image/png;base64,'+png)).blob());
+    const canvas=new OffscreenCanvas(image.width,image.height);
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(image,0,0);
+    return points.map(([x,y])=>Array.from(ctx.getImageData(Math.floor(x),Math.floor(y),1,1).data));
+  },{png,points});
+}
+
 async function smoke(directory) {
   const root = path.resolve(directory);
   const server = http.createServer((request, response) => {
@@ -264,16 +275,10 @@ async function smoke(directory) {
     const initialLower=await output.locator('#slideText').boundingBox();
     await operator.locator('#btnDisplayLayout').click();
     await operator.locator('#displaySlideScale').fill('10');
-    await operator.locator('#displaySlideOpacity').fill('35');
-    await output.waitForFunction(() => document.documentElement.style.getPropertyValue('--lower-slide-scale')==='0.1'
-      && getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(5, 14, 30, 0.35)');
+    await output.waitForFunction(() => document.documentElement.style.getPropertyValue('--lower-slide-scale')==='0.1');
     const compactLower=await output.locator('#slideText').boundingBox();
     assert.ok(compactLower.height<initialLower.height*.2);
     assert.equal(await output.locator('#slideContent').textContent(),'Phone edit stays private');
-    await operator.locator('#displaySlideOpacity').fill('0');
-    await output.waitForFunction(() => getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(0, 0, 0, 0)'
-      || getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(5, 14, 30, 0)');
-    await operator.locator('#displaySlideOpacity').fill('35');
     await operator.locator('#displayLowerTransparent').click();
     await output.waitForFunction(() => document.body.classList.contains('output-lower-transparent')
       && getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(0, 0, 0, 0)');
@@ -287,7 +292,30 @@ async function smoke(directory) {
       && getComputedStyle(document.querySelector('#ltBox')).backgroundImage.includes('rgba(0, 0, 0, 0.3)'));
     await operator.locator('#btnDisplayHideTag').click();
     await operator.locator('#btnCloseDisplayLayout').click();
-    console.log('PASS 10% lower thirds, adjustable panel opacity, transparent output and tiny name tags');
+    console.log('PASS 10% lower thirds, transparent output and adjustable name tags');
+
+    const obs=await context.newPage();
+    await obs.setViewportSize({width:640,height:360});
+    let revision=0,live={mode:'normal',index:0,slides:[{text:'Light',label:'John 1:5'}],lowerThirdSettings:{slideOpacity:0}};
+    await obs.route('**/v1/state?*',route=>route.fulfill({json:{revision,snapshot:{live,themes:[],settings:{}}}}));
+    await obs.goto(origin+'/display.html?obsconnect=1#'+'a'.repeat(64));
+    for(const layout of ['full-transparent','lower-transparent','lower-background','full-background']){
+      live={...live,outputLayout:layout};revision++;
+      await obs.waitForFunction(value=>window.KOGGOBSState?.live.outputLayout===value,layout);
+      const text=await obs.locator('#slideText').boundingBox(),label=await obs.locator('#slideLabel').boundingBox();
+      const points=[[10,10],[text.x+18,text.y+text.height/2],[text.x+18,(text.y+text.height+label.y)/2]];
+      const sampled=await pixels(obs,points);
+      if(layout==='lower-background'){
+        assert.deepEqual(sampled,[[0,0,0,0],[5,14,30,255],[5,14,30,255]]);
+      }else{
+        assert.deepEqual(sampled.map(p=>p[3]),Array(3).fill(layout==='full-background'?255:0),layout);
+      }
+    }
+    live=undefined;revision++;
+    await obs.waitForFunction(()=>window.KOGGOBSState?.live.mode==='blank');
+    assert.deepEqual(await pixels(obs,[[10,10],[320,180],[30,315]]),Array.from({length:3},()=>[0,0,0,0]));
+    await obs.close();
+    console.log('PASS embedded OBS output alpha: invisible canvas, continuous opaque lower panel, and fully clear disconnected feed');
 
     await context.setOffline(true);
     await operator.goto(origin + '/index.html');

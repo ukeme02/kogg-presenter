@@ -1668,6 +1668,7 @@ function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,fal
  }
  box.classList.toggle('preview-broadcast-lower',layout==='broadcast-lower');
  box.classList.toggle('preview-output-lower',layout.startsWith('lower-'));
+ box.classList.toggle('preview-output-solid',layout==='lower-background'&&state.mode==='normal'&&!!slide);
  box.classList.toggle('preview-output-transparent',layout.endsWith('-transparent'));
  if(clear)box.style.background='repeating-conic-gradient(#253047 0% 25%,#182235 0% 50%) 0/16px 16px';
  if(slide?.media){

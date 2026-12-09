@@ -44,8 +44,8 @@ imports |= {'bmalloc', 'obs_register_source_s', 'obs_find_module_file', 'obs_mod
 def run(*args):
     subprocess.run([str(zig), *map(str,args)], cwd=ROOT, check=True)
 run('dlltool', '-d', WORK/'obs.def', '-l', WORK/'obs.lib', '-m', 'i386:x86-64')
-target = ['-target', 'x86_64-windows-gnu', '-mcpu=baseline']
-common = [*target, '-O2', '-Wall', '-Wextra', f'-DKOGG_RELEASE="{VERSION}"', '-I', WORK, '-I', include]
+target_flags = ['-target', 'x86_64-windows-gnu', '-mcpu=baseline']
+common = [*target_flags, '-O2', '-Wall', '-Wextra', f'-DKOGG_RELEASE="{VERSION}"', '-I', WORK, '-I', include]
 run('cc', '-shared', *common, SOURCES/'plugin.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-luser32', '-o', WORK/'kogg-connect.dll')
 run('cc', *common, '-DKOGG_PORT=18767', SOURCES/'test-server.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-o', WORK/'kogg-test-server.exe')
 run('cc', *common, SOURCES/'test-module.c', WORK/'obs.lib', '-o', WORK/'kogg-test-module.exe')
@@ -94,7 +94,7 @@ generated.append('};\n')
 (WORK/'payload.h').write_text(''.join(generated))
 run('rc','/:no-preprocess','/:auto-includes','none','/fo',WORK/'installer.res',ROOT/'plugins/obs-kogg/installer.rc')
 installer = WORK/('kogg-connect-'+VERSION+'-windows-x64.exe')
-run('cc',*target,'-O2','-I',WORK,SOURCES/'installer.c',WORK/'installer.res','-municode','-Wl,/subsystem:windows','-lcomctl32','-lshell32','-lole32','-o',installer)
+run('cc',*target_flags,'-O2','-I',WORK,SOURCES/'installer.c',WORK/'installer.res','-municode','-Wl,/subsystem:windows','-lcomctl32','-lshell32','-lole32','-o',installer)
 dist=args.dist.resolve()
 dist.mkdir(parents=True, exist_ok=True)
 shutil.copy2(installer,dist/installer.name)

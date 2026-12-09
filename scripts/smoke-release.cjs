@@ -294,16 +294,18 @@ async function smoke(directory) {
     await operator.locator('#btnCloseDisplayLayout').click();
     console.log('PASS 10% lower thirds, transparent output and adjustable name tags');
 
-    const obs=await context.newPage();
-    await obs.setViewportSize({width:640,height:360});
+    const obsContext=await browser.newContext({viewport:{width:640,height:360},serviceWorkers:'block'});
+    const obs=await obsContext.newPage();
     let revision=0,live={mode:'normal',index:0,slides:[{text:'Light',label:'John 1:5'}],lowerThirdSettings:{slideOpacity:0}};
-    await obs.route('**/v1/state?*',route=>route.fulfill({json:{revision,snapshot:{live,themes:[],settings:{}}}}));
+    await obs.route(/\/v1\/state\?/,route=>route.fulfill({json:{revision,snapshot:{live,themes:[],settings:{}}}}));
     await obs.goto(origin+'/display.html?obsconnect=1#'+'a'.repeat(64));
     for(const layout of ['full-transparent','lower-transparent','lower-background','full-background']){
       live={...live,outputLayout:layout};revision++;
       await obs.waitForFunction(value=>window.KOGGOBSState?.live.outputLayout===value,layout);
       const text=await obs.locator('#slideText').boundingBox(),label=await obs.locator('#slideLabel').boundingBox();
-      const points=[[10,10],[text.x+18,text.y+text.height/2],[text.x+18,(text.y+text.height+label.y)/2]];
+      const points=layout.startsWith('lower-')
+        ? [[10,10],[text.x+18,text.y+text.height/2],[text.x+18,(text.y+text.height+label.y)/2]]
+        : [[10,10],[10,180],[10,340]];
       const sampled=await pixels(obs,points);
       if(layout==='lower-background'){
         assert.deepEqual(sampled,[[0,0,0,0],[5,14,30,255],[5,14,30,255]]);
@@ -314,7 +316,7 @@ async function smoke(directory) {
     live=undefined;revision++;
     await obs.waitForFunction(()=>window.KOGGOBSState?.live.mode==='blank');
     assert.deepEqual(await pixels(obs,[[10,10],[320,180],[30,315]]),Array.from({length:3},()=>[0,0,0,0]));
-    await obs.close();
+    await obsContext.close();
     console.log('PASS embedded OBS output alpha: invisible canvas, continuous opaque lower panel, and fully clear disconnected feed');
 
     await context.setOffline(true);

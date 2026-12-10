@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, hashlib, json, re, shutil, struct, subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '0.1.6-preview'
+VERSION = '0.1.7-preview'
 WORK = ROOT / 'work/desktop-build'
 PACKAGE = WORK / 'package'
 parser = argparse.ArgumentParser()

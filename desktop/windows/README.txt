@@ -1,4 +1,4 @@
-KOGG Presenter for Windows - 0.1.6 preview
+KOGG Presenter for Windows - 0.1.7 preview
 Worship without Limits
 
 Install, open KOGG, choose Local, and start presenting. No account, Node,

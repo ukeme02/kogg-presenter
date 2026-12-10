@@ -28,13 +28,13 @@
     <button id="btnDisplayLayout" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="displayLayoutDialog">Display layout</button>
     <button id="btnConnectPhone" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="phoneRemoteDialog">Connect phone</button>
     <button id="btnAppUpdate" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="appUpdateDialog">Refresh app</button>
-    <button id="btnScreens" class="ctrl" title="Choose which screen shows the output">🖥️</button>
+    <button id="btnScreens" class="ctrl" type="button" aria-label="Send to screen" aria-controls="screenPicker" aria-expanded="false" title="Send to screen">🖥️</button>
     <div id="screenPicker" class="screen-picker" hidden>
       <p class="hint">Tap a screen to send the output there.</p>
       <div id="screenPickerList"></div>
       <button id="btnAllScreens" type="button" class="screen-all">Send to all secondary screens</button>
       <button id="btnCloseOutput" type="button" class="screen-all screen-close">Close output window</button>
-      <p class="hint">Browsers need one click on the output before it can go fullscreen — after that it stays.</p>
+      <p class="hint">Presenter requests fullscreen on the other screen. If your browser blocks it, click the output once.</p>
     </div>
     <button id="btnFloatEditToggle" class="ctrl" title="Open quick settings Explorer — text size, alignment, voice, theme, layout and mode">✏️</button>
   </div>

@@ -3050,8 +3050,13 @@ function outputUrl() {
 let outputStatusBase = '', obsOutputStatus = '', outputFullscreen = null;
 const outputPlacedScreens = new Map();   // popup -> screen key, for picker badges
 function outputWindowOpen() { return [displayWindow, ...displayWindows].some(w => w && !w.closed); }
+function outputIsWindowed() {
+  const {outputAllScreens,outputScreen}=LS.get(K.settings,{});
+  const home=outputScreensDetails?.currentScreen;
+  return !outputAllScreens&&!!home&&outputScreen?.left===home.left&&outputScreen?.top===home.top;
+}
 function outputFullscreenWarning() {
-  return outputWindowOpen() && outputFullscreen === false ? ' — not fullscreen: click the output once' : '';
+  return outputWindowOpen() && !outputIsWindowed() && outputFullscreen === false ? ' — click the output once for fullscreen' : '';
 }
 function setOutputStatus(message) {
   outputStatusBase = message;
@@ -3071,7 +3076,6 @@ function outputConnected() {
 }
 if (channel) channel.onmessage = event => {
   if (event.data?.type === 'display-ready') outputConnected();
-  if (event.data?.type === 'output-fullscreen-state') { outputFullscreen = event.data.fullscreen === true; refreshOutputStatus(); }
 };
 window.addEventListener('message', event => {
   if (event.origin !== location.origin) return;
@@ -3082,23 +3086,27 @@ window.addEventListener('message', event => {
   if (event.data?.type !== 'display-ready') return;
   outputConnected();
   event.source.postMessage({type:'output-state', live}, location.origin);
-  // Reapply after navigation: some browsers ignore moves while the popup loads.
-  outputLastPlacement = '';
-  void placeOutputOnScreens(true);
+  void placeOutputOnScreens(true).then(()=>{
+    if(window.screen?.isExtended&&!outputScreensDetails)return;
+    if(event.source!==displayWindow||!outputIsWindowed())requestOutputFullscreen(event.source);
+  });
 });
+function requestOutputFullscreen(popup) {
+  try { if(!popup.closed)popup.postMessage({type:'output-fullscreen'},location.origin); } catch {}
+}
 async function openDisplayWindow() {
   if (displayWindow && !displayWindow.closed) {
     try { displayWindow.focus(); } catch {}
     await placeOutputOnScreens(true);
-    try { displayWindow.postMessage({type:'output-fullscreen'},location.origin); } catch {}
+    if (!outputIsWindowed()) requestOutputFullscreen(displayWindow);
     return;
   }
   // Navigate during the click itself: never leave a blank page waiting on permission.
-  const selected=LS.get(K.settings,{}),home=outputScreensDetails?.currentScreen;
-  const windowed=!selected.outputAllScreens&&home&&selected.outputScreen?.left===home.left&&selected.outputScreen?.top===home.top;
-  const w = window.open(outputUrl()+(windowed?'?windowed=1':''), 'kogg_display', 'popup=yes');
+  const w = window.open(outputUrl()+'?managed=1', 'kogg_display', 'popup=yes');
   if (!w) { setOutputStatus('Output blocked — allow popups for this site'); flash($('btnOpenDisplay'), 'Allow popups to open output'); return; }
   displayWindow = w;
+  outputFullscreen = null;
+  for (const popup of outputPlacedScreens.keys()) if (popup.closed) outputPlacedScreens.delete(popup);
   outputLastPlacement = '';
   setOutputStatus('Opening output…');
   try { w.focus(); } catch {}
@@ -3144,13 +3152,27 @@ function hookOutputScreens(details) {
 function outputPopups() { return [displayWindow, ...displayWindows].filter(w => w && !w.closed); }
 async function placePopupOnScreen(popup, screen, sendFullscreen = true) {
   try {
+    const key=screenKey(screen);
     const doc = popup.document;
+    if(outputPlacedScreens.get(popup)===key){
+      if(!sendFullscreen&&doc?.fullscreenElement)await doc.exitFullscreen();
+      else if(sendFullscreen&&!doc?.fullscreenElement)requestOutputFullscreen(popup);
+      return;
+    }
+    if(doc?.fullscreenElement&&sendFullscreen&&doc.documentElement?.requestFullscreen){
+      try{
+        await doc.documentElement.requestFullscreen({screen});
+        if(!popup.closed)outputPlacedScreens.set(popup,key);
+        return;
+      }catch{}
+    }
     if (doc?.fullscreenElement) await doc.exitFullscreen();
     if (popup.closed) return;
     popup.moveTo(screen.left, screen.top);
     popup.resizeTo(screen.width, screen.height);
+    if (doc?.URL !== 'about:blank') outputPlacedScreens.set(popup,key);
     // The operator's own screen keeps the output windowed so it never covers the console.
-    if (sendFullscreen) { try { popup.postMessage({type:'output-fullscreen'},location.origin); } catch {} }
+    if (sendFullscreen) requestOutputFullscreen(popup);
   } catch {}
 }
 async function placeOutputOnScreens(showNote) {
@@ -3159,7 +3181,8 @@ async function placeOutputOnScreens(showNote) {
   // Coordinates work even when screen objects are recreated by the browser.
   const others = outputOtherScreens(outputScreensDetails);
   if (!others.length) {
-    for(const popup of popups.slice(1)){try{popup.close?.();}catch{}}displayWindows=[];if(outputPlacedScreens.has(popups[0])&&outputPlacedScreens.get(popups[0])!==screenKey(outputScreensDetails.currentScreen)){await placePopupOnScreen(popups[0],outputScreensDetails.currentScreen,false);outputPlacedScreens.set(popups[0],screenKey(outputScreensDetails.currentScreen));}
+    for(const popup of popups.slice(1)){try{popup.close?.();}catch{}outputPlacedScreens.delete(popup);}displayWindows=[];
+    if(outputPlacedScreens.has(popups[0])&&outputPlacedScreens.get(popups[0])!==screenKey(outputScreensDetails.currentScreen))await placePopupOnScreen(popups[0],outputScreensDetails.currentScreen,false);
     outputLastPlacement = '';
     if (showNote) setOutputStatus('Output open — waiting for an extended screen; choose Extend in your computer display settings');
     return;
@@ -3171,10 +3194,10 @@ async function placeOutputOnScreens(showNote) {
   // Retire surplus outputs instead of stacking several windows on one screen.
   for(const popup of popups.slice(targets.length)){try{popup.close?.();}catch{}outputPlacedScreens.delete(popup);}
   displayWindows=displayWindows.filter(w=>w&&!w.closed&&popups.indexOf(w)<targets.length);
-  for(let i=0;i<Math.min(popups.length,targets.length);i++){const popup=popups[i],screen=targets[i],key=screenKey(screen);if(outputPlacedScreens.get(popup)===key)continue;const here=screen.left===outputScreensDetails.currentScreen.left&&screen.top===outputScreensDetails.currentScreen.top;await placePopupOnScreen(popup,screen,!here);if(!popup.closed)outputPlacedScreens.set(popup,key);}
+  for(let i=0;i<Math.min(popups.length,targets.length);i++){const popup=popups[i],screen=targets[i],key=screenKey(screen);if(outputPlacedScreens.get(popup)===key)continue;const here=screen.left===outputScreensDetails.currentScreen.left&&screen.top===outputScreensDetails.currentScreen.top;await placePopupOnScreen(popup,screen,!here);}
   const here=primary.left===outputScreensDetails.currentScreen.left&&primary.top===outputScreensDetails.currentScreen.top;
   outputLastPlacement=here?'':screenKey(primary);
-  if (showNote) setOutputStatus(here?'Output open on this screen — windowed beside the console':'Output placed on extended screen — if not fullscreen, click it once; Esc exits');
+  if (showNote) setOutputStatus(here?'Output open on this screen':'Output on '+(primary.label||'the extended screen'));
 }
 async function onOutputScreensChanged() {
   if (!outputScreensDetails) return;
@@ -3194,8 +3217,9 @@ async function onOutputScreensChanged() {
    remembered on this device (never synced: screens are per-machine). */
 $('btnScreens').addEventListener('click', async () => {
   const picker = $('screenPicker');
-  if (!picker.hidden) { picker.hidden = true; return; }
-  picker.hidden = false;
+  picker.hidden = !picker.hidden;
+  $('btnScreens').setAttribute('aria-expanded',String(!picker.hidden));
+  if(picker.hidden)return;
   renderScreenPicker();   // fallback hint shows while the screen permission prompt is pending
   try { if ('getScreenDetails' in window) hookOutputScreens(await window.getScreenDetails()); } catch {}
   renderScreenPicker();
@@ -3230,13 +3254,12 @@ function renderScreenPicker() {
       else {
         // Sending the output back to this screen keeps it as a normal window beside the console.
         await placePopupOnScreen(displayWindow, s, !here);
-        outputPlacedScreens.set(displayWindow, screenKey(s));
         outputLastPlacement = here ? '' : screenKey(s);
         setOutputStatus(here
           ? 'Output moved back to this screen — it stays a normal window next to the console'
-          : 'Output moved to ' + (s.label || 'Display ' + (i + 1)) + ' — if not fullscreen, click it once');
+          : 'Output on ' + (s.label || 'Display ' + (i + 1)));
       }
-      displayWindows.forEach(popup=>{try{popup.close?.();}catch{}});displayWindows=[];
+      displayWindows.forEach(popup=>{try{popup.close?.();}catch{}outputPlacedScreens.delete(popup);});displayWindows=[];
       renderScreenPicker();
     });
     list.appendChild(btn);
@@ -3245,6 +3268,7 @@ function renderScreenPicker() {
 $('btnAllScreens').addEventListener('click', async () => {
   LS.set(K.settings,{...LS.get(K.settings,{}),outputAllScreens:true});
   $('screenPicker').hidden = true;
+  $('btnScreens').setAttribute('aria-expanded','false');
   try { if ('getScreenDetails' in window) hookOutputScreens(await window.getScreenDetails()); } catch {}
   if (!outputScreensDetails) { setOutputStatus('Automatic multi-screen output needs Chrome or Edge — open the output and drag it manually'); return; }
   if (!displayWindow || displayWindow.closed) await openDisplayWindow();
@@ -3252,7 +3276,7 @@ $('btnAllScreens').addEventListener('click', async () => {
   const others = outputOtherScreens(outputScreensDetails);
   displayWindows = displayWindows.filter(w => w && !w.closed);
   for (let i = displayWindows.length + 1; i < others.length; i++) {
-    const w = window.open(outputUrl() + '?out=' + (i + 1), 'kogg_display_' + (i + 1), 'popup=yes');
+    const w = window.open(outputUrl() + '?managed=1&out=' + (i + 1), 'kogg_display_' + (i + 1), 'popup=yes');
     if (w) displayWindows.push(w);
   }
   outputLastPlacement = '';
@@ -3262,6 +3286,7 @@ $('btnAllScreens').addEventListener('click', async () => {
 });
 $('btnCloseOutput').addEventListener('click', () => {
   $('screenPicker').hidden = true;
+  $('btnScreens').setAttribute('aria-expanded','false');
   let closed = 0;
   [displayWindow, ...displayWindows].forEach(w => { if (w && !w.closed) { try { w.close(); closed++; } catch {} } });
   displayWindow = null; displayWindows = [];

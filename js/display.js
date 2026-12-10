@@ -347,9 +347,15 @@ async function hookOutputScreens() {
     await placeStandaloneOutput();
   } catch {}
 }
+let fullscreenRequested=false, fullscreenPending=false;
 async function enterOutputFullscreen() {
-  if (EMBEDDED || OVERLAY || document.fullscreenElement || duplicateOutput) return;
-  try { await document.documentElement.requestFullscreen(); } catch {}
+  if (EMBEDDED || OVERLAY || document.fullscreenElement || fullscreenPending) return;
+  if (duplicateOutput) {fullscreenRequested=true;return;}
+  fullscreenRequested=false;
+  fullscreenPending=true;
+  try { await document.documentElement.requestFullscreen(); }
+  catch { reportOutputFullscreen(); }
+  finally { fullscreenPending=false; }
 }
 if (!OVERLAY && !EMBEDDED) document.addEventListener('click', async () => {
   if (document.fullscreenElement || duplicateOutput) return;
@@ -383,11 +389,11 @@ window.addEventListener('message', event => {
 
 /* Report fullscreen changes so the operator console can warn when the output
    dropped out of fullscreen (e.g. after Esc) before the congregation notices. */
-document.addEventListener('fullscreenchange', () => {
+function reportOutputFullscreen() {
   const message = { type: 'output-fullscreen-state', fullscreen: !!document.fullscreenElement };
   try { window.opener?.postMessage(message, location.origin); } catch {}
-  if (channel) channel.postMessage(message);
-});
+}
+document.addEventListener('fullscreenchange', reportOutputFullscreen);
 
 /* Keep the projector screen awake during a service (Screen Wake Lock API —
    Chrome/Edge/Android; silently skipped where unsupported). */
@@ -427,7 +433,7 @@ if (!OVERLAY && !EMBEDDED && navigator.locks?.request) {
     render(getLive());
     void requestOutputWakeLock();
     // Succeeds automatically only where browser permission/settings allow it.
-    if (window.opener&&!new URLSearchParams(location.search).has('windowed')) void enterOutputFullscreen();
+    if (fullscreenRequested||(window.opener&&!displayOptions.has('managed')&&!displayOptions.has('windowed'))) void enterOutputFullscreen();
     await new Promise(resolve=>window.addEventListener('pagehide',()=>{screenEl.style.visibility='hidden';resolve();},{once:true}));
   }).catch(()=>{duplicateOutput=false;screenEl.style.visibility='visible';});
   window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

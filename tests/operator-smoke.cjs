@@ -203,8 +203,8 @@ test('display layout controls move lower thirds and edit a tag across feeds with
 
 test('both Docks launchers close the menu on the second click',async()=>{const {elements}=boot();await new Promise(resolve=>setImmediate(resolve));for(const id of ['btnDocks','feDocks']){elements.get('dockMenu').hidden=true;elements.get(id).click();assert.equal(elements.get('dockMenu').hidden,false);elements.get(id).click();assert.equal(elements.get('dockMenu').hidden,true);}});
 
-test('output navigates before waiting for extended-screen permission',async()=>{const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));let permissionResolve,opened;const popup={closed:false,focus(){},moveTo(x,y){this.position=[x,y];},resizeTo(w,h){this.size=[w,h];}};context.location.hostname='kogg-presenter.pages.dev';context.location.href='https://kogg-presenter.pages.dev/';context.window.open=url=>{opened=url;return popup;};context.window.getScreenDetails=()=>new Promise(resolve=>{permissionResolve=resolve;});const opening=elements.get('btnOpenDisplay').handlers.click[0]();assert.equal(opened,'https://kogg-presenter.pages.dev/display');permissionResolve({currentScreen:{left:0,top:0},screens:[{left:0,top:0},{left:1920,top:0,width:1280,height:720}]});await opening;assert.deepEqual(popup.position,[1920,0]);assert.deepEqual(popup.size,[1280,720]);});
-test('denying screen permission leaves the output window open',async()=>{const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));let opened;context.window.open=url=>{opened=url;return {focus(){}};};context.window.getScreenDetails=async()=>{throw new Error('denied');};await elements.get('btnOpenDisplay').handlers.click[0]();assert.match(opened,/display.html$/);assert.match(elements.get('outputStatus').textContent,/move it manually/);});
+test('output navigates before waiting for extended-screen permission',async()=>{const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));let permissionResolve,opened;const popup={closed:false,focus(){},moveTo(x,y){this.position=[x,y];},resizeTo(w,h){this.size=[w,h];}};context.location.hostname='kogg-presenter.pages.dev';context.location.href='https://kogg-presenter.pages.dev/';context.window.open=url=>{opened=url;return popup;};context.window.getScreenDetails=()=>new Promise(resolve=>{permissionResolve=resolve;});const opening=elements.get('btnOpenDisplay').handlers.click[0]();assert.equal(opened,'https://kogg-presenter.pages.dev/display?managed=1');permissionResolve({currentScreen:{left:0,top:0},screens:[{left:0,top:0},{left:1920,top:0,width:1280,height:720}]});await opening;assert.deepEqual(popup.position,[1920,0]);assert.deepEqual(popup.size,[1280,720]);});
+test('denying screen permission leaves the output window open',async()=>{const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));let opened;context.window.open=url=>{opened=url;return {focus(){}};};context.window.getScreenDetails=async()=>{throw new Error('denied');};await elements.get('btnOpenDisplay').handlers.click[0]();assert.match(opened,/display\.html\?managed=1$/);assert.match(elements.get('outputStatus').textContent,/move it manually/);});
 test('Base and Local mode never initialise the cloud client on startup',async()=>{const {context}=boot();await new Promise(resolve=>setImmediate(resolve));let calls=0;context.window.KOGGSync={configured:true,currentUser:async()=>{calls++;return null;},getClient:async()=>{calls++;throw new Error('must not load');}};await vm.runInContext('setWorkMode("base");refreshUser()',context);await vm.runInContext('setWorkMode("local");refreshUser()',context);assert.equal(calls,0);});
 
 test('Rearrange docks explicitly clears a saved lock',async()=>{
@@ -351,6 +351,30 @@ test('output awaits fullscreen exit before moving to a replacement screen',async
 });
 
 test('repeated Output clicks reuse the popup without navigating or dropping fullscreen',async()=>{const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));let opens=0,requests=0;const popup={closed:false,focus(){},postMessage(m){if(m.type==='output-fullscreen')requests++;}};context.window.open=()=>{opens++;return popup;};await elements.get('btnOpenDisplay').handlers.click[0]();await elements.get('btnOpenDisplay').handlers.click[0]();assert.equal(opens,1);assert.equal(requests,1);popup.closed=true;await elements.get('btnOpenDisplay').handlers.click[0]();assert.equal(opens,2);});
+
+test('Send to screen preserves fullscreen when choosing the same projector and windows the console screen',async()=>{
+ const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));
+ const createElement=context.document.createElement;
+ context.document.createElement=tag=>Object.assign(createElement(tag),{append(...children){children.forEach(child=>this.appendChild(child));}});
+ const home={left:0,top:0,width:1280,height:800,label:'Console'},projector={left:1280,top:0,width:1280,height:720,label:'Projector'};
+ const actions=[];
+ const popup={closed:false,focus(){},document:{fullscreenElement:null,exitFullscreen(){this.fullscreenElement=null;actions.push('exit');}},
+  moveTo(x){actions.push(x);},resizeTo(){},postMessage(m){if(m.type==='output-fullscreen')actions.push('fullscreen');}};
+ context.window.open=()=>popup;
+ context.window.getScreenDetails=async()=>({currentScreen:home,screens:[home,projector]});
+ elements.get('screenPicker').hidden=true;
+ await elements.get('btnScreens').handlers.click[0]();
+ const [chooseHome,chooseProjector]=elements.get('screenPickerList').children.filter(child=>child.className?.startsWith('screen-option'));
+ await chooseProjector.handlers.click[0]();
+ assert.deepEqual(actions,[1280,'fullscreen']);
+ popup.document.fullscreenElement={};
+ actions.length=0;
+ await chooseProjector.handlers.click[0]();
+ assert.deepEqual(actions,[]);
+ await chooseHome.handlers.click[0]();
+ await elements.get('btnOpenDisplay').handlers.click[0]();
+ assert.deepEqual(actions,['exit',0]);
+});
 
 test('More Bibles opens outside dock clipping and stays within viewport width',async()=>{const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));const panel=elements.get('extraBiblePanel');panel.hidden=true;elements.get('btnMoreBibles').getBoundingClientRect=()=>({left:1200,top:520,bottom:562});await elements.get('btnMoreBibles').handlers.click[0]();assert.equal(panel.hidden,false);assert.ok(context.document.body.children.includes(panel));assert.equal(panel.style.position,'fixed');assert.ok(parseFloat(panel.style.left)+parseFloat(panel.style.width)<=context.window.innerWidth-12);assert.match(elements.get('extraBibleButtons').innerHTML,/class="bible-menu-row"/);});
 

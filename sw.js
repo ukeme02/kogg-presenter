@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v178';
+const CACHE = 'kogg-presenter-v179';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
@@ -40,11 +40,11 @@ const ASSET_HASHES = {
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
   "./js/community.js": "36fe16c8a8b1862f45a60f1a0e269d60e681fa3c8c81d93d6623e943923ebeb7",
   "./js/community-library.js": "715216e47e0d55e9342c5a62a4dd025b00fba08db4ba0cbd4d320d18970a567e",
-  "./": "98fee4baf27131bcafc57149d513605ec79b656990b862848346e3bec9325aca",
-  "./index.html": "98fee4baf27131bcafc57149d513605ec79b656990b862848346e3bec9325aca",
+  "./": "30269eba1ddddabd0063235f26dec839f29ca2fde431c0cd6b416eae1d94000f",
+  "./index.html": "30269eba1ddddabd0063235f26dec839f29ca2fde431c0cd6b416eae1d94000f",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
   "./landing.html": "914a51a43a9fb40d236ea38276cfacabeb3d78de3368253d9b17aea7e7b237a3",
-  "./setup.html": "c60a37646acb356ff40083b1e37db825cd0100b5b6a7a0a3f0e88ec141be1233",
+  "./setup.html": "b55b022818f547bb4a8b0d1f539f113f91d743d88c7c31118d4c371c751c96a1",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
@@ -60,9 +60,9 @@ const ASSET_HASHES = {
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "a44ab95e65886a6b29584b3f2837efeca96e65ff012bdf59c3d3f8bbe66ef17d",
   "./css/display.css": "74fed9b2d138fc4cd0080abcb3eef9645dc5688b124b5cbc493191c3b170d7e2",
-  "./js/app.js": "7e3b9a84702e63cc77fe3c0521ae5914fb5ab7b83e3713f86a4fafd1a2a88b3b",
+  "./js/app.js": "d63bd752f66f3af14f852bf42fc7a02cfc86e556a4249a81845e6af5867822b0",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
-  "./js/display.js": "c3219d47e514895f5bb9afc1412ef20a3f6cfbaa7bf9bba11c0a85649e358b18",
+  "./js/display.js": "cebc8bbf56fbefda55b5857d8b13e26078a04430fad6ae9cca42ddc7392184d2",
   "./try.html": "20cd434dd526180eb278239345976cf4680e4e050f1ad1f9ffdd042163cb3988",
   "./css/landing-story.css": "6e3fd6a464e0ce5d380a84d6a52d8ebe49d05e9e278555a47c787abcfd36d9f0",
   "./js/landing-story.js": "fad95f3785c32c1391e90a474e4eabf2b16ed5f92b64848f63676debe7784254",

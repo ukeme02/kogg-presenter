@@ -79,7 +79,18 @@ async function smoke(directory) {
     assert.ok(ready.packedBytes < ready.plainBytes * 0.5);
     console.log(`PASS startup (${ready.scripts.length} scripts, ${ready.scriptBytes} bytes) and offline compression (${ready.plainBytes} → ${ready.packedBytes} bytes)`);
 
-    const [output] = await Promise.all([operator.waitForEvent('popup'),operator.locator('#btnOpenDisplay').click()]);
+    await operator.evaluate(()=>{
+      const currentScreen={label:'Console',left:0,top:0,width:1280,height:720,isPrimary:true};
+      window.getScreenDetails=async()=>({
+        currentScreen,
+        screens:[currentScreen,{label:'Projector',left:1280,top:0,width:1280,height:720,isInternal:false}]
+      });
+    });
+    const screenPicker=operator.getByRole('button',{name:'Send to screen'});
+    await screenPicker.click();
+    const projector=operator.locator('#screenPickerList button').filter({hasText:'Projector'});
+    const [output] = await Promise.all([operator.waitForEvent('popup'),projector.click()]);
+    await screenPicker.click();
     await output.locator('#slideContent').waitFor({state:'attached'});
     await operator.locator('#quickGo').fill('John 3:16');
     await operator.locator('#quickGo').press('Enter');

@@ -60,7 +60,7 @@ const ASSET_HASHES = {
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "01709371157883f46d17f33c35ca33d3188ac5bc39f54041884de02e8ca0bad0",
   "./css/display.css": "74fed9b2d138fc4cd0080abcb3eef9645dc5688b124b5cbc493191c3b170d7e2",
-  "./js/app.js": "d63bd752f66f3af14f852bf42fc7a02cfc86e556a4249a81845e6af5867822b0",
+  "./js/app.js": "61243c7a0fbfd92a06307540ba7955b5105b2169d90b3b9505aea4348eb55d2c",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "cebc8bbf56fbefda55b5857d8b13e26078a04430fad6ae9cca42ddc7392184d2",
   "./try.html": "20cd434dd526180eb278239345976cf4680e4e050f1ad1f9ffdd042163cb3988",

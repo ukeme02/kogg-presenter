@@ -3159,13 +3159,6 @@ async function placePopupOnScreen(popup, screen, sendFullscreen = true) {
       else if(sendFullscreen&&!doc?.fullscreenElement)requestOutputFullscreen(popup);
       return;
     }
-    if(doc?.fullscreenElement&&sendFullscreen&&doc.documentElement?.requestFullscreen){
-      try{
-        await doc.documentElement.requestFullscreen({screen});
-        if(!popup.closed)outputPlacedScreens.set(popup,key);
-        return;
-      }catch{}
-    }
     if (doc?.fullscreenElement) await doc.exitFullscreen();
     if (popup.closed) return;
     popup.moveTo(screen.left, screen.top);

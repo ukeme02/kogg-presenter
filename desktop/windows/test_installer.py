@@ -99,6 +99,8 @@ def main():
             subprocess.run([str(setup), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART',
                             '/NOICONS', '/DIR='+str(target), '/LOG='+str(work/('accept-'+step+'.log'))], check=True)
             assert installation().resolve() == target.resolve()
+            header = (target/'README.txt').read_text(encoding='ascii').splitlines()[0]
+            assert header == 'KOGG Presenter for Windows - ' + release['version'], header
             for src in (work/'package').rglob('*'):
                 if src.is_file():
                     dest = target/src.relative_to(work/'package')

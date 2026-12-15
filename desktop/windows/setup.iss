@@ -29,7 +29,7 @@ DisableProgramGroupPage=yes
 AppMutex=KOGGPresenterDesktop8768
 CloseApplications=no
 RestartApplications=no
-InfoBeforeFile=README.txt
+InfoBeforeFile={#PackageDir}\README.txt
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]

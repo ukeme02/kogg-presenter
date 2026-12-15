@@ -1,5 +1,5 @@
-/* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v181';
+/* KOGG Presenter — lightweight offline browser core. */
+const CACHE = 'kogg-presenter-v182';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
@@ -14,7 +14,7 @@ const ASSETS = [
   './fonts/NunitoSans-Variable.woff2', './manifest.webmanifest',
   './icons/kogg-symbol.svg', './icons/kogg-symbol-light.svg', './icons/kogg-symbol-white.svg', './icons/kogg-symbol-ink.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/icon.svg', './icons/icon-maskable.svg',
 ];
-// Base prepares KJV, BSB, KJV Strongâ€™s and Ibibio plus the lexicon. Extra translations cache only when used.
+// Base prepares KJV, BSB, KJV Strong’s and Ibibio plus the lexicon. Extra translations cache only when used.
 const OPTIONAL_ASSETS = [
   './tour.html','./community.html','./css/community.css','./js/community-page.js',
   './data/hymns-extra.json','./data/web.json','./data/asv.json','./data/ylt.json','./data/darby.json','./data/akjv.json','./data/webster.json','./data/geneva1599.json','./data/lsv.json','./data/bbe.json','./data/erv.json','./data/yoruba.json','./data/hausa.json','./data/igbo.json','./data/msb.json','./data/efik-nt.json'
@@ -44,7 +44,7 @@ const ASSET_HASHES = {
   "./index.html": "26be9d521aead206c479614417e67d7f0525da2b311acf5fa524de72f9b524f1",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
   "./landing.html": "30e1211ab0699d872e7365b7b873427faa35c188e1c0ee3dd6e8cbde4677bf91",
-  "./setup.html": "9fbc0018e33e2a568c2be8740831ab3e262c0f747f0cec7d6bf22e7524895425",
+  "./setup.html": "1adcdc05cc11d711bffaafe06cf05d8621a73881728eb09dbfe4cf1bf911d513",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",

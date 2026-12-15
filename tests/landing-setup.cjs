@@ -56,6 +56,8 @@ test('public Windows downloads match the build versions and the web package matc
  const get=file=>fs.readFileSync(file,'utf8');
  const version=file=>get(file).match(/^VERSION = '([^']+)'/m)[1];
  const desktop=version('desktop/windows/build.py'),obs=version('plugins/obs-kogg/build.py');
+ assert.ok(get('desktop/windows/setup.iss').includes('InfoBeforeFile={#PackageDir}\\README.txt'));
+ assert.ok(!/\d+\.\d+\.\d+/.test(get('desktop/windows/README.txt')), 'Setup guide must use the packaged version');
  const web=get('sw.js').match(/const CACHE = 'kogg-presenter-(v\d+)'/)[1];
  const root='https://github.com/ukeme02/kogg-presenter/releases/';
  const presenter=root+'download/desktop-v'+desktop+'/kogg-presenter-'+desktop+'-windows-x64-setup.exe';

@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, hashlib, json, re, shutil, struct, subprocess, urllib.request, zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '0.2.1-preview'
+VERSION = '0.2.2-preview'
 ELECTRON = '45.7.0'
 ELECTRON_SHA256 = '911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82'
 WORK = ROOT / 'work/desktop-build'
@@ -96,7 +96,10 @@ run(args.zig,'cc',*update_flags,ROOT/'desktop/windows/update.c',WORK/'app.res',
 run(args.zig,'cc',*update_flags,ROOT/'desktop/windows/test-update.c',
     *update_libraries,'-o',WORK/'test-update.exe')
 run(WORK/'test-update.exe')
-shutil.copy2(ROOT/'desktop/windows/README.txt',PACKAGE/'README.txt')
+# Setup and the installed guide share one versioned document.
+guide = (ROOT/'desktop/windows/README.txt').read_text(encoding='utf-8')
+(PACKAGE/'README.txt').write_text(
+    f'KOGG Presenter for Windows - {VERSION}\n\n{guide}', encoding='ascii', newline='\r\n')
 print('Packaged',len(names),'runtime files;',sum(p.stat().st_size for p in PACKAGE.rglob('*') if p.is_file()),'bytes expanded')
 if args.iscc:
     run(args.iscc,'/DPackageDir='+str(PACKAGE),'/DAppRelease='+VERSION,ROOT/'desktop/windows/setup.iss')

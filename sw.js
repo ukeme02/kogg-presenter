@@ -1,5 +1,5 @@
 /* KOGG Presenter — lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v183';
+const CACHE = 'kogg-presenter-v184';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
@@ -43,8 +43,8 @@ const ASSET_HASHES = {
   "./": "1238ccb65d09403e89d522739c264ff556effc5c1394c737df6c2cc0b35547b7",
   "./index.html": "1238ccb65d09403e89d522739c264ff556effc5c1394c737df6c2cc0b35547b7",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "ece83429d2894c53050329ef0ce84dd0133392b216d2725b12ecd4df95ff4aff",
-  "./setup.html": "d0f4039c62485810fb8780d08589e3252ffe0acfc456ee64c1081b38b53df9f2",
+  "./landing.html": "b1e8f173686b34fa1e4e3216f97cb232938dabb2cc0a69966e113f1e7e50d7e1",
+  "./setup.html": "2d732fcf7d9011a7009efd8e942d3bc8de9a3266cdcb4e28b3f2252c74d24488",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
@@ -65,7 +65,7 @@ const ASSET_HASHES = {
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
   "./js/display.js": "cebc8bbf56fbefda55b5857d8b13e26078a04430fad6ae9cca42ddc7392184d2",
   "./try.html": "3856993ce944306d331314534d628f70fe8a0b5fb5cb059f1f15c6700bbddc8b",
-  "./css/landing-story.css": "5d14494a715462df6bae2e4539f64abe999c94fe158df7aa6f03c7270c2de124",
+  "./css/landing-story.css": "f2f183992697431d2883b7766cbe872755501cbe7f141043ee62cf9da2f1d929",
   "./js/landing-story.js": "64af1ee61ccdab9941453bccae598880be1108ac8d7a31e965544a403765fee2",
   "./css/website-appearance.css": "6c03b376db121f30c64f4be5b8b3552bde4b7f7d3cf414a87c804492dac55783",
   "./js/website-appearance.js": "b5072d7d34bf0839e03154832304f18c6a2e2f4ae7ab6e13fbf57211d2f9ca8d",

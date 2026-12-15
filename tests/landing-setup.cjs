@@ -62,11 +62,17 @@ test('public Windows downloads match the build versions and the web package matc
  const root='https://github.com/ukeme02/kogg-presenter/releases/';
  const presenter=root+'download/desktop-v'+desktop+'/kogg-presenter-'+desktop+'-windows-x64-setup.exe';
  const connect=root+'download/kogg-connect-v'+obs+'/kogg-connect-'+obs+'-windows-x64.';
- const setup=get('setup.html'),tour=get('try.html');
+ const setup=get('setup.html'),tour=get('try.html'),landing=get('landing.html');
+ const navigation=landing.match(/<nav class="story-nav"[\s\S]*?<\/nav>/)[0];
+ assert.ok(navigation.includes('href="#downloads"'));
+ assert.ok(navigation.includes('href="https://github.com/ukeme02/kogg-presenter"'));
+ const downloads=landing.match(/<div class="installer-links" id="downloads"[\s\S]*?<\/div>/)[0];
+ for(const link of [presenter,connect+'exe'])assert.ok(downloads.includes('href="'+link+'"'),link);
+ assert.equal((landing.match(/id="downloads"/g)||[]).length,1);
  for(const link of [presenter,connect+'exe',root+'tag/kogg-connect-v'+obs,root+'tag/'+web]){
   assert.ok(setup.includes('href="'+link+'"'),link);
  }
  for(const ext of ['exe','zip'])assert.ok(tour.includes('href="'+connect+ext+'"'));
- for(const link of (setup+tour+get('landing.html')+get('index.html')).matchAll(/href="([^"]+\/releases\/download\/[^"]+)"/g))
+ for(const link of (setup+tour+landing+get('index.html')).matchAll(/href="([^"]+\/releases\/download\/[^"]+)"/g))
   assert.ok([presenter,connect+'exe',connect+'zip'].includes(link[1]),'Stale download '+link[1]);
 });

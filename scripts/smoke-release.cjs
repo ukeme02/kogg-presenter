@@ -43,9 +43,16 @@ async function checkLayouts(browser, origin) {
     };
     await page.goto(origin+'/landing.html');
     await page.evaluate(()=>document.fonts.ready.then(()=>true));
-    for (const width of [320,390,430,520,600,760,768,1024,1366]) {
+    for (const width of [320,390,430,520,600,741,760,768,1024,1366]) {
       await page.setViewportSize({width,height:768});
-      await assertFit('.story-brand, .story-nav a, .header-action, .site-theme-toggle');
+      await assertFit('.story-brand, .story-nav a, .header-action, .site-theme-toggle, .room-actions a');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'Page overflows at '+width);
+      const links=page.locator('.installer-links a');
+      assert.equal(await links.count(),2);
+      assert.ok(await links.evaluateAll(items=>items.every(el=>{
+        const r=el.getBoundingClientRect();
+        return r.height>=44 && el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      })), 'Download buttons must be easy to tap at '+width);
       assert.ok(await page.evaluate(()=>{
         const logo=document.querySelector('.story-brand').getBoundingClientRect();
         const nav=document.querySelector('.story-nav').getBoundingClientRect();

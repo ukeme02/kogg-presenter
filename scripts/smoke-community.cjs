@@ -64,8 +64,8 @@ async function smokeCommunity(browser,origin) {
   assert.equal(await hub.locator('#hubPreview .hub-slide-sample li').count(),8);
   const deeper=await hub.locator('#hubPreview a.hub-primary').getAttribute('href');
   await hub.locator('#hubPreview form button').click();
-  const workspace=await context.newPage();
-  await workspace.setViewportSize({width:1366,height:768});
+  // Keep the Studio import and remembered startup mode out of the account fixture.
+  const workspace=await browser.newPage({viewport:{width:1366,height:768}});
   await workspace.goto(new URL(deeper,hub.url()).href);
   await workspace.locator('#startGate [data-mode=base]').click();
   await workspace.locator('#btnInstallCommunityPack').click();

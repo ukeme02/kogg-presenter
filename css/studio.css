@@ -228,3 +228,55 @@ body main .title-slide-row button[data-slide-display]{color:var(--blue-ink)}
  body main .title-slide-list{flex:0 1 auto;min-height:95px;max-height:245px}
  body main .title-slide-list>.title-slide-row{min-height:46px}
 }
+
+/* Display layout */
+#displayLayoutDialog{box-sizing:border-box;width:min(994px,calc(100vw - 24px));max-width:none;max-height:94dvh;overflow:auto}
+.layout-workbench{display:grid;grid-template-columns:1.14fr 1fr;gap:22px}
+.layout-left,.layout-inspector{min-width:0}
+.layout-inspector{max-height:calc(94dvh - 98px);overflow:auto;overscroll-behavior:contain;padding:0 8px 5px 1px;scrollbar-width:thin}
+.layout-inspector fieldset{margin-inline:0}
+.layout-inspector fieldset:first-child{margin-top:1px}
+.layout-inspector legend{padding:0 0 8px}
+.layout-inspector input[type=color]{height:32px;border-radius:8px;padding:2px;width:100%;border:1px solid var(--hairline);background:var(--field)}
+.layout-inspector .layout-colors label{display:flex;align-items:center;justify-content:space-between}
+.layout-inspector .layout-colors input{width:54%}
+.monitor-tools,.layout-take,.layout-memory,.layout-looks{display:flex;gap:8px;align-items:center;font-size:.81rem}
+.monitor-tools strong{margin-right:auto}
+.monitor-tools select{max-width:90px}
+.monitor-tools label,.layout-take label{display:flex;align-items:center;gap:4px}
+.display-monitor{margin-top:10px;display:grid;place-items:center;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#0f1624;box-shadow:var(--shadow)}
+#displayCanvas{position:relative;overflow:hidden;background:repeating-conic-gradient(#2b3548 0% 25%,#232c3c 0% 50%) 0/18px 18px}
+#displayCanvas.with-guides::after{content:"";position:absolute;inset:5%;border:1px dashed #e0f4ff80;box-shadow:0 0 0 100vmax #06101e30}
+#displayPreview{display:block;position:absolute;inset:0;transform-origin:top left;border:0;pointer-events:none}
+.layout-take{justify-content:space-between;min-height:46px;margin:4px 0}
+.layout-take .hint{margin:0;font-size:.74rem;text-align:right}
+.layout-memory{margin-top:13px}
+.layout-memory button,.layout-looks button{flex:1;min-width:0;padding:7px 3px;font-size:.78rem}
+.layout-looks{gap:5px}
+.layout-looks button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--blue-ink);box-shadow:inset 0 0 0 1px var(--accent)}
+.layout-looks button::before{content:"";display:block;height:19px;margin:0 6% 5px;border-radius:4px;background:linear-gradient(#fff,#fff) 50% 42%/62% 2px no-repeat,linear-gradient(#92accc,#92accc) 50% 70%/36% 1px no-repeat,#122239}
+.layout-looks [data-panel-look=studio]::before{box-shadow:inset 4px 0 #5af;background-color:#203962}
+.layout-looks [data-panel-look=ribbon]::before{border-radius:0;clip-path:polygon(9% 0,100% 0,91% 100%,0 100%);box-shadow:inset 0 -3px #59cfff}
+.layout-looks [data-panel-look=frame]::before{box-shadow:inset 0 0 0 2px #54c5ff;border-radius:6px}
+.layout-left .output-layout-options button{font-size:.81rem;line-height:1.25;padding:9px}
+#displayUseSlide{grid-column:1/-1;text-align:center;min-height:34px}
+#displayLayoutStatus{font-size:.78rem;line-height:1.4}
+@media(max-width:790px),(max-height:630px){
+ .layout-workbench{display:block}
+ .layout-inspector{max-height:none;overflow:visible;padding:0}
+ #displayLayoutDialog{width:min(520px,calc(100vw - 18px));padding:14px}
+ .monitor-tools,.layout-looks button{font-size:.73rem}
+ .layout-inspector .display-control-row label{min-width:0}
+}
+
+.preview-content .preview-words{overflow-wrap:normal;white-space:var(--monitor-white,pre-wrap);text-wrap:var(--monitor-wrap,balance);text-align:var(--monitor-align,center)}
+:is(.preview-output-lower,.preview-broadcast-lower) :is(.preview-content,.preview-caption){left:var(--monitor-x);width:var(--monitor-w);box-sizing:border-box;right:auto;color:var(--monitor-ink);background:var(--monitor-fill)}
+.preview-top:is(.preview-output-lower,.preview-broadcast-lower){--preview-caption-bottom:calc(100% - var(--preview-lower-inset) - var(--preview-lower-height) - var(--preview-label-clearance))}
+.preview-tag[data-style=type]{background:none;border:0;box-shadow:none}
+.preview-tag[data-style=keyline]{border:1px solid var(--lt-accent)}
+
+#displayLayoutDialog input[type=checkbox]{flex:none;width:16px;height:16px;margin:0 3px 0 0;accent-color:var(--accent)}
+#displayLayoutDialog .monitor-tools label,#displayLayoutDialog .layout-take label{white-space:nowrap}
+#displayLayoutDialog .display-control-row{column-gap:16px}
+#displayLayoutDialog .display-check{padding-block:4px}
+#displayLayoutDialog .layout-take .hint{max-width:58%}

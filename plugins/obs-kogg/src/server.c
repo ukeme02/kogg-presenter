@@ -133,7 +133,16 @@ static void static_file(SOCKET s,const char *path,const char *origin) {
 }
 static void handle(SOCKET s) {
  char head[16385]={0},method[12],path[512],proto[16],host[128],origin[256],auth[128],client[80],length[32],transfer[80];size_t used=0;char *end=NULL;
- while(used<16384&&!end){int n=recv(s,head+used,1,0);if(n<=0)return;used+=n;head[used]=0;if(used>=4&&!memcmp(head+used-4,"\r\n\r\n",4))end=head+used;}
+ while(used<16384&&!end){
+  int n=recv(s,head+used,(int)(16384-used),0);
+  if(n<=0)return;
+  size_t start=used>3?used-3:0;
+  used+=n;head[used]=0;
+  char *separator=strstr(head+start,"\r\n\r\n");
+  if(separator)end=separator+4;
+ }
+ size_t extra=end?used-(size_t)(end-head):0;
+ if(end)end[-2]=0; // Keep the final header CRLF. Body bytes start at end.
  if(!end||sscanf(head,"%11s %511s %15s",method,path,proto)!=3){json(s,400,"{}","");return;}
  if(!header(head,"Host",host,sizeof(host))||!header(head,"Origin",origin,sizeof(origin))||!header(head,"Authorization",auth,sizeof(auth))||!header(head,"X-Kogg-Client",client,sizeof(client))||!header(head,"Content-Length",length,sizeof(length))||!header(head,"Transfer-Encoding",transfer,sizeof(transfer))){json(s,400,"{}","");return;}
  if(strcmp(host,"127.0.0.1:" STR(KOGG_PORT))&&strcmp(host,"localhost:" STR(KOGG_PORT))){json(s,403,"{}","");return;}
@@ -141,11 +150,18 @@ static void handle(SOCKET s) {
  if(transfer[0]){json(s,400,"{}",origin);return;}
  if(!strcmp(method,"OPTIONS")){if(!origin[0])json(s,403,"{}","");else json(s,200,"{}",origin);return;}
  size_t count=0;for(char *p=length;*p;p++){if(!isdigit((unsigned char)*p)||count>LIMIT){json(s,413,"{}",origin);return;}count=count*10+(*p-'0');}if(count>LIMIT){json(s,413,"{}",origin);return;}
- char *body=calloc(count+1,1);if(!body){json(s,503,"{}",origin);return;}size_t got=0;while(got<count){int n=recv(s,body+got,(int)(count-got),0);if(n<=0){free(body);return;}got+=n;}
+ char *body=calloc(count+1,1);if(!body){json(s,503,"{}",origin);return;}size_t got=extra<count?extra:count;
+ if(got)memcpy(body,end,got);
+ while(got<count){int n=recv(s,body+got,(int)(count-got),0);if(n<=0){free(body);return;}got+=n;}
  bool get=!strcmp(method,"GET"),post=!strcmp(method,"POST");char *query=strchr(path,'?');if(query)*query=0;
  AcquireSRWLockExclusive(&lock);
+ // An expired presenter must not leave an old cue on the next service.
+ if(owner[0]&&GetTickCount64()-owner_at>=10000){
+  owner[0]=0;
+  free(snapshot);snapshot=NULL;revision++;
+ }
  bool writer=writer_key[0]&&!strncmp(auth,"Bearer ",7)&&equal(auth+7,writer_key),reader=!strncmp(auth,"Bearer ",7)&&equal(auth+7,reader_key);
- if(get&&!strcmp(path,"/v1/status")){char b[256];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"release\":\"" KOGG_RELEASE "\",\"sources\":%ld,\"hasState\":%s,\"connected\":%s,\"approval\":%s,\"updateRequired\":%s}",InterlockedCompareExchange(&readers,0,0),snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false",approve_output?"true":"false",update_required?"true":"false");json(s,200,b,origin);}
+ if(get&&!strcmp(path,"/v1/status")){char b[320];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"release\":\"" KOGG_RELEASE "\",\"sources\":%ld,\"revision\":%lu,\"hasState\":%s,\"connected\":%s,\"approval\":%s,\"updateRequired\":%s}",InterlockedCompareExchange(&readers,0,0),revision,snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false",approve_output?"true":"false",update_required?"true":"false");json(s,200,b,origin);}
  else if(post&&update_required&&!strncmp(path,"/v1/",4))
   json(s,426,"{\"message\":\"Update KOGG Connect in OBS to resume output.\"}",origin);
  else if(post&&!strcmp(path,"/v1/approve"))handle_approval(s,origin,body,false);

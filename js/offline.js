@@ -8,7 +8,7 @@
   function show(message, failed = false) {
     status().textContent = message;
     retry().hidden = !failed;
-    $('btnAppUpdate').textContent = registration?.waiting ? 'Update ready' : 'Refresh app';
+    $('btnAppUpdate').textContent = window.KOGGDesktop ? 'Updates' : registration?.waiting ? 'Update ready' : 'Refresh app';
   }
   function waitForInstall(worker) {
     if (!worker || worker.state !== 'installing') return Promise.resolve();
@@ -37,6 +37,14 @@
     $('btnAppUpdate').addEventListener('click', () => {
       message.textContent = registration?.waiting ? 'An update is ready. Open Output windows may need to be reopened.' : 'Check for updates and reload KOGG. Saved work and offline downloads stay.';
       update.textContent = registration?.waiting ? 'Apply update & reload' : 'Check & reload';
+      if (window.KOGGDesktop) {
+        $('appUpdateTitle').textContent='Windows updates';
+        update.textContent='Check for updates';
+        message.textContent='Presenter checks for updates at startup. You can finish presenting before installing.';
+        window.KOGGDesktop.version().then(version => {
+          if (!update.disabled) message.textContent='Installed version '+version+'. You can finish presenting before installing.';
+        }).catch(()=>{});
+      }
       dialog.showModal();
     });
     $('btnCloseAppUpdate').addEventListener('click', () => dialog.close());
@@ -49,7 +57,16 @@
         finally { update.disabled = repair.disabled = false; }
       };
     }
-    update.addEventListener('click', reloadAfter(async () => {
+    if (window.KOGGDesktop) update.addEventListener('click', async () => {
+      update.disabled = repair.disabled = true;
+      message.textContent = 'Checking for updates… Watch for the Windows update prompt.';
+      try {
+        if (!await window.KOGGDesktop.checkUpdates()) throw Error();
+        message.textContent='Check complete. Follow any open update prompt.';
+      } catch { message.textContent='Unable to start the updater. Try Check for updates from the KOGG icon beside the Windows clock.'; }
+      finally { update.disabled = repair.disabled = false; }
+    });
+    else update.addEventListener('click', reloadAfter(async () => {
       message.textContent = 'Checking for updates…';
       if (registration && !registration.waiting) {
         await registration.update();

@@ -1680,7 +1680,7 @@ function fitProjectorPreview(box,theme=box._previewTheme||outputPreviewTheme()){
  }
  const words=box.querySelector('.preview-words')||content;
  const scale=lower?(box._lowerSlideScale||1):1;
- const maxH=box.clientHeight*(lower ? .22*scale : box.classList.contains('preview-has-tag') ? .50 : box.classList.contains('preview-has-alert') ? .68 : .82),maxW=Math.ceil(box.clientWidth*(lower?.86:.92));let low=1,high=theme.fillScreen===false?Math.max(1,box.clientHeight*(Number(theme.fontSize)||15)*scale/100):box.clientHeight*.8;
+ const maxH=box.clientHeight*(lower ? .22*scale : box.classList.contains('preview-has-tag') ? .50 : box.classList.contains('preview-has-alert') ? .68 : .82),maxW=Math.ceil(box.clientWidth*(lower?(box._panelWidth||.86):.92));let low=1,high=theme.fillScreen===false?Math.max(1,box.clientHeight*(Number(theme.fontSize)||15)*scale/100):box.clientHeight*.8;
  for(let i=0;i<11;i++){const mid=(low+high)/2;content.style.fontSize=mid+'px';if(words.scrollHeight<=maxH&&words.scrollWidth<=maxW)low=mid;else high=mid;}
  content.style.fontSize=(low*Math.max(.2,Math.min(1,Number(theme.fontScale)||1)))+'px';
 }
@@ -1692,6 +1692,14 @@ function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,fal
  const placement=window.KOGGStream?.lowerThirdSettings(state.lowerThirdSettings);
  const showLabel=lower?(placement?.showLabel??(theme.showLabel!==false)):theme.showLabel!==false;
  if(placement){
+  const panel=window.KOGGStream.panel(placement,layout);
+  box._panelWidth=(panel.width-6)/100;
+  for(const [name,value] of Object.entries({
+   x:panel.left+'%',w:panel.width+'%',ink:panel.ink,fill:panel.background,
+   wrap:placement.wrap==='balance'?'balance':'wrap',white:placement.wrap==='flow'?'normal':'pre-wrap',
+   align:placement.align==='theme'?(theme.align||'center'):placement.align
+  }))box.style.setProperty?.('--monitor-'+name,value);
+  box.classList.toggle('preview-top',placement.edge==='top');
   box._lowerSlideScale=placement.slideScale/100;
   box.style.setProperty?.('--preview-lower-inset',placement.slideInset+'%');
   box.style.setProperty?.('--preview-lower-height',26*box._lowerSlideScale+'%');

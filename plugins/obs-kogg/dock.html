@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>KOGG Connect</title>
+<style>
+@font-face{font-family:Nunito;src:url('fonts/NunitoSans-Variable.woff2') format('woff2');font-weight:200 1000}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;color:#eff4ff;background:radial-gradient(ellipse at 25% 0%,#1f304c,transparent 75%),#131824;font:14px/1.4 Nunito,system-ui,sans-serif;--led:#f3bd66}
+header,dl,dt,dd{display:flex;align-items:center;gap:8px;margin:0}
+header{font-weight:850;letter-spacing:.02em}
+small{margin-left:auto;font-size:11px;color:#9cafd2}
+section{padding:14px;background:#ffffff09;border:1px solid #ffffff14;border-radius:14px;margin:14px 0}
+strong{display:flex;align-items:center;gap:9px;font-size:17px;line-height:1.18}
+strong:before{content:"";width:10px;height:10px;flex:none;border-radius:100%;background:var(--led);box-shadow:0 0 13px var(--led)}
+p{color:#becce5;font-size:13px;margin:7px 0 0}
+dl{display:grid;grid-template-columns:1fr auto;font-size:13px;font-variant-numeric:tabular-nums}
+dt{color:#9cafd2}dd{justify-content:end;font-weight:700}
+body[data-state=ok]{--led:#58edb5}
+body[data-state=offline]{--led:#ff869e}
+</style>
+</head>
+<body>
+<header><img alt="" width="24" height="24" src="icons/kogg-symbol-white.svg">KOGG Connect<small id="version"></small></header>
+<section role="status"><strong id="status">Checking OBS…</strong><p id="detail">Waiting for the local plugin.</p></section>
+<dl><dt>Sources</dt><dd id="sources">—</dd><dt>Last signal</dt><dd id="signal">—</dd></dl>
+<script>
+const el=id=>document.getElementById(id);
+let lastRevision;
+function show(state,status,detail){
+ document.body.dataset.state=state;
+ if(el('status').textContent!==status)el('status').textContent=status;
+ if(el('detail').textContent!==detail)el('detail').textContent=detail;
+}
+async function check(){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3000);
+ try{
+  const response=await fetch('/v1/status',{cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error();
+  const info=await response.json();
+  el('version').textContent=info.release.replace('-preview','');
+  el('sources').textContent=info.sources;
+  if(!info.connected||!info.hasState){lastRevision=undefined;el('signal').textContent='—';}
+  else if(info.revision!==lastRevision){
+   el('signal').textContent=new Date().toLocaleTimeString();
+   lastRevision=info.revision;
+  }
+  if(!info.sources)show('wait','Add a source','In Sources, choose + and add KOGG Presenter.');
+  else if(!info.connected)show('wait','Waiting for Presenter','Click Output in Presenter. Approve the first connection in OBS.');
+  else if(!info.hasState)show('wait','Connected','Waiting for the first slide.');
+  else show('ok','Receiving output','Check the selected scene in OBS Preview.');
+ }catch{
+  show('offline','Plugin offline','Check that KOGG Connect is installed and restart OBS.');
+  el('sources').textContent=el('signal').textContent='—';lastRevision=undefined;
+ }finally{clearTimeout(timeout);setTimeout(check,1200);}
+}
+check();
+</script>
+</body>
+</html>

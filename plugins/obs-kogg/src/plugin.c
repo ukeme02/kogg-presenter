@@ -10,9 +10,9 @@ OBS_DECLARE_MODULE()
 MODULE_EXPORT const char *obs_module_name(void) { return "KOGG Connect"; }
 MODULE_EXPORT const char *obs_module_description(void) { return "Local offline presentation source for KOGG Presenter"; }
 MODULE_EXPORT const char *obs_module_author(void) { return "KOGG MEDIA (Africa)"; }
-typedef struct { obs_source_t *self,*browser; } kogg_source;
+typedef struct { obs_source_t *self,*browser;uint32_t width,height;char url[512]; } kogg_source;
 static bool ready;
-static bool update_required, manual_install;
+static bool manual_install;
 static wchar_t updater[4096];
 
 static void find_updater(void)
@@ -64,16 +64,23 @@ static void update(void *data,obs_data_t *settings) {
  const char *q=!strcmp(feed,"alerts")?"&overlay=1&layers=overlays":!strcmp(feed,"broadcast")?"&overlay=1&feed=broadcast":"";
  if(!strcmp(feed,"transparent"))obs_data_set_string(settings,"feed","full");
  snprintf(url,sizeof(url),"http://127.0.0.1:%d/display.html?obsconnect=1%s#%s",KOGG_PORT,q,token);
- obs_data_t *d=obs_data_create();obs_data_set_string(d,"url",url);obs_data_set_string(d,"css","");obs_data_set_int(d,"width",1920);obs_data_set_int(d,"height",1080);obs_data_set_int(d,"fps",30);obs_data_set_bool(d,"shutdown",false);obs_data_set_bool(d,"restart_when_active",false);obs_data_set_bool(d,"reroute_audio",false);
+ const char *canvas=obs_data_get_string(settings,"canvas");
+ uint32_t w=1920,h=1080;
+ if(!strcmp(canvas,"hd")){w=1280;h=720;}
+ else if(!strcmp(canvas,"portrait")){w=1080;h=1920;}
+ else if(!strcmp(canvas,"uhd")){w=3840;h=2160;}
+ if(s->browser&&s->width==w&&s->height==h&&!strcmp(s->url,url))return;
+ s->width=w;s->height=h;snprintf(s->url,sizeof(s->url),"%s",url);
+ obs_data_t *d=obs_data_create();obs_data_set_string(d,"url",url);obs_data_set_string(d,"css","");obs_data_set_int(d,"width",w);obs_data_set_int(d,"height",h);obs_data_set_int(d,"fps",30);obs_data_set_bool(d,"shutdown",false);obs_data_set_bool(d,"restart_when_active",false);obs_data_set_bool(d,"reroute_audio",false);
  if(s->browser)obs_source_update(s->browser,d);else{s->browser=obs_source_create_private("browser_source","KOGG bundled display",d);if(s->browser)obs_source_add_active_child(s->self,s->browser);}obs_data_release(d);
 }
 static void *create(obs_data_t *settings,obs_source_t *source) { if(!ready)return NULL;kogg_source *s=bzalloc(sizeof(*s));s->self=source;update(s,settings);if(!s->browser){bfree(s);return NULL;}kogg_reader_count(1);return s; }
 static void destroy(void *data) { kogg_source *s=data;if(!s)return;obs_source_remove_active_child(s->self,s->browser);obs_source_release(s->browser);kogg_reader_count(-1);bfree(s); }
 static void render(void *data,gs_effect_t *effect) { (void)effect;kogg_source *s=data;if(s->browser)obs_source_video_render(s->browser); }
 static void enumerate(void *data,obs_source_enum_proc_t callback,void *param) { kogg_source *s=data;if(s->browser)callback(s->self,s->browser,param); }
-static uint32_t width(void *unused) { (void)unused;return 1920; }
-static uint32_t height(void *unused) { (void)unused;return 1080; }
-static void defaults(obs_data_t *s) { obs_data_set_default_string(s,"feed","full"); }
+static uint32_t width(void *data) { return ((kogg_source*)data)->width; }
+static uint32_t height(void *data) { return ((kogg_source*)data)->height; }
+static void defaults(obs_data_t *s) { obs_data_set_default_string(s,"feed","full");obs_data_set_default_string(s,"canvas","fhd"); }
 static void show_code(obs_properties_t *props) {
  char code[100];
  kogg_pair_code(code,sizeof(code));
@@ -86,22 +93,15 @@ static bool new_code(obs_properties_t *props,obs_property_t *p,void *unused) {
  obs_property_set_description(obs_properties_get(props,"copycode"),"Copy pairing code");
  return true;
 }
-static bool copy_code(obs_properties_t *props,obs_property_t *p,void *unused) {
- (void)unused;
- char code[100];
- if(!kogg_pair_code(code,sizeof(code))){
-  kogg_new_code();
-  kogg_pair_code(code,sizeof(code));
-  show_code(props);
- }
+static bool copy_text(const char *code) {
  bool copied=false;
  HWND window=GetActiveWindow();
- if(strlen(code)==8&&window){
-  HGLOBAL payload=GlobalAlloc(GMEM_MOVEABLE,9*sizeof(wchar_t));
+ if(window){
+  HGLOBAL payload=GlobalAlloc(GMEM_MOVEABLE,(strlen(code)+1)*sizeof(wchar_t));
   if(payload){
    wchar_t *clipboard_text=GlobalLock(payload);
    if(clipboard_text){
-    for(unsigned i=0;i<9;i++)clipboard_text[i]=(unsigned char)code[i];
+    for(unsigned i=0;i<=strlen(code);i++)clipboard_text[i]=(unsigned char)code[i];
     GlobalUnlock(payload);
     if(OpenClipboard(window)){
      copied=EmptyClipboard()&&SetClipboardData(CF_UNICODETEXT,payload)!=NULL;
@@ -111,6 +111,23 @@ static bool copy_code(obs_properties_t *props,obs_property_t *p,void *unused) {
    if(!copied)GlobalFree(payload);
   }
  }
+ return copied;
+}
+static bool copy_dock(obs_properties_t *props,obs_property_t *p,void *unused) {
+ (void)props;(void)unused;
+ bool copied=copy_text("http://127.0.0.1:8767/dock.html");
+ obs_property_set_description(p,copied?"URL copied - paste in Docks > Custom Browser Docks":"Copy monitor dock URL (try again)");
+ return true;
+}
+static bool copy_code(obs_properties_t *props,obs_property_t *p,void *unused) {
+ (void)unused;
+ char code[100];
+ if(!kogg_pair_code(code,sizeof(code))){
+  kogg_new_code();
+  kogg_pair_code(code,sizeof(code));
+  show_code(props);
+ }
+ bool copied=strlen(code)==8&&copy_text(code);
  obs_property_set_description(p,copied?"Pairing code copied":"Copy pairing code (try again)");
  return true;
 }
@@ -123,24 +140,27 @@ static bool revoke(obs_properties_t *props,obs_property_t *p,void *unused) {
 }
 static obs_properties_t *properties(void *data) {
  (void)data;obs_properties_t *p=obs_properties_create();obs_properties_add_text(p,"help","Click Output in KOGG Presenter and approve the first connection. Use this code in Stream only if you need to pair manually.",OBS_TEXT_INFO);char code[100];kogg_pair_code(code,sizeof(code));obs_properties_add_text(p,"pair",code,OBS_TEXT_INFO);
- if(updater[0]){
-  if(update_required)obs_properties_add_text(p,"update_needed","KOGG Connect requires an update before it can receive slides.",OBS_TEXT_INFO);
-  obs_properties_add_button(p,"update",update_required?"Install required update":"Check for updates",install_update);
- }
+
  obs_properties_add_button(p,"copycode","Copy pairing code",copy_code);obs_properties_add_button(p,"newcode","New pairing code",new_code);obs_properties_add_button(p,"revoke","Disconnect and forget all presenters",revoke);
  obs_property_t *feed=obs_properties_add_list(p,"feed","Source content",OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_STRING);obs_property_list_add_string(feed,"Presentation","full");obs_property_list_add_string(feed,"Separate broadcast","broadcast");obs_property_list_add_string(feed,"Name tags and notices only","alerts");
+ obs_property_t *canvas=obs_properties_add_list(p,"canvas","Canvas resolution",OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_STRING);
+ obs_property_list_add_string(canvas,"Full HD (1920 x 1080)","fhd");
+ obs_property_list_add_string(canvas,"HD (1280 x 720)","hd");
+ obs_property_list_add_string(canvas,"Vertical (1080 x 1920)","portrait");
+ obs_property_list_add_string(canvas,"4K (3840 x 2160)","uhd");
+ obs_properties_add_button(p,"copydock","Copy monitor dock URL",copy_dock);
+ if(updater[0])obs_properties_add_button(p,"update","Check for updates",install_update);
  obs_properties_add_text(p,"hint","Set background, transparency and lower-third position in KOGG Presenter under Display layout. Reuse this source in other scenes with Add existing.",OBS_TEXT_INFO);return p;
 }
 static struct obs_source_info source={.id="kogg_presenter",.type=OBS_SOURCE_TYPE_INPUT,.output_flags=OBS_SOURCE_VIDEO|OBS_SOURCE_CUSTOM_DRAW|OBS_SOURCE_DO_NOT_DUPLICATE,.get_name=name,.create=create,.destroy=destroy,.get_width=width,.get_height=height,.get_defaults=defaults,.get_properties=properties,.update=update,.video_render=render,.enum_active_sources=enumerate,.icon_type=OBS_ICON_TYPE_BROWSER};
 bool obs_module_load(void) {
  find_updater();
- update_required=kogg_run_updater(updater,manual_install?L"--check --manual":L"--check",6000)==10;
- kogg_set_update_required(update_required);
+
  char *root=obs_module_file("renderer"),*folder=obs_module_config_path(""),*config=obs_module_config_path("connection.json");
  if(folder){wchar_t wide[2048];MultiByteToWideChar(CP_UTF8,0,folder,-1,wide,2048);CreateDirectoryW(wide,NULL);}ready=root&&config&&kogg_server_start(root,config,approve_output);bfree(root);bfree(folder);bfree(config);
  if(!ready){blog(LOG_ERROR,"[KOGG] Could not start local connection on port %d",KOGG_PORT);return false;}
  obs_register_source(&source);
- if(update_required)install_update(NULL,NULL,NULL);
+ if(updater[0])kogg_run_updater(updater,manual_install?L"--notify --manual":L"--notify",0);
  return true;
 }
 void obs_module_unload(void) { if(ready)kogg_server_stop();ready=false; }

@@ -40,3 +40,17 @@ test('live tag reserves its measured height before fitting text and releases spa
 
 test('broadcast layout and theme leave the room intact and route graphics explicitly',()=>{const state={mode:'normal',themeId:'room',slides:[{text:'Verse'}],lowerThird:{on:true,l1:'Name'},alert:{on:true,text:'Welcome'},broadcast:{layout:'lower',broadcastTheme:'camera',graphicsTarget:'stream'}};const room=M.route(state,false),stream=M.route(state,true);assert.equal(room.themeId,'room');assert.equal(room.lowerThird.on,false);assert.equal(room.alert.on,false);assert.equal(stream.themeId,'camera');assert.equal(stream.lowerThird.on,true);assert.equal(stream.slides,state.slides);assert.equal(state.lowerThird.on,true);assert.equal(M.route({...state,broadcast:{graphicsTarget:'room'}},true).lowerThird.on,false);assert.equal(M.route({...state,broadcast:undefined},false).lowerThird.on,true);assert.match(M.outputUrl('http://127.0.0.1:8766/','broadcast'),/overlay=1&feed=broadcast$/);});
 test('invalid layout and graphic targets fall back to the existing shared output',()=>{const config=M.normalise({layout:'injected',graphicsTarget:'none',broadcastTheme:7});assert.equal(config.layout,'full');assert.equal(config.graphicsTarget,'both');assert.equal(config.broadcastTheme,'');});
+
+test('panel placement, contrast, safe values and transparent layers are independent',()=>{
+ const settings={width:60,anchor:'right',panelColor:'#ffffff',slideOpacity:25,panelOpacity:90};
+ const solid=M.panel(settings,'lower-background');
+ assert.equal(solid.left,36);
+ assert.equal(solid.ink,'#0c1526');
+ assert.equal(solid.alpha,.9);
+ assert.equal(M.panel(settings,'broadcast-lower').alpha,.25);
+ assert.equal(M.panel(settings,'lower-transparent').alpha,0);
+ assert.equal(M.panel({slideOpacity:0},'lower-background').alpha,1);
+ const safe=M.lowerThirdSettings({width:120,design:'other',panelColor:'url(bad)',edge:'other',slideScale:-7});
+ assert.equal(safe.panelColor,'#050e1e');assert.equal(safe.width,100);assert.equal(safe.slideScale,10);
+ assert.equal(safe.design,'classic');assert.equal(safe.edge,'bottom');
+});

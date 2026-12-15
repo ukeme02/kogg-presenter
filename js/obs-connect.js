@@ -96,7 +96,13 @@
   function resume(){if(saved.enabled&&token){ready=false;enabled=true;reused=true;heartbeat();}}
   return {connect,output:()=>connect('',true),disconnect,publish,resume,stop,status:()=>({connected:ready,enabled})};
  }
- if(typeof module!=='undefined'){module.exports={create,BASE};return;}
+ // Only the active cue and its matching highlight are needed in a renderer.
+ function currentCue(live){
+  const slide=live.mode==='normal'?live.slides?.[live.index]:null;
+  const highlight=live.textHighlight;
+  return {...live,serviceFrames:null,index:0,slides:slide?[slide]:[],textHighlight:slide&&highlight?.index===live.index?{...highlight,index:0}:null};
+ }
+ if(typeof module!=='undefined'){module.exports={create,BASE,currentCue};return;}
  const statusEl=document.getElementById('obsConnectStatus');if(!statusEl)return;
  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}};
  let showOutputStatus=false;
@@ -106,7 +112,7 @@
   if(showOutputStatus)setObsOutputStatus(s.connected?`OBS connected · ${s.connection}`:s.message);
  },snapshot:async()=>{
   const current=read('cp_live',{mode:'blank',slides:[],index:0}),themes=read('cp_themes',[]),ids=new Set([current.themeId,current.broadcast?.broadcastTheme,themes[0]?.id]);
-  const packet={live:current,themes:themes.filter(t=>ids.has(t.id)),settings:window.KOGGLibrary.portableSettings(read('cp_settings',{})),assets:{}};
+  const packet={live:currentCue(current),themes:themes.filter(t=>ids.has(t.id)),settings:window.KOGGLibrary.portableSettings(read('cp_settings',{})),assets:{}};
   for(const id of window.KOGGLibrary.assetIds(packet,false)){
    try{const image=await window.KOGGAssets?.get(id);if(image)packet.assets[id]=image;}
    catch{ /* Keep slides live if a stored image cannot be read. */ }

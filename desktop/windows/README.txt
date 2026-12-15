@@ -28,7 +28,11 @@ NLT and NIV require internet. Presenter loads requested chapters and
 saves references in service plans. Anonymous usage reports retry when
 your connection returns.
 
-Presenter checks for updates when it opens. You can start offline.
+Presenter checks for updates in the background when it opens. You can
+start offline or decline an update during a service. To retry, right-click
+the KOGG icon beside the Windows clock and select Check for updates.
+The updater verifies the download. Finish presenting and quit Presenter
+before installing. In OBS, use Check for updates in source properties.
 To quit completely, right-click the KOGG icon beside the clock and choose
 Quit. Uninstalling keeps your profile in %LOCALAPPDATA%\KOGG Presenter\Desktop
 and leaves the OBS plugin in place.

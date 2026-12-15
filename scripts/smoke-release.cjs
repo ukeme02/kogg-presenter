@@ -375,6 +375,18 @@ async function smoke(directory) {
     await output.waitForFunction(() => document.body.classList.contains('output-lower-background'));
     const initialLower=await output.locator('#slideText').boundingBox();
     await operator.locator('#btnDisplayLayout').click();
+    await operator.locator('#displayDraft').check();
+    await operator.locator('[data-panel-look=studio]').click();
+    await operator.locator('#displayWidth').fill('70');
+    await operator.locator('#displayEdge').selectOption('top');
+    await operator.frameLocator('#displayPreview').locator('body[data-panel=studio][data-edge=top] #slideContent').waitFor();
+    assert.deepEqual(await output.locator('#slideText').boundingBox(),initialLower,'no staged changes may reach the projector');
+    await operator.locator('#displayApply').click();
+    await output.waitForFunction(()=>document.body.dataset.panel==='studio'&&document.body.dataset.edge==='top');
+    const staged=await output.locator('#slideText').boundingBox();
+    assert.ok(staged.y<initialLower.y&&staged.width<initialLower.width);
+    console.log('PASS private layout preview and one-step promotion to Output');
+    await operator.locator('#btnDisplayLayout').click();
     await operator.locator('#displaySlideScale').fill('10');
     await output.waitForFunction(() => document.documentElement.style.getPropertyValue('--lower-slide-scale')==='0.1');
     const compactLower=await output.locator('#slideText').boundingBox();

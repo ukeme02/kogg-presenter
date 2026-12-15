@@ -43,7 +43,13 @@ static void online_get(SOCKET s,const char *path,BOOL head){
  free(data);if(request)WinHttpCloseHandle(request);if(conn)WinHttpCloseHandle(conn);if(session)WinHttpCloseHandle(session);
 }
 static DWORD WINAPI client(void *param){SOCKET s=(SOCKET)(UINT_PTR)param;char h[8193]={0},method[12],path[2048],proto[16],host[128],origin[128],length[32],transfer[32];size_t used=0;BOOL complete=FALSE;
- while(used<8192){int n=recv(s,h+used,1,0);if(n<=0)goto done;used+=n;if(used>=4&&!memcmp(h+used-4,"\r\n\r\n",4)){complete=TRUE;break;}}
+ while(used<8192){
+  int n=recv(s,h+used,(int)(8192-used),0);if(n<=0)goto done;
+  size_t start=used>3?used-3:0;
+  used+=n;h[used]=0;
+  char *end=strstr(h+start,"\r\n\r\n");
+  if(end){end[2]=0;complete=TRUE;break;}
+ }
  if(!complete||sscanf(h,"%11s %2047s %15s",method,path,proto)!=3){error(s,400,"Invalid request");goto done;}
  if(!header(h,"Host",host,sizeof(host))||!header(h,"Origin",origin,sizeof(origin))||!header(h,"Content-Length",length,sizeof(length))||!header(h,"Transfer-Encoding",transfer,sizeof(transfer))){error(s,400,"Invalid headers");goto done;}
  if(strcmp(host,"127.0.0.1:8768")&&strcmp(host,"localhost:8768")){error(s,403,"Invalid host");goto done;}
@@ -98,7 +104,13 @@ static void open_app(void)
   CloseHandle(child.hThread);
  }else MessageBoxW(NULL,L"Could not start the bundled KOGG engine. Run the KOGG Presenter installer again.",L"KOGG Presenter",MB_OK|MB_ICONERROR);
 }
-static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM wp,LPARAM lp){if(msg==WM_APP+2){open_app();return 0;}if(msg==TRAY){if(lp==WM_LBUTTONDBLCLK)open_app();if(lp==WM_RBUTTONUP||lp==WM_CONTEXTMENU){POINT p;GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,L"Open KOGG Presenter");AppendMenuW(menu,MF_STRING,2,L"Quit KOGG Presenter");SetForegroundWindow(w);int item=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,w,NULL);DestroyMenu(menu);if(item==1)open_app();if(item==2&&MessageBoxW(w,L"Quit KOGG Presenter?\n\nClose your presentation and output windows first. Saved Local and Sync work stays on this device.",L"KOGG Presenter",MB_YESNO|MB_ICONQUESTION)==IDYES)DestroyWindow(w);}return 0;}if(msg==WM_DESTROY){Shell_NotifyIconW(NIM_DELETE,&tray);closesocket(listener);PostQuitMessage(0);return 0;}return DefWindowProcW(w,msg,wp,lp);}
+static void check_update(BOOL manual){
+ if(test_mode)return;
+ wchar_t updater[4200];
+ swprintf(updater,4200,L"%ls\\KOGG Update.exe",root);
+ kogg_run_updater(updater,manual?L"--install":L"--notify",0);
+}
+static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM wp,LPARAM lp){if(msg==WM_APP+2){open_app();return 0;}if(msg==TRAY){if(lp==WM_LBUTTONDBLCLK)open_app();if(lp==WM_RBUTTONUP||lp==WM_CONTEXTMENU){POINT p;GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,L"Open KOGG Presenter");AppendMenuW(menu,MF_STRING,3,L"Check for updates...");AppendMenuW(menu,MF_STRING,2,L"Quit KOGG Presenter");SetForegroundWindow(w);int item=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,w,NULL);DestroyMenu(menu);if(item==1)open_app();if(item==3)check_update(TRUE);if(item==2&&MessageBoxW(w,L"Quit KOGG Presenter?\n\nClose your presentation and output windows first. Saved Local and Sync work stays on this device.",L"KOGG Presenter",MB_YESNO|MB_ICONQUESTION)==IDYES)DestroyWindow(w);}return 0;}if(msg==WM_DESTROY){Shell_NotifyIconW(NIM_DELETE,&tray);closesocket(listener);PostQuitMessage(0);return 0;}return DefWindowProcW(w,msg,wp,lp);}
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE prev,PWSTR args,int show){(void)prev;(void)show;test_mode=wcsstr(args,L"--test-host")!=NULL;
  HANDLE mutex=CreateMutexW(NULL,TRUE,L"Local\\KOGGPresenterDesktop8768");if(GetLastError()==ERROR_ALREADY_EXISTS){HWND other=FindWindowW(L"KOGGPresenterDesktop",NULL);if(other)PostMessageW(other,WM_APP+2,0,0);CloseHandle(mutex);return 0;}
  GetModuleFileNameW(NULL,root,4096);wchar_t *end=wcsrchr(root,L'\\');if(!end)return 1;*end=0;
@@ -109,19 +121,12 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE prev,PWSTR args,int show){(void
    CloseHandle(mutex);
    return 2;
   }
-  wchar_t updater[4200];
-  swprintf(updater,4200,L"%ls\\KOGG Update.exe",root);
-  if(kogg_run_updater(updater,L"--check",6000)==10){
-   CloseHandle(mutex);
-   kogg_run_updater(updater,L"--install",0);
-   return 0;
-  }
  }
  WSADATA data;if(WSAStartup(MAKEWORD(2,2),&data))return 3;listener=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);BOOL exclusive=TRUE;setsockopt(listener,SOL_SOCKET,SO_EXCLUSIVEADDRUSE,(char*)&exclusive,sizeof(exclusive));struct sockaddr_in addr={0};addr.sin_family=AF_INET;addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);addr.sin_port=htons(PORT);
  if(bind(listener,(struct sockaddr*)&addr,sizeof(addr))||listen(listener,24)){if(!test_mode)MessageBoxW(NULL,L"KOGG could not open its private local address (port 8768). Close another KOGG desktop session and retry. Your saved library has not changed.",L"KOGG Presenter",MB_OK|MB_ICONERROR);return 4;}
  WNDCLASSW wc={0};wc.lpfnWndProc=proc;wc.hInstance=instance;wc.lpszClassName=L"KOGGPresenterDesktop";RegisterClassW(&wc);window=CreateWindowW(wc.lpszClassName,L"KOGG Presenter",0,0,0,0,0,NULL,NULL,instance,NULL);if(!window)return 5;
  tray.cbSize=sizeof(tray);tray.hWnd=window;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;tray.uCallbackMessage=TRAY;tray.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(1));wcscpy(tray.szTip,L"KOGG Presenter - double-click to open; right-click to quit");if(!test_mode)Shell_NotifyIconW(NIM_ADD,&tray);
- HANDLE thread=CreateThread(NULL,0,serve,NULL,0,NULL);if(!thread)return 6;CloseHandle(thread);open_app();MSG msg;while(GetMessageW(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
+ HANDLE thread=CreateThread(NULL,0,serve,NULL,0,NULL);if(!thread)return 6;CloseHandle(thread);open_app();check_update(FALSE);MSG msg;while(GetMessageW(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
  if(runtime_process){
   EnumWindows(close_runtime_window,0);
   WaitForSingleObject(runtime_process,5000);

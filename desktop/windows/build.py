@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, hashlib, json, re, shutil, struct, subprocess, urllib.request, zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '0.2.4-preview'
+VERSION = '0.2.5-preview'
 ELECTRON = '45.7.0'
 ELECTRON_SHA256 = '911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82'
 WORK = ROOT / 'work/desktop-build'
@@ -72,6 +72,7 @@ with zipfile.ZipFile(archive) as bundle:
 application = runtime / 'resources/app'
 application.mkdir()
 shutil.copy2(ROOT / 'desktop/windows/main.cjs', application / 'main.cjs')
+shutil.copy2(ROOT / 'desktop/windows/preload.cjs', application / 'preload.cjs')
 (application / 'package.json').write_text(json.dumps({
     'name': 'kogg-presenter', 'productName': 'KOGG Presenter',
     'version': VERSION, 'main': 'main.cjs'

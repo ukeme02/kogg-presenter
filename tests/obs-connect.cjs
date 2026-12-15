@@ -73,3 +73,15 @@ test('Output leaves projector-only use quiet when OBS is absent and guides exist
  assert.match(empty.events.at(-1).message,/Add KOGG Presenter/);
  assert.deepEqual(empty.requests.map(r=>r.path),['status']);
 });
+
+test('only the current slide, matching emphasis and no service itinerary are sent to OBS',()=>{
+ const {currentCue}=require('../js/obs-connect.js');
+ const state={mode:'normal',slides:[{text:'Later'},{text:'Live'}],index:1,serviceFrames:[{},{}],textHighlight:{index:1,from:1,to:1}};
+ const cue=currentCue(state);
+ assert.deepEqual(cue.slides,[{text:'Live'}]);
+ assert.equal(cue.index,0);assert.equal(cue.textHighlight.index,0);
+ assert.equal(cue.serviceFrames,null);
+ assert.equal(state.slides.length,2);assert.equal(state.textHighlight.index,1);
+ assert.equal(currentCue({...state,index:0}).textHighlight,null);
+ assert.deepEqual(currentCue({...state,mode:'blank'}).slides,[]);
+});

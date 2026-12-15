@@ -52,6 +52,13 @@ test('native OBS transport: pairing, assets, leases, revocation and restart',{sk
   child.stdin.write('n\n');assert.match(JSON.parse((await lines.next()).value).code,/^[a-f0-9]{8}$/);
   assert.equal((await request('/v1/state')).status,401);assert.equal((await request('/v1/claim',{token,body:{}})).status,200);assert.equal((await request('/v1/claim',{token,client:'2'.repeat(32),body:{}})).status,409);
   const snapshot={live:{mode:'normal',slides:[{text:'Light'}]},themes:[{id:'t1'}],settings:{},assets:{}};assert.equal((await request('/v1/state',{token,body:snapshot})).status,200);assert.equal((await request('/v1/state',{token})).status,401);const output=await (await request('/v1/state',{token:initial.reader})).json();assert.deepEqual(output.snapshot,snapshot);assert.equal((await (await request('/v1/state?since='+output.revision,{token:initial.reader})).json()).unchanged,true);
+  const monitor=await (await request('/v1/status')).json();
+  assert.equal(monitor.connected,true);assert.equal(monitor.revision,output.revision);
+  assert.doesNotMatch(JSON.stringify(monitor),/Light|token|snapshot/);
+  await new Promise(resolve=>setTimeout(resolve,10250));
+  const expired=await (await request('/v1/state?since='+output.revision,{token:initial.reader})).json();
+  assert.deepEqual(expired.snapshot,{});
+  assert.ok(expired.revision>output.revision);
   assert.equal((await request('/v1/state',{token,body:{live:{}}})).status,400);assert.equal((await request('/v1/disconnect',{token,body:{}})).status,200);assert.deepEqual((await (await request('/v1/state',{token:initial.reader})).json()).snapshot,{});
   const saved=new Map();
   const operator=create({

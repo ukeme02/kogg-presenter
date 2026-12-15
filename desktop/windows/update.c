@@ -69,14 +69,17 @@ static int hex_digit(char value)
     return -1;
 }
 
+enum { CURRENT = 0, UNAVAILABLE = 2, NEW_RELEASE = 10 };
+
 static BOOL parse_manifest(const char *text, struct release *release)
 {
     char digest[65], size[11];
+    unsigned parts[3];
     int end = 0;
     if (sscanf(text, "%31[0-9.a-z-]%*1[\n]%10[0-9]%*1[\n]%64[0-9a-f]%n",
                release->version, size, digest, &end) != 3
         || strlen(digest) != 64 || strcmp(text + end, "\n")
-        || !newer(release->version, KOGG_RELEASE)) return FALSE;
+        || !version_parts(release->version, parts)) return FALSE;
     unsigned long long bytes = _strtoui64(size, NULL, 10);
     if (bytes < 1024 || bytes > MAX_INSTALLER_BYTES) return FALSE;
     release->bytes = (DWORD)bytes;
@@ -106,7 +109,13 @@ static HINTERNET open_get(HINTERNET connection, const wchar_t *path, DWORD *stat
     return NULL;
 }
 
-static BOOL available(HINTERNET session, BOOL manual, struct release *release)
+static int check_manifest(const char *text, struct release *release)
+{
+    if (!parse_manifest(text, release)) return UNAVAILABLE;
+    return newer(release->version, KOGG_RELEASE) ? NEW_RELEASE : CURRENT;
+}
+
+static int available(HINTERNET session, BOOL manual, struct release *release)
 {
 #ifdef KOGG_CONNECT
     const wchar_t *path = manual ? L"/downloads/windows-updates/connect-manual.txt" : L"/downloads/windows-updates/connect.txt";
@@ -115,10 +124,10 @@ static BOOL available(HINTERNET session, BOOL manual, struct release *release)
     const wchar_t *path = L"/downloads/windows-updates/presenter.txt";
 #endif
     HINTERNET connection = WinHttpConnect(session, KOGG_SITE, INTERNET_DEFAULT_HTTPS_PORT, 0);
-    if (!connection) return FALSE;
+    if (!connection) return UNAVAILABLE;
     DWORD status = 0;
     HINTERNET request = open_get(connection, path, &status);
-    BOOL found = FALSE;
+    int found = UNAVAILABLE;
     if (request && status == 200) {
         char manifest[256];
         DWORD count = 0;
@@ -128,7 +137,7 @@ static BOOL available(HINTERNET session, BOOL manual, struct release *release)
                 !WinHttpReadData(request, manifest + count, sizeof(manifest) - 1 - count, &got)) break;
             if (!got) {
                 manifest[count] = 0;
-                found = parse_manifest(manifest, release);
+                if (strlen(manifest) == count) found = check_manifest(manifest, release);
                 break;
             }
             count += got;
@@ -220,13 +229,13 @@ static BOOL save_asset(HINTERNET session, const struct release *release, BOOL ma
 static void install_update(HINTERNET session, const struct release *release, BOOL manual)
 {
     wchar_t message[400];
-    swprintf(message, 400, TITLE L" %hs is required. Download the update now?%ls",
+    swprintf(message, 400, TITLE L" %hs is available. Download and verify the update now?%ls",
              release->version,
 #ifdef KOGG_CONNECT
              manual ? L"\n\nClose OBS before replacing the plugin from the ZIP." :
                       L"\n\nSetup can start after you close OBS."
 #else
-             L"\n\nInstall the update to open Presenter."
+             L"\n\nChoose No to continue presenting. Check again from the clock area icon."
 #endif
     );
     if (MessageBoxW(NULL, message, TITLE, MB_YESNO | MB_DEFBUTTON2 | MB_ICONINFORMATION | MB_SETFOREGROUND) != IDYES)
@@ -256,6 +265,13 @@ static void install_update(HINTERNET session, const struct release *release, BOO
 #ifdef KOGG_CONNECT
     const wchar_t *arguments = manual ? NULL : L"/wait-obs";
 #else
+    for (;;) {
+        HANDLE running = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\KOGGPresenterDesktop8768");
+        if (!running) break;
+        CloseHandle(running);
+        if (MessageBoxW(NULL, L"Update ready. Finish your service, close the windows, then right-click the KOGG icon next to the clock and choose Quit KOGG Presenter. Click Retry to install.",
+                        TITLE, MB_RETRYCANCEL | MB_ICONINFORMATION) != IDRETRY) return;
+    }
     const wchar_t *arguments = NULL;
 #endif
     if ((INT_PTR)ShellExecuteW(NULL, L"open", filename, arguments, NULL, SW_SHOWNORMAL) <= 32)
@@ -266,7 +282,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
 {
     (void)instance; (void)previous; (void)show;
     BOOL check = !wcscmp(args, L"--check") || !wcscmp(args, L"--check --manual");
-    BOOL manual = !wcscmp(args, L"--check --manual") || !wcscmp(args, L"--install --manual");
+    BOOL notify = !wcscmp(args, L"--notify") || !wcscmp(args, L"--notify --manual");
+    BOOL manual = !wcscmp(args, L"--check --manual") || !wcscmp(args, L"--install --manual") || !wcscmp(args, L"--notify --manual");
     HANDLE single = NULL;
     if (!check) {
         single = CreateMutexW(NULL, TRUE, UPDATE_MUTEX);
@@ -276,13 +293,19 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
         }
     }
     HINTERNET session = WinHttpOpen(L"KOGG Windows Updater", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
-    if (session) WinHttpSetTimeouts(session, 1500, 2000, 3500, 3500);
+    if (session) WinHttpSetTimeouts(session, 4000, 6000, 9000, 9000);
     struct release release;
-    BOOL newer_release = session && available(session, manual, &release);
-    if (!check && newer_release) install_update(session, &release, manual);
-    else if (!check) MessageBoxW(NULL, L"No newer release was found. If you are offline, try again when connected.",
-                                 TITLE, MB_OK | MB_ICONINFORMATION);
+    int result = session ? available(session, manual, &release) : UNAVAILABLE;
+    if (session && result == UNAVAILABLE) {
+        Sleep(1200);
+        result = available(session, manual, &release);
+    }
+    if (!check && result == NEW_RELEASE) install_update(session, &release, manual);
+    else if (!check && !notify)
+        MessageBoxW(NULL, result == CURRENT ? TITLE L" is up to date." :
+                    L"Could not check for updates. Check your internet connection and try again.",
+                    TITLE, MB_OK | (result == CURRENT ? MB_ICONINFORMATION : MB_ICONWARNING));
     if (session) WinHttpCloseHandle(session);
     if (single) CloseHandle(single);
-    return check && newer_release ? 10 : 0;
+    return check ? result : 0;
 }

@@ -7,7 +7,8 @@ const textEl = $('slideText');
 const contentEl = $('slideContent');
 const labelEl = $('slideLabel');
 const displayOptions = new URLSearchParams(location.search);
-const EMBEDDED = displayOptions.has('obsconnect');
+const DESIGN_PREVIEW = displayOptions.has('preview') && window.parent!==window;
+const EMBEDDED = DESIGN_PREVIEW || displayOptions.has('obsconnect');
 const OVERLAY = displayOptions.has('overlay'); // OBS transparent mode
 const BROADCAST = displayOptions.get('feed')==='broadcast';
 const OVERLAYS_ONLY = OVERLAY && displayOptions.get('layers')==='overlays';
@@ -17,7 +18,7 @@ if (!EMBEDDED && displayOptions.get('capture') === 'kogg-audio') {
 }
 let publishedThemes=null;
 let licenseExpiryTimer=null;
-const usageReporter=window.KOGGLicensed?.create({storage:localStorage,fetch:window.fetch.bind(window),url:window.KOGGLicensed.endpoint(location),crypto:window.crypto,locks:navigator.locks});
+const usageReporter=DESIGN_PREVIEW?null:window.KOGGLicensed?.create({storage:localStorage,fetch:window.fetch.bind(window),url:window.KOGGLicensed.endpoint(location),crypto:window.crypto,locks:navigator.locks});
 usageReporter?.flush();
 window.addEventListener('online',()=>usageReporter?.flush());
 
@@ -57,10 +58,7 @@ async function preloadBg(id) {
   let v;try{v=await window.KOGGAssets.get(id);}catch{return;}
   if (v) {
     bgCache.set(id, v);
-    const state = getLive();       // re-render with the image
-    const clear=outputLayout(state)!=='full-background';
-    applyTheme(state,clear);
-    applyBackdrops(state,clear);
+    render(getLive());
   }
 }
 
@@ -105,8 +103,14 @@ function fitText(enlargeScripture = false, fillScreen = true, scale = 1, minimum
   const availableHeight=textEl.clientHeight-(parseFloat(style.paddingTop)||0)-(parseFloat(style.paddingBottom)||0);
   const availableWidth=textEl.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);
   const maximum=fillScreen?Math.max(base,availableHeight):base;
-  let low = minimum, high = Math.max(minimum, maximum);
-  const fits = () => contentEl.scrollHeight <= availableHeight + 1 && contentEl.scrollWidth <= availableWidth + 1;
+  let low = 1, high = Math.max(minimum, maximum);
+  const fits = () => contentEl.scrollHeight <= availableHeight + .5 && contentEl.scrollWidth <= availableWidth + 1;
+  // Preserve whole words. Allow emergency breaks only for oversized tokens at small sizes.
+  if(contentEl.style){
+    contentEl.style.overflowWrap='normal';
+    textEl.style.fontSize=Math.min(maximum,Math.max(minimum,availableHeight*.06))+'px';
+    if(contentEl.scrollWidth>availableWidth+1)contentEl.style.overflowWrap='anywhere';
+  }
   for (let i = 0; i < 12; i++) {
     const size = (low + high) / 2;
     textEl.style.fontSize = size + 'px';
@@ -116,6 +120,7 @@ function fitText(enlargeScripture = false, fillScreen = true, scale = 1, minimum
 }
 
 function render(state) {
+  if(typeof countdownState!=='undefined')countdownState.current=state.mode==='countdown'?state:null;
   if(typeof window!=='undefined'&&window.KOGGLicensed){
     clearTimeout(licenseExpiryTimer);
     const slide=state.slides?.[state.index];
@@ -138,6 +143,16 @@ function render(state) {
     document.documentElement.classList.toggle('overlay',OVERLAY&&clear);
     document.body.classList.toggle('overlay',OVERLAY&&clear);
     if(lowerSettings){
+      const p=window.KOGGStream.panel(lowerSettings,layout);
+      const root=document.documentElement.style;
+      for(const [name,value] of Object.entries({
+        x:p.left+'vw',w:p.width+'vw',color:lowerSettings.panelColor,ink:p.ink,
+        accent:lowerSettings.accent,alpha:p.alpha,fill:p.background,
+      }))root?.setProperty?.('--panel-'+name,String(value));
+      document.body.setAttribute?.('data-panel',lowerSettings.design);
+      document.body.setAttribute?.('data-edge',lowerSettings.edge);
+      contentEl.style.whiteSpace=lowerSettings.wrap==='flow'?'normal':'pre-wrap';
+      contentEl.style.textWrap=lowerSettings.wrap==='balance'?'balance':'wrap';
       document.documentElement.style?.setProperty?.('--lower-slide-inset',lowerSettings.slideInset+'vh');
       document.documentElement.style?.setProperty?.('--lower-tag-inset',lowerSettings.tagInset+'vh');
       document.documentElement.style?.setProperty?.('--lower-slide-scale',String(lowerSettings.slideScale/100));
@@ -167,15 +182,21 @@ function render(state) {
     } else {
       const slide = state.slides[state.index] || { text: '', label: '' };
       contentEl.innerHTML = renderSlideText(slide, state);
+      if(lowerSettings&&lowerSettings.align!=='theme')textEl.style.textAlign=lowerSettings.align;
+      labelEl.style.textAlign=lowerSettings?.align==='theme'?'':lowerSettings?.align||'';
       if(slide.bullets)textEl.style.textAlign='left';   // always clean text — numbers live only in the operator preview
       const versionName=state.scripture?.versionName||(['nlt:NLT','api:NIV'].includes(slide.scriptureRef?.translation)?slide.scriptureRef.translation.split(':')[1]:'');
       labelEl.textContent = plain(slide.label) + (versionName?' • '+versionName:'');
       const lowerScale=lower||layout==='broadcast-lower'?(lowerSettings?.slideScale??100)/100:1;
-      if(lowerSettings&&(lower||layout==='broadcast-lower')){
-        const showLabel=(lowerSettings.showLabel??(t.showLabel!==false))&&!!labelEl.textContent;
+      if(lowerSettings){
+        const band=lower||layout==='broadcast-lower';
+        const showLabel=(band?(lowerSettings.showLabel??(t.showLabel!==false)):t.showLabel!==false)&&!!labelEl.textContent;
         labelEl.style.fontSize=displayNumber(t.labelSize,3,1.5,5)*Math.max(.3,lowerScale)+'vh';
         labelEl.style.display=showSlide&&showLabel?'':'none';
         labelEl.style.visibility=showLabel?'visible':'hidden';
+        if(showLabel&&labelEl.offsetHeight>window.innerHeight*.08){
+          labelEl.style.fontSize=Math.max(1,parseFloat(labelEl.style.fontSize)*window.innerHeight*.08/labelEl.offsetHeight)+'vh';
+        }
         const root=document.documentElement.style;
         root?.setProperty?.('--lower-label-space',showLabel?`calc(${labelEl.offsetHeight || 0}px + 0.5vh)`:'0px');
         root?.setProperty?.('--lower-credit-space',credit&&!credit.hidden?`calc(${credit.offsetHeight || 0}px + 0.8vh)`:'0px');
@@ -217,14 +238,25 @@ function renderStrongsCard(card, t) {
   box.style.color = t.textColor;
   box.style.fontFamily = t.font;
   box.innerHTML = `
-    <div class="sc-top"><span class="sc-num">${esc(card.sn)}</span><span class="sc-lang">${esc(card.lang)} word</span></div>
+    <div class="sc-body"><div class="sc-top"><span class="sc-num">${esc(card.sn)}</span><span class="sc-lang">${esc(card.lang)} word</span></div>
     ${card.word ? `<div class="sc-word${card.lang === 'Hebrew' ? ' rtl' : ''}">${esc(card.word)}</div>` : ''}
     ${card.translit ? `<div class="sc-translit">${esc(card.translit)}${card.pron ? ' &nbsp;·&nbsp; ' + esc(card.pron) : ''}</div>` : ''}
     ${card.def ? `<div class="sc-def">${esc(card.def)}</div>` : ''}
     ${card.kjv ? `<div class="sc-kjv"><b>KJV renders:</b> ${esc(card.kjv)}</div>` : ''}
     ${card.deriv ? `<div class="sc-deriv"><b>From:</b> ${esc(card.deriv)}</div>` : ''}
     ${card.ref ? `<div class="sc-ref">${esc(card.ref)}${card.verse ? '<span class="sc-verse">“' + esc(card.verse) + '”</span>' : ''}</div>` : ''}
-    <div class="sc-hint">tap the same number in the console to return to the verse</div>`;
+    </div>`;
+  // Scale the complete definition together, including pronunciation and verse.
+  const details=box.firstElementChild;
+  if(details&&box.clientHeight&&box.scrollHeight>box.clientHeight){
+    let lo=.01,hi=1;
+    for(let i=0;i<9;i++){
+      const mid=(lo+hi)/2;
+      details.style.zoom=String(mid);
+      if(box.scrollHeight<=box.clientHeight&&box.scrollWidth<=box.clientWidth)lo=mid;else hi=mid;
+    }
+    details.style.zoom=String(lo);
+  }
 }
 
 /* church logo screen — custom logo image if the operator uploaded one */
@@ -250,6 +282,17 @@ function renderNotesAlert(alert){
  // Keep the track node and animation alive when scripture/lyrics change below it.
  if(track.innerHTML!==markup)track.innerHTML=markup;
  track.classList.toggle('alert-moving',moving);track.style.animationDuration=Math.max(15,Math.min(90,Number(alert.duration)||30))+'s';
+ if(track.style){
+   track.style.fontSize='';
+   if(!moving&&track.scrollHeight>track.clientHeight){
+     let lo=1,hi=parseFloat(getComputedStyle(track).fontSize);
+     for(let i=0;i<9;i++){
+       const mid=(lo+hi)/2;track.style.fontSize=mid+'px';
+       if(track.scrollHeight>track.clientHeight)hi=mid;else lo=mid;
+     }
+     track.style.fontSize=lo+'px';
+   }
+ }
  if(el.offsetHeight)document.documentElement?.style?.setProperty('--notes-alert-height',el.offsetHeight+'px');
 }
 
@@ -268,6 +311,11 @@ function renderLowerThird(lt,settings) {
     $('ltLine1').textContent = lt.l1 || '';
     $('ltLine2').textContent = lt.l2 || '';
     $('ltLine2').style.display = lt.l2 ? '' : 'none';
+    const box=$('ltBox');
+    if(box?.style){
+      box.style.zoom='';
+      if(el.offsetHeight>window.innerHeight*.24)box.style.zoom=String(window.innerHeight*.24/el.offsetHeight);
+    }
     if(el.offsetHeight){const clearance=el.offsetHeight+(parseFloat(getComputedStyle(el)[edge])||0)+window.innerHeight*.025;document.documentElement.style.setProperty('--live-tag-clearance',clearance+'px');}
     if(entering){el.classList.remove('lt-animate');void el.offsetWidth;el.classList.add('lt-animate');}
   }
@@ -280,10 +328,11 @@ function applyBackdrops(state,clear=OVERLAY) {
 }
 
 /* countdown ticker */
+const countdownState={current:null};
 let lastSec = -1;
 setInterval(() => {
-  const state = getLive();
-  if (state.mode !== 'countdown') return;
+  const state = countdownState.current;
+  if (!state) return;
   const remain = Math.max(0, Math.floor(((state.until || 0) - Date.now()) / 1000));
   if (remain !== lastSec) {
     lastSec = remain;
@@ -376,7 +425,11 @@ if (OVERLAY) { document.documentElement.classList.add('overlay'); document.body.
 render(getLive());
 
 window.addEventListener('resize', () => render(getLive()));
-if (document.fonts?.ready) document.fonts.ready.then(() => render(getLive()));
+if(DESIGN_PREVIEW)window.renderLayoutPreview=(live,theme)=>{
+  publishedThemes=[theme];
+  window.KOGGOBSState={live};
+  render(live);
+};
 
 // Tell the operator this document actually loaded, including when its screen is intentionally blank.
 if (channel) channel.postMessage({type:'display-ready'});
@@ -442,3 +495,4 @@ if (!OVERLAY && !EMBEDDED && navigator.locks?.request) {
 // Background/OBS windows may throttle animation frames; fit immediately on render
 // and once again when the bundled projection font finishes loading.
 document.fonts?.ready?.then(()=>render(getLive())).catch(()=>{});
+document.fonts?.addEventListener?.('loadingdone',()=>render(getLive()));

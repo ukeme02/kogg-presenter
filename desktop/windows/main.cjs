@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, dialog, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, session, shell, ipcMain } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -65,7 +65,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   let operator;
-  const preferences = { sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false };
+  // Keep live cues, timers and the OBS connection running when OBS has focus.
+  const preferences = { backgroundThrottling: false, sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false };
 
   function protect(contents) {
     const navigate = (event, url) => {
@@ -94,6 +95,28 @@ if (!app.requestSingleInstanceLock()) {
     return ['window-management', 'clipboard-sanitized-write'].includes(permission);
   }
 
+  function checkOperator(event) {
+    if (!operator || operator.isDestroyed() || event.sender !== operator.webContents ||
+        event.senderFrame !== operator.webContents.mainFrame ||
+        !localPage(event.senderFrame.url, operatorPaths)) throw Error('Operator window required.');
+  }
+  ipcMain.handle('presenter-version', event => {
+    checkOperator(event);
+    return app.getVersion();
+  });
+  let checking;
+  ipcMain.handle('presenter-update', event => {
+    checkOperator(event);
+    // Accept no executable path, URL or arguments from the renderer.
+    if (!checking) {
+      const file = path.resolve(process.resourcesPath, '..', '..', 'KOGG Update.exe');
+      checking = new Promise(resolve => {
+        require('node:child_process').execFile(file, ['--install'], {windowsHide:true}, error => resolve(!error));
+      }).finally(() => { checking = null; });
+    }
+    return checking;
+  });
+
   app.on('web-contents-created', (_event, contents) => protect(contents));
   app.on('second-instance', () => {
     if (operator?.isMinimized()) operator.restore();
@@ -117,7 +140,8 @@ if (!app.requestSingleInstanceLock()) {
     });
     operator = new BrowserWindow({
       show: false, title: 'KOGG Presenter — Operator', autoHideMenuBar: true,
-      icon: path.join(process.resourcesPath, '..', '..', 'kogg.ico'), webPreferences: preferences,
+      icon: path.join(process.resourcesPath, '..', '..', 'kogg.ico'),
+      webPreferences: { ...preferences, preload: path.join(__dirname, 'preload.cjs') },
     });
     operator.once('ready-to-show', () => {
       operator.maximize();

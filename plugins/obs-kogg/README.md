@@ -15,7 +15,11 @@ Adjust **Space below** in **Display layout** to move the slide band. The **Name 
 
 The paired browser remembers the connection and retries after OBS restarts. Only one presenter tab can hold the ten-second renewable connection lease. Reusing the source in other scenes does not create another presenter window. Multiple source types can intentionally receive the same presentation.
 
-KOGG Connect checks for a newer published version when OBS starts. If an update is required, follow the prompt to download it and close OBS before installing. For manual installations, the prompt downloads the matching ZIP. When the update service is unreachable, the plugin can start offline.
+Choose **Canvas resolution** in the source properties for Full HD, HD, vertical or 4K. Adjust the scene transform to fit your canvas. To monitor Presenter in OBS, click **Copy monitor dock URL**. Open **Docks → Custom Browser Docks**, name it KOGG Connect, paste the local URL and click Apply. The read-only dock displays source count and the last observed presentation change. Check the actual scene in Preview before going live.
+
+If Presenter loses its connection for ten seconds, the source clears the last slide. Click Output to reconnect if needed.
+
+KOGG Connect checks for a newer published version when OBS starts. You can keep presenting and use Check for updates in source properties when ready. Close OBS before installing. For manual installations, the prompt downloads the matching ZIP. When the update service is unreachable, the plugin can start offline.
 
 ## Offline and scope
 

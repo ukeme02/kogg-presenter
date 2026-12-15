@@ -1,6 +1,7 @@
 /* Optional same-origin loopback bridge for OBS's separate browser process. */
 (function () {
   'use strict';
+  if(location.search==='?preview=1'&&window.parent!==window)return;
   const local = location.hostname === '127.0.0.1' && location.protocol === 'http:';
   let active = false, sequence = 0, receiving = 0, sendQueue = Promise.resolve();
   async function publish(live, themes, settings) {

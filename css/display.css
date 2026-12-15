@@ -232,8 +232,12 @@ body.has-notes-alert{--visible-alert-height:var(--notes-alert-height,8vh)}
 /* Keep lower-third slides clear of a bottom tag, an alert, or license credit. */
 html.has-live-tag:not(.live-tag-top) body{--lower-tag-clearance:var(--live-tag-clearance,18vh)}
 body:is(.output-lower,.broadcast-lower){
-  --lower-panel-height:calc(26vh * var(--lower-slide-scale,1));
-  --lower-base:calc(var(--lower-slide-inset,2vh) + max(var(--visible-alert-height,0px),var(--lower-tag-clearance,0px)));
+  --lower-floor:max(var(--visible-alert-height,0px),var(--lower-tag-clearance,0px));
+  --lower-extra:calc(var(--lower-label-space,0px) + var(--lower-credit-space,0px));
+  --lower-total:calc(var(--lower-panel-height) + var(--lower-extra));
+  --lower-panel-height:min(calc(26vh * var(--lower-slide-scale,1)),max(3vh,calc(100vh - var(--lower-floor) - var(--top-safe,0px) - var(--lower-extra))));
+  --lower-limit:calc(100vh - var(--top-safe,0px) - var(--lower-total));
+  --lower-base:min(var(--lower-limit),calc(var(--lower-slide-inset,2vh) + var(--lower-floor)));
   --lower-label-bottom:calc(var(--lower-base) + var(--lower-credit-space,0px));
   --lower-text-bottom:calc(var(--lower-label-bottom) + var(--lower-label-space,6vh));
 }
@@ -246,21 +250,47 @@ body:is(.output-lower,.broadcast-lower) #screen{inset:0}
 /* Lower-third output uses the same fitted text on a clear canvas. */
 html.output-clear,body.output-clear,body.output-clear #screen{background:transparent!important}
 html.kogg-audio-capture.output-clear{background:#ff00ff!important}
-body:is(.output-lower,.broadcast-lower) #slideText{position:fixed;left:4vw;right:4vw;bottom:var(--lower-text-bottom);width:92vw;height:var(--lower-panel-height)!important;max-height:var(--lower-panel-height);padding:calc(2vh * var(--lower-slide-scale,1)) 3vw!important;color:#fff;align-items:center!important}
-body:is(.output-lower,.broadcast-lower) #slideLabel{left:7vw;right:7vw;bottom:var(--lower-label-bottom);text-align:center;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;padding:max(.2vh,calc(.6vh * var(--lower-slide-scale,1))) 1vw;opacity:1}
-body.output-lower-background.output-slide #screen::before{content:"";position:fixed;left:4vw;right:4vw;bottom:var(--lower-base);height:calc(var(--lower-panel-height) + var(--lower-label-space,6vh) + var(--lower-credit-space,0px));background:#050e1e;border-radius:1vh;z-index:-1}
-body.broadcast-lower :is(#slideText,#slideLabel){background:rgba(5,14,30,var(--lower-slide-opacity,.9));border-radius:1vh}
-body.broadcast-lower #slideText{border-left:.5vw solid rgba(79,140,255,var(--lower-slide-opacity,.9))}
+html.has-live-tag.live-tag-top body{--top-safe:var(--live-tag-clearance,0px)}
+body:is(.output-lower,.broadcast-lower)[data-edge=top]{--lower-base:max(var(--lower-floor),calc(var(--lower-limit) - var(--lower-slide-inset,2vh)))}
+body:is(.output-lower,.broadcast-lower) #slideText{position:fixed;left:var(--panel-x);right:auto;bottom:var(--lower-text-bottom);width:var(--panel-w);height:var(--lower-panel-height)!important;max-height:var(--lower-panel-height);padding:calc(2vh * var(--lower-slide-scale,1)) 3vw!important;color:var(--panel-ink);align-items:center!important}
+body:is(.output-lower,.broadcast-lower) :is(#slideLabel,#scriptureCredit){box-sizing:border-box;left:calc(var(--panel-x) + 3vw);right:auto;width:calc(var(--panel-w) - 6vw);text-align:center;overflow-wrap:anywhere;text-wrap:balance;color:var(--panel-ink)}
+body:is(.output-lower,.broadcast-lower) #slideLabel{bottom:var(--lower-label-bottom);line-height:1.2;padding:max(.2vh,calc(.6vh * var(--lower-slide-scale,1))) 0;opacity:1}
+body:is(.output-lower-background,.broadcast-lower).output-slide #screen::before{content:"";position:fixed;left:var(--panel-x);width:var(--panel-w);bottom:var(--lower-base);height:var(--lower-total);background:var(--panel-color);opacity:var(--panel-alpha);border-radius:1vh;z-index:-1}
+body[data-panel=studio] #screen::before{box-shadow:inset .6vw 0 var(--panel-accent);background-image:linear-gradient(110deg,color-mix(in srgb,var(--panel-accent) 23%,transparent),transparent 48%)!important}
+body[data-panel=ribbon] #screen::before{border-radius:0!important;clip-path:polygon(2vw 0,100% 0,calc(100% - 2vw) 100%,0 100%);box-shadow:inset 0 -.6vh var(--panel-accent);background-image:linear-gradient(112deg,transparent 60%,color-mix(in srgb,var(--panel-accent) 45%,transparent))!important}
+body[data-panel=frame] #screen::before{box-shadow:inset 0 0 0 max(1px,.25vh) var(--panel-accent);border-radius:2vh!important}
+#lowerThird[data-style=keyline] #ltBox{border:.22vh solid var(--lt-accent);border-radius:1.4vh;text-align:center}
+#lowerThird[data-style=type] #ltBox{background:none;box-shadow:none;border:none;text-shadow:0 .15vh .7vh black}
+#lowerThird[data-style=type] #ltLine2{color:var(--lt-accent)}
+#notesAlert{border-color:var(--panel-accent,#4f8cff)}
+#notesAlertTrack:not(.alert-moving)>span{overflow-wrap:anywhere;text-wrap:balance}
 body.output-clear:not(.output-lower-background):not(.broadcast-lower) :is(#slideText,#slideLabel,#strongsCard,#countdown,#logoName){text-shadow:0 2px 4px #000,0 0 10px #000!important}
 body.output-clear #logoScreen::before{display:none}
 body.output-clear:not(.output-lower-background) #mediaScreen{background:transparent}
-body.output-lower :is(#mediaScreen,#strongsCard){position:fixed;inset:auto 4vw var(--lower-base);width:92vw;height:36vh;max-width:none;max-height:36vh;box-sizing:border-box;border-radius:1vh}
+body.output-lower :is(#mediaScreen,#strongsCard){position:fixed;inset:auto auto var(--lower-base) var(--panel-x);width:var(--panel-w);height:var(--lower-panel-height);max-width:none;max-height:var(--lower-panel-height);box-sizing:border-box;border-radius:1vh}
 body.output-lower #strongsCard{padding:1vh 3vw;color:#fff!important}
 body.output-lower #strongsCard .sc-num,body.output-lower #strongsCard .sc-word{font-size:4vh}
 body.output-lower #strongsCard .sc-def{font-size:2.8vh}
 body.output-lower #strongsCard .sc-lang,body.output-lower #strongsCard .sc-translit{font-size:2.3vh}
 body.output-lower #strongsCard .sc-hint{display:none}
 body.output-lower #mediaScreen :is(img,video){object-fit:contain!important;border-radius:inherit}
-body.output-lower-background :is(#mediaScreen,#strongsCard){background:#050e1e}
+body.output-lower-background :is(#mediaScreen,#strongsCard){background:var(--panel-fill);color:var(--panel-ink)!important}
 body.has-notes-alert #scriptureCredit{bottom:calc(var(--notes-alert-height,8vh) + 1vh)}
-body:is(.output-lower,.broadcast-lower) #scriptureCredit{bottom:var(--lower-base);color:#fff}
+body:is(.output-lower,.broadcast-lower) #scriptureCredit{bottom:var(--lower-base);color:var(--panel-ink)}
+
+/* Keep full-screen captions and usage credits above bottom graphics. */
+body.output-slide:not(.output-lower,.broadcast-lower){
+  --footer-floor:max(var(--visible-alert-height,0px),var(--lower-tag-clearance,0px));
+  --footer-space:calc(var(--footer-floor) + var(--lower-credit-space,0px) + var(--lower-label-space,0px) + 1vh);
+}
+body.output-slide:not(.output-lower,.broadcast-lower) #screen{bottom:var(--footer-space)}
+body.output-slide:not(.output-lower,.broadcast-lower) #slideText{max-height:100%}
+body.output-slide:not(.output-lower,.broadcast-lower) #slideLabel{right:4vw;bottom:calc(var(--footer-floor) + var(--lower-credit-space,0px) + 1vh);overflow-wrap:anywhere;text-wrap:balance}
+body.output-slide:not(.output-lower,.broadcast-lower) #scriptureCredit{position:fixed;bottom:calc(var(--footer-floor) + .5vh)}
+body:is(.output-lower,.broadcast-lower) #scriptureCredit{position:fixed}
+body:is(.output-lower,.broadcast-lower) #slideLabel{font-weight:750;padding-bottom:max(.4vh,calc(1.25vh * var(--lower-slide-scale,1)))}
+body.output-lower:not(.output-slide){--lower-extra:0px}
+#strongsCard.on{overflow:hidden;max-height:min(88vh,100%)}
+#strongsCard .sc-body{display:flex;align-items:center;flex-direction:column;flex:none;max-width:100%;overflow-wrap:anywhere}
+body.output-lower #strongsCard.on{max-height:var(--lower-panel-height);padding-block:min(1vh,calc(var(--lower-panel-height) * .06));justify-content:safe center}
+@media(prefers-reduced-motion:reduce){#lowerThird.lt-animate #ltBox{animation:none}}

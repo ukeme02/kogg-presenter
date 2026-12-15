@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'work/obs-build'
 WORK.mkdir(parents=True, exist_ok=True)
 SOURCES = ROOT / 'plugins/obs-kogg/src'
-VERSION = '0.1.10-preview'
+VERSION = '0.1.11-preview'
 parser = argparse.ArgumentParser()
 parser.add_argument('--dist', type=Path, default=ROOT / 'downloads')
 args = parser.parse_args()
@@ -61,6 +61,8 @@ for name in files:
     target = renderer / name
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / name, target)
+shutil.copy2(SOURCES.parent / 'dock.html', renderer / 'dock.html')
+files.append('dock.html')
 # Isolate the renderer: no service worker, cloud, database, bridge or external fetch.
 html = (renderer/'display.html').read_text(encoding='utf-8')
 html = re.sub(r'<link rel="manifest"[^>]*>\s*', '', html)

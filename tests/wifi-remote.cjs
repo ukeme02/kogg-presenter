@@ -82,3 +82,15 @@ test('cancelled QR generation cannot replace the next pairing code',async()=>{
  let loaded;const element={innerHTML:'newer code'},context=vm.createContext({URL,Map,Promise,Error,window:{},document:{currentScript:{src:'https://example.test/js/wifi-pairing.js'},createElement:()=>({}),head:{appendChild:script=>loaded=script}},qrcode:()=>assert.fail('cancelled QR must not render')});
  vm.runInContext(fs.readFileSync('js/wifi-pairing.js','utf8'),context);const pending=context.window.KOGGWiFiUI.qr(element,'old code',()=>false);loaded.onload();await pending;assert.equal(element.innerHTML,'newer code');
 });
+
+test('the offline phone cache identifier follows the bytes of its own files',()=>{
+ const crypto=require('node:crypto'),path=require('node:path');
+ const ctx=vm.createContext({self:{addEventListener(){}}});
+ vm.runInContext(fs.readFileSync('wifi-remote/sw.js','utf8'),ctx);
+ const hash=crypto.createHash('sha256');
+ for(const name of vm.runInContext('FILES',ctx)){
+  const file=path.resolve('wifi-remote',name==='./'?'index.html':name);
+  hash.update(name).update(crypto.createHash('sha256').update(fs.readFileSync(file)).digest());
+ }
+ assert.equal(vm.runInContext('CACHE',ctx),'kogg-wifi-remote-'+hash.digest('hex').slice(0,16),'Run node scripts/update-asset-manifest.cjs');
+});

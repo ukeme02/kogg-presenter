@@ -5,3 +5,6 @@
 *.webp binary
 *.woff2 binary
 *.ico binary
+
+# Preserve the verified upstream UMD bundle byte for byte.
+js/vendor/supabase.min.js -text -diff

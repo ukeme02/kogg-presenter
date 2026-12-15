@@ -33,3 +33,15 @@ test('known offline devices skip the SDK and a Realtime failure can be retried d
  assert.equal(clients,1);
  session.close();
 });
+
+test('remote and Sync share a pinned local client with no third-party script fetch',()=>{
+ const fs=require('node:fs'),{createHash}=require('node:crypto');
+ const file='js/vendor/supabase.min.js';
+ for(const loader of ['js/cloud-transport.js','js/sync.js']){
+  const code=fs.readFileSync(loader,'utf8');
+  assert.ok(code.includes("'"+file+"'"));
+  assert.doesNotMatch(code,/cdn\.jsdelivr\.net/);
+ }
+ assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),'a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce');
+ assert.ok(fs.readFileSync('sw.js','utf8').includes("'./"+file+"'"));
+});

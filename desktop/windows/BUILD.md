@@ -24,3 +24,7 @@ The launcher targets baseline x64. The installer includes the SHA-256-pinned Ele
 `test_host.py --serve` runs the real executable with online proxying disabled and holds it for browser acceptance. `test_installer.py` refuses to replace a user installation outside its exact workspace test directory. It verifies installation and upgrade byte-for-byte, opens the actual operator window with an isolated profile, and removes the test registration using the generated uninstaller. Neither check imports a user's library.
 
 Publish the tested artifacts and checksums, then run `node scripts/stage-windows-updates.cjs <staged-web-directory>` before deploying. The native updaters read these feeds over HTTPS and verify the downloaded installer size and SHA-256 before opening it.
+
+### Cloud client
+
+Phone pairing and Sync load the bundled client on demand. The file `js/vendor/supabase.min.js` is the unmodified `package/dist/umd/supabase.js` from `@supabase/supabase-js@2.119.0` (MIT, see `js/vendor/supabase-LICENSE.txt`). When upgrading, verify the registry tarball integrity, extract both files, update the checksum in `tests/cloud-remote.cjs` and run `node scripts/update-asset-manifest.cjs` before testing. The separate Wi-Fi phone cache excludes the cloud client.

@@ -11,7 +11,7 @@
    if(!scope.supabase?.createClient)await new Promise((resolve,reject)=>{
     const script=scope.document.createElement('script');
     const timer=setTimeout(()=>{script.remove();reject(Error(unavailable));},6000);
-    script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js';
+    script.src='js/vendor/supabase.min.js';
     script.onload=()=>{clearTimeout(timer);resolve();};
     script.onerror=()=>{clearTimeout(timer);script.remove();reject(Error(unavailable));};
     scope.document.head.appendChild(script);

@@ -26,7 +26,7 @@
   async function getClient() {
     if (sb) return sb;
     if (!configured) throw new Error('not-configured');
-    if (!ready) ready = loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js')
+    if (!ready) ready = (window.supabase?.createClient ? Promise.resolve() : loadScript('js/vendor/supabase.min.js'))
       .then(() => (sb = window.supabase.createClient(cfg.url, cfg.anonKey, {global:{fetch:request}})))
       .catch(err => { ready = null; throw err; });
     return ready;

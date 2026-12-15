@@ -192,7 +192,10 @@ function renderActiveDeck() {
   }
 }
 function renderPreview() {
+  $('btnBlank').setAttribute('aria-pressed', String(live.mode === 'blank'));
+  $('btnLogo').setAttribute('aria-pressed', String(live.mode === 'logo'));
   renderActiveDeck();
+  refreshBookmarkButton();
   if (outputIsConnected) setOutputStatus(live.mode === 'blank' ? 'Output connected • screen blank' : 'Output connected');
   // live indicator in the Scripture tab ("🔴 John 3:16")
   const lr = $('liveRef');
@@ -203,8 +206,12 @@ function renderPreview() {
 
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  if (activeDeck !== t.dataset.tab) {
+    const main = document.querySelector('main');
+    if (main) main.scrollTop = 0;
+  }
   activeDeck = t.dataset.tab;
-  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.tab').forEach(x => { x.classList.toggle('active', x === t); x.setAttribute('aria-pressed', String(x === t)); });
   document.querySelectorAll('.tab-panel').forEach(p =>
     p.classList.toggle('active', p.id === 'tab-' + activeDeck));
   if (activeDeck !== 'slides') $('mediaPrivatePreview')?.querySelector('video')?.pause();
@@ -259,6 +266,7 @@ async function loadBible(file) {
     $('translationSelect').value = file;
     LS.set(K.settings, Object.assign(LS.get(K.settings, {}), { currentTranslation: file }));
     searchIndex = [];
+    resetEditionSearch();
     const bookSel = $('bookSelect');
     bookSel.innerHTML = bible.books.map((b, i) => `<option value="${i}">${esc(b.name)}</option>`).join('');
     fillChapters();
@@ -283,6 +291,7 @@ async function loadBible(file) {
   $('translationSelect').value = file;
   LS.set(K.settings, Object.assign(LS.get(K.settings, {}), { currentTranslation: file }));
   searchIndex = null;
+  resetEditionSearch();
   const bookSel = $('bookSelect');
   bookSel.innerHTML = bible.books.map((b, i) => b.chapters.length ? `<option value="${i}">${esc(b.name)}</option>` : '').join('');
   fillChapters();
@@ -362,7 +371,7 @@ function renderLiveText() {
   const box = $('liveText');
   const slide = live.slides?.[live.index];
   if (live.mode !== 'normal' || !slide) { box.textContent = live.mode === 'blank' ? 'Screen blank' : live.mode === 'logo' ? 'Logo on screen' : 'No slide on screen'; return; }
-  const currentBook = liveRef && bible?.books[liveRef.bookIdx];
+  const currentBook = live.scripture?.translation===loadedBibleFile && liveRef && bible?.books[liveRef.bookIdx];
   const prefix = currentBook ? `${currentBook.name} ${liveRef.ch}:` : '';
   const projectedVerse = prefix && slide.label?.startsWith(prefix) ? Number(slide.label.slice(prefix.length)) : 0;
   if (!projectedVerse || !liveRef || projectedVerse < liveRef.vFrom || projectedVerse > liveRef.vTo) {
@@ -626,7 +635,7 @@ $('bookSelect').addEventListener('change', fillChapters);
 $('chapterSelect').addEventListener('change', fillVerses);
 $('translationSelect').addEventListener('change', () => {
   const file = $('translationSelect').value;
-  const ref = currentLiveReference() || liveRef;
+  const ref = live.mode === 'normal' ? currentLiveReference() : null;
   const expectedLive = live;
   loadBible(file).then(loaded => { if (loaded && live === expectedLive && ref) goLiveScripture({...ref}); else if (loaded) renderPreview(); });
 });
@@ -881,6 +890,7 @@ function commitJump(q) {
   const letters = lm ? lm[0] : '';
   const cands = suggestBook(letters.trim() || s);
   if (!cands.length) { if(bible?.metadata?.scope==='NT')$('jumpHint').textContent='This Efik edition includes the New Testament only. Choose another Bible for the Old Testament.'; return; }
+  if (cands.length > 1) { renderBookGhost(); return; }
   const bi = cands[0];
   // "3", "3:16", "3 16", "3.16", "3:16-18"
   const dm = s.slice(letters.length).trim().match(/^(\d+)\s*[:.]?\s*(?:(\d+)\s*(?:-\s*(\d+))?)?$/);
@@ -893,8 +903,9 @@ function commitJump(q) {
   }
   const book = bible.books[bi];
   const ch = +dm[1];
-  if (ch < 1 || ch > book.chapters.length) { flash($('bookSearch'), 'Invalid chapter'); return; }
-  const vCount = book.chapters[ch - 1].length;
+  if (ch < 1 || ch > book.chapters.length) { $('jumpHint').textContent=book.name+' has '+book.chapters.length+' chapters.'; return; }
+  const pending = bible.provider && !window.KOGGBibles.chapterReady(bible,bi,ch);
+  const vCount = pending ? 500 : book.chapters[ch - 1].length;
   if (!dm[2]) {  // chapter typed → land the docks on the chapter
     if (bi !== +$('bookSelect').value || ch !== +$('chapterSelect').value) {
       $('bookSelect').value = bi;
@@ -909,7 +920,7 @@ function commitJump(q) {
   }
   // verse typed → live, instantly
   const vTo = dm[3] ? +dm[3] : +dm[2];
-  if (+dm[2] < 1 || +dm[2] > vCount || vTo < 1 || vTo > vCount) { flash($('bookSearch'), 'Invalid verse'); return; }
+  if (+dm[2] < 1 || +dm[2] > vCount || vTo < 1 || vTo > vCount) { $('jumpHint').textContent=book.name+' '+ch+' requires a verse from 1 to '+vCount+'.'; return; }
   goLiveScripture({ bookIdx: bi, ch, vFrom: Math.min(+dm[2], vTo), vTo: Math.max(+dm[2], vTo) });
   $('quickBookSug').hidden = true;
   renderBookGhost();
@@ -924,7 +935,7 @@ function renderBookGhost() {
   $('bookGhost').textContent='';
   const cands=p ? suggestBook(p.book) : [];
   const choosing=!!p && !p.chapter;
-  sug.hidden=!(choosing && cands.length>1);
+  sug.hidden=cands.length<2;
   if(!sug.hidden)sug.innerHTML=cands.map(i=>`<button data-s="${i}">📖 ${esc(bible.books[i].name)}</button>`).join('');
   let hint='Start typing a book anywhere in Scripture. Chapter → verse, then Enter.';
   if(bible?.metadata?.scope==='NT')hint='Efik · New Testament only. Type Matthew to Revelation; use another Bible for the Old Testament.';
@@ -932,6 +943,7 @@ function renderBookGhost() {
     const book=bible.books[cands[0]];
     if(choosing)hint=`${book.name} • chapters 1–${book.chapters.length}. Type a chapter; → moves to verse.`;
     else if(+p.chapter<1 || +p.chapter>book.chapters.length)hint=`${book.name} has chapters 1–${book.chapters.length}.`;
+    else if(bible.provider&&!window.KOGGBibles.chapterReady(bible,cands[0],+p.chapter))hint='Enter a verse. The chapter will load when you present.';
     else hint=`${book.name} ${p.chapter} • verses 1–${book.chapters[+p.chapter-1].length}. ${p.verse ? 'Enter displays.' : 'Type a verse or range; Enter displays.'}`;
   }else if(cands.length>1)hint='Choose a book below, or keep typing its name.';
   $('jumpHint').textContent=hint;
@@ -985,8 +997,13 @@ $('bookSearch').addEventListener('keydown',e=>{
 $('quickBookSug').addEventListener('click',e=>{
   const b=e.target.closest('button[data-s]');if(!b)return;
   clearTimeout(bookSearchTimer);
-  $('bookSearch').value=bible.books[+b.dataset.s].name+' ';
-  commitJump($('bookSearch').value);renderBookChips($('bookSearch').value);renderBookGhost();$('bookSearch').focus();
+  const input=$('bookSearch'), parts=jumpParts(input.value);
+  const name=bible.books[+b.dataset.s].name;
+  const chapter=parts?.chapter||'';
+  const verse=parts?.verse===undefined?'':':'+parts.verse+(parts.end?'-'+parts.end:'');
+  input.value=name+' '+chapter+verse;
+  // Picking a book clarifies the query. Only Enter takes the verse live.
+  commitJump(name+' '+chapter);renderBookChips(input.value);renderBookGhost();input.focus();
 });
 
 document.addEventListener('click', e => {
@@ -1386,6 +1403,20 @@ function initDockDrag() {
 
 /* ---------- full-text Bible search (find verses by remembered words/phrase) ---------- */
 let searchTimer = null;
+function hideBibleResults() {
+  clearTimeout(searchTimer);
+  $('bibleResults').hidden = true;
+  $('bibleResults').replaceChildren();
+}
+function resetEditionSearch() {
+  hideBibleResults();
+  hideQuickResults();
+  // The words and verse positions belong to the previous translation.
+  if ($('bibleSearch').value.trim()) renderBibleSearch();
+  if (document.activeElement === $('quickGo')) renderQuickResults();
+  window.KOGGCloudRemote?.publish();
+  window.KOGGWiFiRemote?.publish();
+}
 function indexBibleText(source) {
   const rows = [];
   source.books.forEach((book, bi) => book.chapters.forEach((chapter, ci) => chapter.forEach((text, vi) => {
@@ -1453,19 +1484,20 @@ function renderBibleSearch() {
 }
 $('bibleSearchForm').addEventListener('submit',e=>{e.preventDefault();});
 $('bibleSearch').addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(renderBibleSearch, 250);
+  hideBibleResults();
+  if ($('bibleSearch').value.trim()) searchTimer = setTimeout(renderBibleSearch, 250);
 });
 $('bibleSearch').addEventListener('keydown', e => {
+  if (e.isComposing) return;
   if (e.key === 'Enter') {
     const hits = searchBible($('bibleSearch').value, 1);
     if (hits.length) {
       searchSelect(hits[0].bi, hits[0].ci, hits[0].vi);
       goLiveScripture({ bookIdx: hits[0].bi, ch: hits[0].ci + 1, vFrom: hits[0].vi + 1, vTo: hits[0].vi + 1 });
-      $('bibleResults').hidden = true;
-    }
+      hideBibleResults();
+    } else renderBibleSearch();
   } else if (e.key === 'Escape') {
-    $('bibleResults').hidden = true;
+    hideBibleResults();
   }
 });
 
@@ -1473,12 +1505,12 @@ $('btnVoiceSearch').addEventListener('click',()=>toggleMicrophone('search'));
 $('btnVoiceJump').addEventListener('click',()=>toggleMicrophone('jump'));
 $('bibleResults').addEventListener('click', e => {
   const row = e.target.closest('.search-item');
-  if (!row) return;
+  if (!row || $('bibleResults').hidden) return;
   const bi = +row.dataset.bi, ci = +row.dataset.ci, vi = +row.dataset.vi;
   // tap = live now (the chapter list opens underneath for context tweaks)
   searchSelect(bi, ci, vi);
   goLiveScripture({ bookIdx: bi, ch: ci + 1, vFrom: vi + 1, vTo: vi + 1 });
-  $('bibleResults').hidden = true;
+  hideBibleResults();
 });
 $('btnAddScripture').addEventListener('click', () => {
   if (!bible) return;
@@ -2290,19 +2322,20 @@ async function navigateScripture(dir) {
 }
 /* ☆ Save / ★ Saved — a full toggle: the same button removes the bookmark. */
 function bookmarkedNow() {
-  if (!liveRef) return null;
+  if (!liveRef || live.scripture?.translation !== loadedBibleFile) return null;
   const entry = { r: { ...liveRef }, translation: loadedBibleFile };
   return bookmarks.find(b => window.KOGGScripture.same(b, entry)) || null;
 }
 function refreshBookmarkButton() {
   const btn = $('btnBookmarkScripture');
   if (!btn) return;
+  btn.disabled = !liveRef || live.scripture?.translation !== loadedBibleFile;
   const on = bookmarkedNow();
   btn.textContent = on ? '★ Saved' : '☆ Save';
   btn.title = on ? 'Remove this bookmark' : 'Save this passage';
 }
 $('btnBookmarkScripture').addEventListener('click',()=>{
-  if(!liveRef)return;
+  if(!liveRef || live.scripture?.translation !== loadedBibleFile)return;
   const entry={r:{...liveRef},translation:loadedBibleFile,title:refOf(liveRef),ref:refOf(liveRef),short:shortRef(liveRef)};
   const exists=!!bookmarkedNow();
   bookmarks=exists?window.KOGGScripture.forget(bookmarks,entry):window.KOGGScripture.remember(bookmarks,entry,50);
@@ -2327,14 +2360,14 @@ function goLiveScripture(r, expectedLive=null, requestTicket=null) {
       .catch(err => { if(ticket===presentationRequest)flash($('quickGo'), err.message); return false; });
   }
   if (!validScriptureRef(r)) { flash($('quickGo'), 'Invalid scripture reference'); return false; }
-  if (!scriptureToSlides(bible.books, r.bookIdx, r.ch, r.vFrom, r.vTo).length) {
+  const slides=scriptureToSlides(bible.books, r.bookIdx, r.ch, r.vFrom, r.vTo);
+  if (!slides.length) {
     flash($('quickGo'), 'Verse absent in this translation'); return false;
   }
   const book = bible.books[r.bookIdx];
   const ref = `${book.name} ${r.ch}:${r.vFrom}${r.vTo > r.vFrom ? '-' + r.vTo : ''}`;
   liveRef = r;
-  pushLive({ mode: 'normal', slides: scriptureToSlides(bible.books, r.bookIdx, r.ch, r.vFrom, r.vTo), index: 0, title: ref, themeId: currentThemeId, scripture:{r:{...r},translation:loadedBibleFile,versionName:translationName(loadedBibleFile)} });
-  renderPreview();
+  pushLive({ mode: 'normal', slides, index: 0, title: ref, themeId: currentThemeId, scripture:{r:{...r},translation:loadedBibleFile,versionName:translationName(loadedBibleFile)} });
   // keep the scripture tab in sync so the operator sees what's live
   $('bookSelect').value = r.bookIdx;
   fillChapters(r.ch);
@@ -2350,9 +2383,8 @@ function goLiveScripture(r, expectedLive=null, requestTicket=null) {
 function quickGoLive(item) {
   clearTimeout(quickGoTimer);
   if (item.type === 'scripture') {
-    goLiveScripture(item.ref);
-    // put the scripture deck in the operator's hands right after the jump
     document.querySelector('.tab[data-tab="scripture"]')?.click();
+    goLiveScripture(item.ref);
   }
   else if (item.type === 'service') {
     const i = service.findIndex(s => s.id === item.id);
@@ -2365,7 +2397,7 @@ function quickGoLive(item) {
     renderService();
   }
   else presentLyricsSong(item.song);
-  $('quickGoResults').hidden = true;
+  hideQuickResults();
   $('quickGo').value = '';
 }
 function quickSearch(q) {
@@ -2393,7 +2425,7 @@ function quickSearch(q) {
   service.filter(it => it.title.toLowerCase().includes(ql))
     .slice(0, 4)
     .forEach(it => out.push({ type: 'service', icon: '🧩', label: it.title,
-      snippet: `${it.type === 'song' ? 'Song' : 'Scripture'} in the plan — ${it.slides.length} slides`, id: it.id }));
+      snippet: `${it.type === 'song' ? 'Song' : it.type === 'scripture' ? 'Scripture' : 'Item'} in the plan · ${it.slides.length} slides`, id: it.id }));
   // … and saved plans
   const plans = LS.get(K.plans, {});
   Object.keys(plans).filter(n => n.toLowerCase().includes(ql))
@@ -2402,17 +2434,31 @@ function quickSearch(q) {
       snippet: `Plan — ${(plans[name] || []).length} items, loads to the Service deck`, plan: name }));
   return out.slice(0, 9);
 }
+function hideQuickResults() {
+  clearTimeout(quickGoTimer);
+  const box = $('quickGoResults'), input = $('quickGo');
+  if(box.hidden && !box._items?.length)return;
+  box.hidden = true;
+  box._items = [];
+  box._query = '';
+  box.replaceChildren();
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute?.('aria-activedescendant');
+}
 function renderQuickResults() {
   const q = $('quickGo').value;
   const items = quickSearch(q);
   const box = $('quickGoResults');
-  if (!items.length) { box.hidden = true; return; }
+  if (!items.length) { hideQuickResults(); return; }
   box.innerHTML = items.map((it, i) => `
-    <div class="quickgo-item" data-i="${i}">
+    <div class="quickgo-item" role="option" id="quickResult-${i}" aria-selected="${i === 0}" data-i="${i}">
       <span class="quickgo-icon">${it.icon}</span>
       <span><b>${esc(it.label)}</b><br><span class="item-meta">${esc(it.snippet || '')}</span></span>
     </div>`).join('');
   box.hidden = false;
+  box.scrollTop = 0;
+  $('quickGo').setAttribute('aria-expanded', 'true');
+  $('quickGo').setAttribute('aria-activedescendant', 'quickResult-0');
   box.dataset.count = items.length;
   box._items = items;
   box._query = q;
@@ -2428,11 +2474,13 @@ function submitQuickGo(event) {
   const current = !box.hidden && box._query === query;
   const item = current ? box._items[box._selected || 0] : quickSearch(query)[0];
   if (item) quickGoLive(item);
+  else if (query.trim()) flash($('quickGo'),'No match. Check the reference or try fewer words.');
 }
 $('quickGoForm').addEventListener('submit', submitQuickGo);
 $('quickGo').addEventListener('input', () => {   // debounce: full-Bible search must not run on every keystroke
-  clearTimeout(quickGoTimer);
-  quickGoTimer = setTimeout(renderQuickResults, 200);
+  hideQuickResults();
+  $('quickGoStatus').textContent='';
+  if ($('quickGo').value.trim()) quickGoTimer = setTimeout(renderQuickResults, 200);
 });
 $('quickGo').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
@@ -2440,22 +2488,32 @@ $('quickGo').addEventListener('keydown', e => {
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     const box=$('quickGoResults'), items=box._items || [];
-    if(!items.length)return;
+    if(box.hidden || box._query !== $('quickGo').value || !items.length)return;
     box._selected=((box._selected || 0)+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
-    box.querySelectorAll('.quickgo-item').forEach((item,i)=>item.classList.toggle('selected',i===box._selected));
+    box.querySelectorAll('.quickgo-item').forEach((item,i)=>{
+      const selected = i === box._selected;
+      item.classList.toggle('selected',selected);
+      item.setAttribute('aria-selected',String(selected));
+      if (selected) {
+        $('quickGo').setAttribute('aria-activedescendant', item.id);
+        item.scrollIntoView({block:'nearest'});
+      }
+    });
   } else if (e.key === 'Escape') {
-    $('quickGoResults').hidden = true;
+    hideQuickResults();
   }
 });
 $('quickGoResults').addEventListener('click', e => {
   const item = e.target.closest('.quickgo-item');
   if (!item) return;
-  const items = $('quickGoResults')._items || [];
+  const box = $('quickGoResults');
+  if (box.hidden || box._query !== $('quickGo').value) return;
+  const items = box._items || [];
   const chosen = items[+item.dataset.i];
   if(chosen)quickGoLive(chosen);
 });
 document.addEventListener('click', e => {
-  if (!e.target.closest('.quickgo')) $('quickGoResults').hidden = true;
+  if (!e.target.closest('.quickgo')) { hideQuickResults(); $('quickGoStatus').textContent=''; }
 });
 
 /* =========================================================
@@ -2544,6 +2602,7 @@ $('btnShowPass').addEventListener('click', () => {
   const p = $('authPassword');
   p.type = p.type === 'password' ? 'text' : 'password';
   $('btnShowPass').textContent = p.type === 'password' ? 'Show' : 'Hide';
+  $('btnShowPass').setAttribute('aria-pressed',String(p.type === 'text'));
 });
 $('btnForgot').addEventListener('click', async () => {
   const status = $('authStatus');
@@ -2561,7 +2620,8 @@ $('btnSignUp').addEventListener('click', async () => {
   if ($('authPass2') && $('authPass2').value !== pass) { status.textContent = 'The two passwords don\'t match — re-type it to confirm.'; return; }
   status.textContent = 'Creating account…';
   try {
-    await window.KOGGSync.signUp($('authEmail').value.trim(), $('authPassword').value);
+    const result = await window.KOGGSync.signUp($('authEmail').value.trim(), $('authPassword').value);
+    if (result?.session) { clearSignInPasswords(); await setWorkMode('sync'); return; }
     status.textContent = 'Account created. If email confirmation is on, check your inbox, then sign in.';
   } catch (err) { status.textContent = 'Sign up failed: ' + friendlyAuthError(err && err.message); }
 });
@@ -2570,8 +2630,8 @@ $('btnSignIn').addEventListener('click', async () => {
   status.textContent = 'Signing in…';
   try {
     await window.KOGGSync.signIn($('authEmail').value.trim(), $('authPassword').value);
-    setWorkMode('sync');
-    await refreshUser();
+    clearSignInPasswords();
+    await setWorkMode('sync');
     if (window._koggUser) {
       status.textContent = 'Signed in ✓ — your songs, themes and plans are syncing…';
       status.textContent = syncError ? 'Signed in. Sync needs attention: ' + syncError : 'Signed in ✓ — library loaded; pending changes will upload.';
@@ -2580,7 +2640,18 @@ $('btnSignIn').addEventListener('click', async () => {
     }
   } catch (err) { status.textContent = 'Sign in failed: ' + friendlyAuthError(err && err.message); }
 });
+function clearSignInPasswords() {
+  for (const id of ['authPassword','authPass2','gatePass','gatePass2']) {
+    $(id).value = '';
+    $(id).type = 'password';
+  }
+  for (const id of ['btnShowPass','btnGateShow']) {
+    $(id).textContent = 'Show';
+    $(id).setAttribute('aria-pressed','false');
+  }
+}
 $('btnSignOut').addEventListener('click', async () => {
+  clearSignInPasswords();
   invalidateCloudWork();
   try { await window.KOGGSync.signOut(); } catch (err) { alert('Sign out failed: ' + err.message); return; }
   clearTimeout(syncTimer); syncError = '';
@@ -2665,7 +2736,7 @@ function setWorkMode(m) {
   window.KOGGSlideDeck?.load();
   window.KOGGMediaDeck?.load();
   window.KOGGStreamDeck?.load();
-  if (m === 'sync') { if(cloudEnabled())startAuthObserver();refreshUser(); }
+  if (m === 'sync') { if(cloudEnabled())startAuthObserver();return refreshUser(); }
   else { clearTimeout(syncTimer); stopLibraryRealtime(); window._koggUser = null; syncUI(); }
 }
 function restartBaseSession(){
@@ -2691,6 +2762,7 @@ function showGate() {
 }
 function closeGate() {
   $('startGate').hidden = true;
+  clearSignInPasswords();
   openCommunityLink();
 }
 /* ---------- device detection + install guidance for Local Mode ---------- */
@@ -2828,9 +2900,9 @@ async function gateAuth(up) {
       if (!result.session) { st.textContent = '✓ Almost there — check your email and click the confirmation link, then sign in here.'; return; }
     }
     else await window.KOGGSync.signIn($('gateEmail').value.trim(), $('gatePass').value);
-    setWorkMode('sync');
+    const refreshed = setWorkMode('sync');
     closeGate();
-    await refreshUser();
+    await refreshed;
     st.textContent = 'Signed in ✓ — pulling your library…';
   } catch (err) {
     st.textContent = err && err.message === 'not-configured'
@@ -3114,7 +3186,7 @@ async function openDisplayWindow() {
     if ('getScreenDetails' in window) {
       hookOutputScreens(await window.getScreenDetails());
       await placeOutputOnScreens(true);
-    } else setOutputStatus('Output open — move it to the projector screen (automatic placement needs Chrome or Edge)');
+    } else setOutputStatus('Output open. Move it to the projector and click once for fullscreen.');
   } catch {
     setOutputStatus('Output open — screen permission unavailable; move it manually');
   }
@@ -3208,22 +3280,38 @@ async function onOutputScreensChanged() {
 
 /* Screen picker — choose which monitor carries the output; the choice is
    remembered on this device (never synced: screens are per-machine). */
+function closeScreenPicker() {
+  $('screenPicker').hidden = true;
+  $('btnScreens').setAttribute('aria-expanded','false');
+}
+document.addEventListener('click', e => {
+  if (!$('screenPicker').hidden && !e.target.closest('#btnScreens, #screenPicker')) closeScreenPicker();
+});
 $('btnScreens').addEventListener('click', async () => {
   const picker = $('screenPicker');
   picker.hidden = !picker.hidden;
   $('btnScreens').setAttribute('aria-expanded',String(!picker.hidden));
   if(picker.hidden)return;
+  positionScreenPicker();
   renderScreenPicker();   // fallback hint shows while the screen permission prompt is pending
   try { if ('getScreenDetails' in window) hookOutputScreens(await window.getScreenDetails()); } catch {}
   renderScreenPicker();
 });
+function positionScreenPicker() {
+  const panel = $('screenPicker'), anchor = $('btnScreens');
+  if (panel.hidden || !panel.offsetParent) return;
+  const width = panel.offsetParent.clientWidth;
+  const left = anchor.offsetLeft + (anchor.offsetWidth - panel.offsetWidth) / 2;
+  panel.style.left = Math.max(0, Math.min(width - panel.offsetWidth, left)) + 'px';
+}
+window.addEventListener('resize', positionScreenPicker);
 function renderScreenPicker() {
   const list = $('screenPickerList');
   list.textContent = '';
   if (!outputScreensDetails) {
     const p = document.createElement('p');
     p.className = 'hint';
-    p.textContent = 'Automatic screen choice needs Chrome or Edge — allow the screen permission when asked. Until then, open the output and drag it to the projector.';
+    p.textContent = 'Allow screen access if asked. Otherwise, click Output and drag the new window to the projector.';
     list.appendChild(p);
     return;
   }
@@ -3259,11 +3347,11 @@ function renderScreenPicker() {
   });
 }
 $('btnAllScreens').addEventListener('click', async () => {
-  LS.set(K.settings,{...LS.get(K.settings,{}),outputAllScreens:true});
-  $('screenPicker').hidden = true;
-  $('btnScreens').setAttribute('aria-expanded','false');
+  closeScreenPicker();
   try { if ('getScreenDetails' in window) hookOutputScreens(await window.getScreenDetails()); } catch {}
-  if (!outputScreensDetails) { setOutputStatus('Automatic multi-screen output needs Chrome or Edge — open the output and drag it manually'); return; }
+  if (!outputScreensDetails) { setOutputStatus('Allow screen access or open Output and drag it to the projector.'); return; }
+  if (!outputOtherScreens(outputScreensDetails).length) { setOutputStatus('No secondary screens found. Connect a display and select Extend.'); return; }
+  LS.set(K.settings,{...LS.get(K.settings,{}),outputAllScreens:true});
   if (!displayWindow || displayWindow.closed) await openDisplayWindow();
   if (!displayWindow || displayWindow.closed) return;
   const others = outputOtherScreens(outputScreensDetails);
@@ -3278,8 +3366,7 @@ $('btnAllScreens').addEventListener('click', async () => {
   setOutputStatus('Output sent to ' + n + ' screen' + (n === 1 ? '' : 's') + ' — if not fullscreen, click each once');
 });
 $('btnCloseOutput').addEventListener('click', () => {
-  $('screenPicker').hidden = true;
-  $('btnScreens').setAttribute('aria-expanded','false');
+  closeScreenPicker();
   let closed = 0;
   [displayWindow, ...displayWindows].forEach(w => { if (w && !w.closed) { try { w.close(); closed++; } catch {} } });
   displayWindow = null; displayWindows = [];
@@ -3309,6 +3396,12 @@ function handleOperatorKeydown(e) {
   if(['INPUT','TEXTAREA','SELECT'].includes(target?.tagName)||target?.isContentEditable||target?.closest?.('[contenteditable="true"],dialog[open],[role="dialog"]'))return;
   if(!$('startGate').hidden||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey)return;
   const key=e.key.toLowerCase();
+  // Dismissing an operator menu must leave a blank or logo screen alone.
+  if (e.key === 'Escape') {
+    if (!$('screenPicker').hidden) { e.preventDefault(); closeScreenPicker(); $('btnScreens').focus(); return; }
+    if (!$('extraBiblePanel').hidden) { e.preventDefault(); $('extraBiblePanel').hidden=true; $('btnMoreBibles').focus(); return; }
+    if (lsShowFloatEdit()) return;
+  }
   if(e.altKey){if(key==='b'||key==='l'){e.preventDefault();$(key==='b'?'btnBlank':'btnLogo').click();}return;}
   if($('tab-scripture').classList.contains('active')&&/^[a-z1-3]$/i.test(e.key)){
     e.preventDefault();const settings=LS.get(K.settings,{});
@@ -3468,7 +3561,7 @@ $('feAlign').addEventListener('click', () => quickCycleAlign($('feAlign')));
 /* floating quick edit — draggable, closable, toggle from ⋯ menu */
 function lsShowFloatEdit(){return LS.get(K.settings,{}).showFloatEdit===true;}
 function positionExplorerPanel(){const shell=$('quickExplorer'),panel=$('floatEdit'),r=shell.getBoundingClientRect();panel.style.left=r.left<245?'0':'auto';panel.style.right=r.left<245?'auto':'0';panel.style.top=r.top<310?'76px':'auto';panel.style.bottom=r.top<310?'auto':'76px';}
-function applyFloatEdit(){const panel=$('floatEdit'),shell=$('quickExplorer'),on=lsShowFloatEdit();panel.hidden=!on;shell.classList.toggle('is-open',on);$('appExplorer').setAttribute('aria-expanded',String(on));const pos=LS.get(K.settings,{}).explorerPos;if(pos){shell.style.left=Math.max(8,Math.min(window.innerWidth-68,pos.x))+'px';shell.style.top=Math.max(8,Math.min(window.innerHeight-68,pos.y))+'px';shell.style.right='auto';shell.style.bottom='auto';}positionExplorerPanel();}
+function applyFloatEdit(){const panel=$('floatEdit'),shell=$('quickExplorer'),on=lsShowFloatEdit();panel.hidden=!on;shell.classList.toggle('is-open',on);$('appExplorer').setAttribute('aria-expanded',String(on));$('btnFloatEditToggle').setAttribute('aria-expanded',String(on));const pos=LS.get(K.settings,{}).explorerPos;if(pos){shell.style.left=Math.max(8,Math.min(window.innerWidth-68,pos.x))+'px';shell.style.top=Math.max(8,Math.min(window.innerHeight-68,pos.y))+'px';shell.style.right='auto';shell.style.bottom='auto';}positionExplorerPanel();}
 function toggleExplorer(force){const settings=LS.get(K.settings,{});settings.showFloatEdit=typeof force==='boolean'?force:!lsShowFloatEdit();LS.set(K.settings,settings);applyFloatEdit();}
 (function initAppExplorer(){const shell=$('quickExplorer'),button=$('appExplorer');let drag=null,dragged=false;
  button.addEventListener('pointerdown',event=>{if(event.button!==0)return;const r=shell.getBoundingClientRect();drag={x:event.clientX,y:event.clientY,left:r.left,top:r.top};dragged=false;try{button.setPointerCapture(event.pointerId);}catch{}});
@@ -3477,8 +3570,8 @@ function toggleExplorer(force){const settings=LS.get(K.settings,{});settings.sho
  button.addEventListener('pointerup',finish);button.addEventListener('pointercancel',()=>{finish();dragged=false;});
  button.addEventListener('click',()=>{if(dragged){dragged=false;return;}toggleExplorer();});
  $('feClose').addEventListener('click',()=>toggleExplorer(false));$('btnFloatEditToggle').addEventListener('click',()=>toggleExplorer());
- document.addEventListener('pointerdown',event=>{if(lsShowFloatEdit()&&!shell.contains(event.target)&&event.target!==$('btnFloatEditToggle'))toggleExplorer(false);});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&lsShowFloatEdit()){toggleExplorer(false);button.focus();}});window.addEventListener('resize',applyFloatEdit);applyFloatEdit();
+ document.addEventListener('pointerdown',event=>{if(lsShowFloatEdit()&&!shell.contains(event.target)&&!event.target.closest?.('#btnFloatEditToggle'))toggleExplorer(false);});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&lsShowFloatEdit()){toggleExplorer(false);(button.offsetWidth?button:$('btnFloatEditToggle')).focus();}});window.addEventListener('resize',applyFloatEdit);applyFloatEdit();
 })();
 /* Light / dark operator mode */
 function applyOperatorTheme(light) {
@@ -3747,13 +3840,13 @@ $('extraBiblePanel').addEventListener('click',async event=>{
     return;
   }
   const button=event.target.closest('button[data-bible-file]');if(!button)return;
-  const reference=currentLiveReference() || currentScriptureRange();
+  const reference=live.mode==='normal' ? currentLiveReference() : null;
   const expectedLive=live;
   setBibleDownloadBusy(true);
   $('extraBibleStatus').textContent='Loading Bible… Your current output stays visible while this loads.';
   try{
     if(await loadBible(button.dataset.bibleFile)){
-      const displayed=live===expectedLive && await goLiveScripture(reference);
+      const displayed=reference && live===expectedLive && await goLiveScripture(reference);
       const cached=(await bibleDownloadStore().status()).get(button.dataset.bibleFile)===true;
       $('extraBibleStatus').textContent=cached?'Ready. Saved on this browser for offline use.':'Ready to use. Offline saving is not confirmed yet — finish offline setup, then reopen this version while connected.';
       if(bible.metadata?.scope==='NT')$('extraBibleStatus').textContent+=' New Testament only: Matthew–Revelation.'+(!displayed?' Current output kept.':'');
@@ -3826,6 +3919,13 @@ $('importFile').addEventListener('change', async () => {
 /* ---------- misc ---------- */
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function flash(btn, msg) {
+  if (btn === $('quickGo')) {
+    const status = $('quickGoStatus');
+    clearTimeout(status.timer);
+    status.textContent = msg;
+    status.timer = setTimeout(() => { status.textContent=''; }, 4000);
+    return;
+  }
   const old = btn.textContent;
   btn.textContent = msg;
   setTimeout(() => { btn.textContent = old; }, 1200);

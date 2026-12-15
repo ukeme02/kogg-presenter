@@ -24,6 +24,72 @@ async function pixels(page,points){
   },{png,points});
 }
 
+// Verify hit targets and text at responsive breakpoints with the actual shipped font.
+async function checkLayouts(browser, origin) {
+  const context = await browser.newContext({serviceWorkers:'block', reducedMotion:'reduce'});
+  const page = await context.newPage();
+  try {
+    const assertFit = async selector => {
+      const failures = await page.locator(selector).evaluateAll(elements => {
+        const problems=[];
+        for (const el of elements) {
+          const r=el.getBoundingClientRect();
+          if (!r.width || !r.height || r.left < -1 || r.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 2)
+            problems.push(el.id || el.className || el.textContent.trim());
+        }
+        return problems;
+      });
+      assert.deepEqual(failures, [], selector+' at '+page.viewportSize().width+'px: '+failures.join(', '));
+    };
+    await page.goto(origin+'/landing.html');
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
+    for (const width of [320,390,430,520,600,760,768,1024,1366]) {
+      await page.setViewportSize({width,height:768});
+      await assertFit('.story-brand, .story-nav a, .header-action, .site-theme-toggle');
+      assert.ok(await page.evaluate(()=>{
+        const logo=document.querySelector('.story-brand').getBoundingClientRect();
+        const nav=document.querySelector('.story-nav').getBoundingClientRect();
+        return logo.bottom<=nav.top+1 || logo.right<=nav.left+1;
+      }), 'Logo overlaps navigation at '+width);
+    }
+    await page.setViewportSize({width:320,height:568});
+    await page.goto(origin+'/index.html');
+    await page.locator('#gateModes').waitFor();
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
+    assert.ok((await page.locator('#gateModes').boundingBox()).y >= 0);
+    await assertFit('.gate-mode');
+    await page.locator('[data-mode=base]').click();
+    await page.waitForFunction(()=>!!bible);
+    for (const width of [320,390,768,1280]) {
+      await page.setViewportSize({width,height:800});
+      await assertFit('.quick-actions .ctrl, .brand .mode-chip, .tabs .tab');
+      await page.locator('[data-tab=tools]').click();
+      await assertFit('[data-tools-page]');
+      await page.locator('[data-tab=themes]').click();
+      await assertFit('.theme-studio-tabs button');
+      await page.locator('[data-tab=songs]').click();
+      await assertFit('.lyrics-source-tabs button');
+      await page.locator('[data-tab=scripture]').click();
+    }
+    const input=page.locator('#quickGo');
+    await input.fill('love');
+    await page.locator('#quickResult-4').waitFor();
+    assert.ok(await page.locator('#quickResult-3').evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left+10,r.top+5));
+    }), 'Search results must be above the docks');
+    await input.press('ArrowUp');
+    await page.locator('.quickgo-item.selected').click({trial:true});
+    await input.press('Escape');
+    assert.equal(await input.getAttribute('aria-expanded'),'false');
+    await page.locator('#btnScreens').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#btnScreens').getAttribute('aria-expanded'),'false');
+    assert.equal(await page.locator('#btnBlank').getAttribute('aria-pressed'),'true');
+    console.log('PASS landing navigation, first launch, deck controls, search and safe screen dismissal');
+  } finally { await context.close(); }
+}
+
 async function smoke(directory) {
   const root = path.resolve(directory);
   const server = http.createServer((request, response) => {
@@ -346,6 +412,7 @@ async function smoke(directory) {
     assert.deepEqual(errors, []);
     console.log('PASS offline relaunch, lazily loaded media on Output, phone page and rehearsal');
     await smokeCommunity(browser,origin);
+    await checkLayouts(browser,origin);
     return {...ready, scripts:ready.scripts.length};
   } finally {
     await browser?.close();

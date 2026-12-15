@@ -51,3 +51,20 @@ test('previous homepage demo links open Try KOGG and new chapter links stay on t
   onHashChange();
   assert.deepEqual(destinations, ['try.html#connections', 'try.html#tour-lyrics']);
 });
+
+test('public Windows downloads match the build versions and the web package matches the worker',()=>{
+ const get=file=>fs.readFileSync(file,'utf8');
+ const version=file=>get(file).match(/^VERSION = '([^']+)'/m)[1];
+ const desktop=version('desktop/windows/build.py'),obs=version('plugins/obs-kogg/build.py');
+ const web=get('sw.js').match(/const CACHE = 'kogg-presenter-(v\d+)'/)[1];
+ const root='https://github.com/ukeme02/kogg-presenter/releases/';
+ const presenter=root+'download/desktop-v'+desktop+'/kogg-presenter-'+desktop+'-windows-x64-setup.exe';
+ const connect=root+'download/kogg-connect-v'+obs+'/kogg-connect-'+obs+'-windows-x64.';
+ const setup=get('setup.html'),tour=get('try.html');
+ for(const link of [presenter,connect+'exe',root+'tag/kogg-connect-v'+obs,root+'tag/'+web]){
+  assert.ok(setup.includes('href="'+link+'"'),link);
+ }
+ for(const ext of ['exe','zip'])assert.ok(tour.includes('href="'+connect+ext+'"'));
+ for(const link of (setup+tour+get('landing.html')+get('index.html')).matchAll(/href="([^"]+\/releases\/download\/[^"]+)"/g))
+  assert.ok([presenter,connect+'exe',connect+'zip'].includes(link[1]),'Stale download '+link[1]);
+});

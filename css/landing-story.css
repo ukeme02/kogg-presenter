@@ -273,10 +273,13 @@ a { color: inherit; text-underline-offset: .22em; }
   .room-actions a { font-size: 11px; }
 }
 
-@media (max-width: 385px) {
+@media (max-width: 760px) {
   html { scroll-padding-top: 112px; }
   .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding-top: 7px; }
-  .story-nav { grid-area: 2 / 1 / auto / -1; gap: 20px; }
+  .story-nav { grid-area: 2 / 1 / auto / -1; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .header-action { display: inline-flex; padding-inline: 8px; font-size: 10px; }
+  .header-actions { gap: 6px; }
+  .header-action span { display: none; }
 }
 
 [data-hero-motion] .room-landscape { animation: room-opening 1.7s var(--ease-out) backwards; }

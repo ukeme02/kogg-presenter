@@ -815,3 +815,84 @@ test('toolbar layout updates current output without replacing the slide and foll
  elements.get('displayUseSlide').click();
  assert.equal(JSON.parse(storage.get('cp_live')).outputLayout,null);
 });
+
+test('changing translation updates only visible Scripture and never replaces a blank, logo or song',async()=>{
+ const {elements,context,storage}=boot();
+ const tick=()=>new Promise(r=>setImmediate(r));
+ await tick();
+ const switchTo=async file=>{
+  const select=elements.get('translationSelect');
+  select.value=file;select.handlers.change[0]();await tick();
+  assert.equal(vm.runInContext('loadedBibleFile',context),file);
+ };
+ vm.runInContext('goLiveScripture({bookIdx:42,ch:3,vFrom:16,vTo:16})',context);
+ await switchTo('data/bsb.json');
+ assert.equal(JSON.parse(storage.get('cp_live')).scripture.translation,'data/bsb.json');
+ for(const mode of ['blank','logo','normal']){
+  if(mode==='normal')vm.runInContext("pushLive({mode:'normal',title:'Offering',slides:[{label:'Song',text:'A hymn'}],index:0})",context);
+  else vm.runInContext("pushLive({mode:'"+mode+"'})",context);
+  const before=storage.get('cp_live');
+  await switchTo(mode==='logo'?'data/bsb.json':'data/kjv.json');
+  assert.equal(storage.get('cp_live'),before);
+ }
+ assert.equal(elements.get('btnBookmarkScripture').disabled,true);
+});
+
+test('changing a search clears old clickable results and Escape cancels pending searches',async()=>{
+ const {elements,context,storage}=boot();await new Promise(r=>setImmediate(r));
+ const timers=new Set();
+ context.setTimeout=fn=>{timers.add(fn);return fn;};
+ context.clearTimeout=fn=>timers.delete(fn);
+ for(const [id,results,render] of [['quickGo','quickGoResults','renderQuickResults'],['bibleSearch','bibleResults','renderBibleSearch']]){
+  const field=elements.get(id),list=elements.get(results);
+  field.value='God so loved';vm.runInContext(render+'()',context);
+  assert.equal(list.hidden,false);
+  field.value='shepherd';field.handlers.input[0]({});
+  assert.equal(list.hidden,true);assert.equal(list.innerHTML,'');
+  assert.equal(timers.size,1);
+  field.handlers.keydown[0]({key:'Escape',preventDefault(){}});
+  assert.equal(timers.size,0);
+ }
+ const before=storage.get('cp_live');
+ elements.get('quickGoResults').handlers.click[0]({target:{closest:()=>({dataset:{i:'0'}})}});
+ assert.equal(storage.get('cp_live'),before);
+});
+
+test('Esc dismisses screen and Bible menus without resuming a blanked presentation',async()=>{
+ const {elements,context,storage}=boot();await new Promise(r=>setImmediate(r));
+ vm.runInContext("pushLive({mode:'blank'})",context);
+ const before=storage.get('cp_live');
+ elements.get('startGate').hidden=true;
+ for(const id of ['screenPicker','extraBiblePanel']){
+  elements.get(id).hidden=false;
+  vm.runInContext("handleOperatorKeydown({key:'Escape',target:{tagName:'BODY'},preventDefault(){}})",context);
+  assert.equal(elements.get(id).hidden,true);
+  assert.equal(storage.get('cp_live'),before);
+ }
+});
+
+test('unavailable secondary screens do not overwrite a working placement or open another output',async()=>{
+ const {elements,context,storage}=boot();await new Promise(r=>setImmediate(r));
+ const screen={left:0,top:0,width:1024,height:720};
+ context.window.getScreenDetails=async()=>({currentScreen:screen,screens:[screen]});
+ const before=storage.get('cp_settings');
+ await elements.get('btnAllScreens').handlers.click[0]();
+ assert.equal(storage.get('cp_settings'),before);
+ assert.match(elements.get('outputStatus').textContent,/No secondary screens/);
+});
+
+test('ambiguous Quick jump preserves the typed verse and requires a book and Enter before projection',async()=>{
+ const {elements,storage}=boot();await new Promise(r=>setImmediate(r));
+ const input=elements.get('bookSearch'),before=storage.get('cp_live');
+ const enter=()=>input.handlers.keydown[0]({key:'Enter',preventDefault(){}});
+ input.value='Jo 3:16';input.handlers.input[0]({inputType:'insertText'});enter();
+ const menu=elements.get('quickBookSug');
+ assert.equal(menu.hidden,false);
+ assert.match(menu.innerHTML,/John/);
+ assert.equal(storage.get('cp_live'),before);
+ menu.handlers.click[0]({target:{closest:()=>({dataset:{s:'42'}})}});
+ assert.equal(input.value,'John 3:16');
+ assert.equal(storage.get('cp_live'),before);
+ enter();
+ assert.equal(JSON.parse(storage.get('cp_live')).slides[0].label,'John 3:16');
+});

@@ -42,7 +42,7 @@
    detail:item.type==='scripture'&&bible?.provider?'Scripture':String(item.snippet||item.type).slice(0,120)
   }));
  }
- function quickList(value){return {kind:'quick',query:value,results:quickRows(findQuick(value))};}
+ function quickList(value){return {kind:'quick',edition:loadedBibleFile,query:value,results:quickRows(findQuick(value))};}
  function spokenQuick(values){
   const refs=new Map();
   let bookOnly='';
@@ -57,8 +57,8 @@
    refs.set(label,{label,type:'scripture',ref,picker:!parts.verse});
   }
   const [first]=refs.values();
-  if(!first)return {kind:'speech',query:values[0],matched:bookOnly,results:bookOnly?[]:quickRows(findQuick(values[0]))};
-  return {kind:'speech',query:values[0],matched:first.label,results:quickRows([...refs.values()].filter(item=>!item.picker))};
+  if(!first)return {kind:'speech',edition:loadedBibleFile,query:values[0],matched:bookOnly,results:bookOnly?[]:quickRows(findQuick(values[0]))};
+  return {kind:'speech',edition:loadedBibleFile,query:values[0],matched:first.label,results:quickRows([...refs.values()].filter(item=>!item.picker))};
  }
  async function bibleSearchResults(value,offset=0){
   if(!bible)throw Error('Open a Bible on the laptop first.');

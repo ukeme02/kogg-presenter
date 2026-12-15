@@ -17,17 +17,15 @@
     <button id="modeChip" class="mode-chip" title="Change work mode">…</button><button id="btnRestartBase" class="mode-chip" hidden title="Clear temporary Base work and restart. Saved libraries and offline downloads stay.">Restart Base</button>
   </div>
   <form class="quickgo" id="quickGoForm" role="search" autocomplete="off">
-    <input id="quickGo" type="search" autocomplete="off" name="presentation-search" aria-label="Find presentation content" data-bwignore="true" data-1pignore="true" data-lpignore="true" data-form-type="other" placeholder="Find scripture, remembered words or songs…  (/ to focus, Enter to present)">
-    <div id="quickGoResults" class="quickgo-results" hidden></div>
+    <input id="quickGo" type="search" role="combobox" aria-expanded="false" aria-controls="quickGoResults" aria-autocomplete="list" aria-keyshortcuts="/" title="Press / to search. Use the arrow keys to choose a result and Enter to present." autocomplete="off" name="presentation-search" aria-label="Find presentation content" data-bwignore="true" data-1pignore="true" data-lpignore="true" data-form-type="other" placeholder="Find a verse or song…">
+    <span id="quickGoStatus" role="status"></span>
+    <div id="quickGoResults" role="listbox" aria-label="Search results" class="quickgo-results" hidden></div>
   </form>
   <div class="quick-actions">
     <button id="btnBlank" class="ctrl warn" title="Blank screen (Alt+B)">Blank</button>
     <button id="btnLogo" class="ctrl" title="Logo screen (Alt+L)">Logo</button>
     <span id="outputStatus" class="hint" role="status" aria-live="polite"></span>
     <button id="btnOpenDisplay" class="ctrl primary" title="Open the display and connect to KOGG Presenter in OBS on Windows">Output</button>
-    <button id="btnDisplayLayout" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="displayLayoutDialog">Display layout</button>
-    <button id="btnConnectPhone" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="phoneRemoteDialog">Connect phone</button>
-    <button id="btnAppUpdate" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="appUpdateDialog">Refresh app</button>
     <button id="btnScreens" class="ctrl" type="button" aria-label="Send to screen" aria-controls="screenPicker" aria-expanded="false" title="Send to screen">🖥️</button>
     <div id="screenPicker" class="screen-picker" hidden>
       <p class="hint">Tap a screen to send the output there.</p>
@@ -36,12 +34,15 @@
       <button id="btnCloseOutput" type="button" class="screen-all screen-close">Close output window</button>
       <p class="hint">Presenter requests fullscreen on the other screen. If your browser blocks it, click the output once.</p>
     </div>
-    <button id="btnFloatEditToggle" class="ctrl" title="Open quick settings Explorer — text size, alignment, voice, theme, layout and mode">✏️</button>
+    <button id="btnFloatEditToggle" aria-label="Quick settings" aria-controls="floatEdit" aria-expanded="false" class="ctrl" title="Open quick settings Explorer — text size, alignment, voice, theme, layout and mode"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg></button>
+    <button id="btnDisplayLayout" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="displayLayoutDialog">Display layout</button>
+    <button id="btnConnectPhone" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="phoneRemoteDialog">Connect phone</button>
+    <button id="btnAppUpdate" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="appUpdateDialog">Refresh app</button>
   </div>
 </header>
 
-<nav class="tabs">
-  <button class="tab active" data-tab="scripture">Scripture</button>
+<nav class="tabs" aria-label="Presenter decks">
+  <button class="tab active" data-tab="scripture" aria-pressed="true">Scripture</button>
   <button class="tab" data-tab="songs">Lyrics</button>
   <button class="tab" data-tab="notes">Notes</button>
   <button class="tab" data-tab="slides">Slides</button>
@@ -125,7 +126,7 @@
 
         <div class="dock legacy-lookup" data-dock="quickgo">
           <div class="dock-head"><span class="grip"><i class="dock-ico">⚡</i>Quick jump</span></div>
-          <p class="hint dock-hint">Type <b>jn 3:16</b> / <b>ps 23:1-4</b> / <b>rom 8</b> — type three book letters, then chapter and verse. <b>→</b> accepts each step; <b>Enter</b> displays.</p>
+          <p class="hint dock-hint">Try <b>jn 3:16</b> or <b>ps 23:1-4</b>. Press <b>Enter</b> to present.</p>
           <form class="quickjump" id="quickJumpForm" role="search" autocomplete="off">
             <input id="bookSearch" type="search" autocomplete="off" name="scripture-reference" aria-label="Scripture reference" data-bwignore="true" data-1pignore="true" data-lpignore="true" data-form-type="other"
                    placeholder="Joh → 3 → 16 → Enter" aria-describedby="jumpHint" enterkeyhint="go">
@@ -140,9 +141,9 @@
 
         <div class="dock legacy-lookup" data-dock="search">
           <div class="dock-head"><span class="grip"><i class="dock-ico">🔎</i>Whole-Bible search</span></div>
-          <p class="hint dock-hint">Find verses by the words you remember — <i>"sheep hear my voice"</i>. Quotes = exact phrase.</p>
+          <p class="hint dock-hint">Use quotes for an exact phrase.</p>
           <form class="row" id="bibleSearchForm" role="search" autocomplete="off">
-            <input id="bibleSearch" type="search" aria-label="Search Bible words — no sign-in needed" autocomplete="off" name="verse-keywords" data-1pignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" placeholder='sheep hear my voice  ·  "no man cometh to the Father"'>
+            <input id="bibleSearch" type="search" aria-label="Search Bible words — no sign-in needed" autocomplete="off" name="verse-keywords" data-1pignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" placeholder='Words you remember…'>
             <button id="btnVoiceSearch" type="button" title="Speak the words you remember — Chrome/Edge, online">🎤</button>
           </form>
           <div id="bibleResults" class="search-results scroll" hidden></div>
@@ -424,19 +425,18 @@
     <div class="card tools-page" id="tools-account">
       <details class="group" open>
         <summary>☁️ Account &amp; Cloud Sync</summary>
-        <p class="hint">One account keeps your library on every device you sign in on. Everything still works without an account.</p>
+        <p class="hint">Sign in to sync your library across devices. Base and Local work without an account.</p>
         <div id="authNotConfigured" class="hint" style="color:var(--warn)">
-          Cloud sync isn't configured on this deployment yet. See README → “Enable cloud sync” (5-minute free setup with Supabase).
+          Sync is unavailable here. Use Local mode to save work on this device.
         </div>
         <form id="authForm" aria-label="Sync account sign-in" autocomplete="on">
-          <div class="safe-strip">🔒 Your sign-in is protected: sign-in uses Supabase; use HTTPS and verify the deployment’s library ownership policy.</div>
           <div class="row">
-            <label style="flex:2">Email (for sign-in and password reset only — never shared)<br><input id="authEmail" name="username" type="email" autocomplete="username" placeholder="you@church.org"></label>
+            <label style="flex:2">Email<br><input id="authEmail" name="username" type="email" autocomplete="username" placeholder="you@church.org"></label>
           </div>
           <div class="row">
             <label style="flex:2">Password<br><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="min. 6 characters"></label>
             <button id="btnShowPass" type="button" title="Show or hide password">Show</button>
-            <label id="authPass2Label" style="flex:2">Re-type password (when creating the account)<br><input id="authPass2" type="password" autocomplete="new-password" placeholder="same password again"></label>
+            <label id="authPass2Label" style="flex:2">Confirm password for a new account<br><input id="authPass2" type="password" autocomplete="new-password" placeholder="same password again"></label>
           </div>
           <div class="row" style="align-items:center">
             <button type="submit" id="btnSignIn" class="primary">Sign In</button>
@@ -491,31 +491,34 @@
     </div>
 
     <div class="card tools-page" id="tools-backup" hidden>
-      <div class="group-label">Extra</div>
-      <details class="group">
-        <summary>Voice Control</summary>
-        <p class="hint">Open the <b>⋯ menu</b> in the top bar and tap <b>🎤 Speak</b>, then just talk. Commands: <b>"next", "previous", "blank", "logo"</b>, or a scripture like
-          <b>"John three sixteen"</b> / <b>"Psalms twenty-three"</b>, or a song title. Say <b>"stop listening"</b> to turn it off.
-          Voice input uses the Web Speech API — works in Chrome/Edge and needs an internet connection (browser limitation, not KOGG).</p>
-      </details>
-      <details class="group">
-        <summary>Backup &amp; Restore</summary>
+      <details class="group" open>
+        <summary>Library backup</summary>
+        <p class="hint">Export saved songs, themes and service plans before changing devices. Keep a separate copy of your videos and photos.</p>
         <div class="row">
-          <button id="btnExport">Export Library (JSON)</button>
-          <button id="btnImport">Import Library</button>
+          <button id="btnExport">Export backup</button>
+          <button id="btnImport">Restore backup</button>
           <input id="importFile" type="file" accept="application/json" hidden>
         </div>
+      </details>
+      <details class="group">
+        <summary>Voice control</summary>
+        <p class="hint">Open Quick settings in the top bar and choose the microphone. Say “next”, “previous”, “blank” or “John three sixteen”. Say “stop listening” to finish.</p>
+        <p class="hint">Voice control can change Output immediately. For a preview first, use Speak on a connected phone and tap Go live. Recognition needs a supported browser and may need internet.</p>
       </details>
     </div>
 
     <div class="card tools-page" id="tools-help" hidden>
-      <div class="group-label">Help</div>
+      <details class="group" open>
+        <summary>Projector or TV</summary>
+        <p>Connect your second display and choose <b>Extend</b>. Open <b>Send to screen</b> (the monitor icon) and choose your projector. Allow screen access if asked.</p>
+        <p>For manual setup, select <b>Output</b>, move the new window to the projector and click once for fullscreen. Keep this operator window open.</p>
+        <p>Use <b>Display layout</b> to adjust lower thirds, position and transparency.</p>
+        <p><a href="setup.html#obs" target="_blank" rel="noopener">Set up OBS</a> · <a href="setup.html#phone-remote" target="_blank" rel="noopener">Connect a phone</a></p>
+      </details>
       <details class="group">
-        <summary>How the output works</summary>
-        <p><b>Output</b> opens <code>display.html</code> — the clean full-screen view for your projector.</p>
-        <p>• <b>Phone/tablet → projector:</b> mirror or cast the output screen (HDMI adapter or Chromecast), press ▶ Output, then rotate your phone to the display when you connect.</p>
-        <p>• <b>Laptop + projector:</b> open <code>display.html</code> in a Chrome window on the projector screen and this operator page on your laptop screen — they stay in sync automatically (same browser). Press F11 for full screen.</p>
-        <p>• Type a book name anywhere in Scripture to start Quick Jump. Keyboard shortcuts: <b>←/→</b> slides, <b>Alt+B</b> blank, <b>Alt+L</b> logo, <b>Esc</b> back to normal.</p>
+        <summary>Keyboard shortcuts</summary>
+        <p>Press <b>/</b> to search. Choose a result with ↑ or ↓ and press <b>Enter</b> to present. In Scripture, type a book name to start Quick jump.</p>
+        <p>Outside a text field, use <b>← / →</b> to change slides, <b>Alt+B</b> for Blank and <b>Alt+L</b> for Logo.</p>
       </details>
 
     </div>
@@ -568,31 +571,31 @@
     <div class="gate-head">
       <img src="icons/icon.svg" alt="">
       <div>
-        <h1>How do you want to work <span>today</span>?</h1>
-        <p class="gate-sub-line">Pick once — you can change it anytime from the top bar.</p>
+        <h1>Choose a <span>mode</span></h1>
+        <p class="gate-sub-line">Change modes anytime from the top bar.</p>
       </div>
     </div>
     <div class="gate-modes">
       <button class="gate-mode" data-mode="base">
         <span class="gate-ico">📖</span>
         <span class="gate-copy"><b>Base Mode</b>
-          <small>Open in your browser, wait for Ready offline, then present KJV, BSB, KJV Strong’s, Ibibio and 300 hymns without internet. No account or installation required.</small>
+          <small>Start a temporary session with four Bibles and 300 hymns. No sign-in.</small>
         </span>
         <span class="gate-go">Start →</span>
       </button>
       <button class="gate-mode" data-mode="sync">
         <span class="gate-ico">☁️</span>
         <span class="gate-copy"><b>Sync Mode</b>
-          <small>Sign in to bring songs, service plans with images and videos, themes and your logo to another device. Prepare it online before travelling offline.</small>
+          <small>Sign in to share songs, plans and themes across your devices.</small>
         </span>
         <span class="gate-go">Sign in →</span>
       </button>
       <button class="gate-mode" data-mode="local">
         <span class="gate-ico">💾</span>
         <span class="gate-copy"><b>Local Mode</b>
-          <small>Keep songs, schedules, Bibles and themes on this device. Optionally install an app icon. No account needed.</small>
+          <small>Save your library on this device without an account.</small>
         </span>
-        <span class="gate-go">Use this device →</span>
+        <span class="gate-go">Use Local →</span>
       </button>
     </div>
     <button id="btnGateLater" class="linklike">Decide later — open the console</button>
@@ -604,8 +607,7 @@
       <img src="icons/icon.svg" alt="">
       <div><h1>Sync Mode — <span>sign in</span></h1></div>
     </div>
-    <p class="hint">One free account keeps your whole library with you on every device. Everything still works without one.</p>
-    <div class="safe-strip">🔒 Your sign-in is protected: password stored hashed, connection over HTTPS.</div>
+    <p class="hint">Sign in to sync your saved library across devices.</p>
     <label class="gate-field">Email<br><input id="gateEmail" name="username" type="email" autocomplete="username" placeholder="you@church.org"></label>
     <label class="gate-field">Password<br>
       <span class="pass-wrap"><input id="gatePass" name="password" type="password" autocomplete="current-password" placeholder="min. 6 characters"><button type="button" id="btnGateShow" aria-pressed="false" title="Show or hide password">Show</button></span>

@@ -67,6 +67,8 @@
    $('remoteQuickPane').hidden=pane!=='quick';$('remoteScripturePane').hidden=pane!=='scripture';$('remoteLyricsPane').hidden=pane!=='lyrics';
    $('remoteBiblePane').hidden=pane!=='bible';
    if(pane==='scripture'&&!books)loadBooks();
+   if(pane==='bible'&&queuedBible)lookupBible(queuedBible.offset);
+   if(pane==='quick'&&queuedQuick!==null)runQuick();
    if(pane==='lyrics'&&!lyricResults.childElementCount)lookupLyrics();
   }
   async function loadBooks(){
@@ -234,6 +236,7 @@
   }
   function accept(data){
    if(!data?.kind)return;
+   if(data.edition && edition && data.edition!==edition)return;
    if(data.kind==='quick'&&data.query!==jumpInput.value.trim())return;
    if(data.kind==='lyrics'&&data.query!==lyricInput.value.trim())return;
    if(data.kind==='bible'&&(data.query!==bibleInput.value.trim()||data.edition!==edition))return;
@@ -267,10 +270,10 @@
   }
   tabs.forEach(tab=>tab.addEventListener('click',()=>openPane(tab.dataset.workspace)));
   jumpInput.addEventListener('input',()=>{
-   scope.clearTimeout(quickTimer);quickToken='';voiceAction='';queuedSpeech=null;quickResults.replaceChildren();renderBookSuggestions();quickTimer=scope.setTimeout(runQuick,230);
+   scope.clearTimeout(quickTimer);quickToken='';voiceAction='';queuedQuick=queuedSpeech=null;quickResults.replaceChildren();renderBookSuggestions();quickTimer=scope.setTimeout(runQuick,230);
   });
   bibleInput.addEventListener('input',()=>{
-   scope.clearTimeout(bibleTimer);bibleResults.replaceChildren();biblePage=null;bibleToken='';
+   scope.clearTimeout(bibleTimer);queuedBible=null;bibleResults.replaceChildren();biblePage=null;bibleToken='';
    $('remoteBibleLive').disabled=true;$('remoteBiblePrev').hidden=$('remoteBibleMore').hidden=true;
    bibleTimer=scope.setTimeout(()=>lookupBible(),270);
   });
@@ -285,7 +288,7 @@
    pickStep=pickStep==='verses'?'chapters':'books';renderPicker();pickGrid.scrollTop=0;
   });
   lyricInput.addEventListener('input',()=>{
-   scope.clearTimeout(lyricsTimer);lyricResults.replaceChildren();lyricsTimer=scope.setTimeout(lookupLyrics,230);
+   scope.clearTimeout(lyricsTimer);queuedLyrics=null;lyricResults.replaceChildren();lyricsTimer=scope.setTimeout(lookupLyrics,230);
   });
   $('remoteLyricsForm').addEventListener('submit',event=>{event.preventDefault();scope.clearTimeout(lyricsTimer);lookupLyrics();});
   $('remoteLyricsOnline').addEventListener('click',()=>{
@@ -308,7 +311,7 @@
   }
   function receiveSpeech(value,action='',alternatives=[]){
    if(action==='bible-find'&&searchTools){
-    openPane('bible');bibleInput.value=value;lookupBible();return;
+    queuedBible=null;bibleInput.value=value;openPane('bible');lookupBible();return;
    }
    openPane('quick');jumpInput.value=value;voiceAction=action;
    scope.clearTimeout(quickTimer);queuedSpeech=null;
@@ -325,8 +328,23 @@
    searchTools=state?.workspaceSearch===true;
    workspace.querySelector('[data-workspace=bible]').hidden=!searchTools;
    if(edition!==state?.bibleEdition){
-    edition=state?.bibleEdition;books=null;biblePage=null;bibleToken='';
-    bibleResults.replaceChildren();$('remoteBiblePrev').hidden=$('remoteBibleMore').hidden=true;
+    const hadEdition=!!edition;
+    edition=state?.bibleEdition;
+    // Clear the previous picker before enabling controls for a new edition.
+    books=book=chapter=biblePage=null;
+    pickStep='books';verses=[];quickToken=bibleToken='';
+    pickGrid.replaceChildren();quickResults.replaceChildren();bibleResults.replaceChildren();
+    $('remotePickBack').hidden=bookInput.hidden=$('remoteBiblePrev').hidden=$('remoteBibleMore').hidden=true;
+    $('remotePickTitle').textContent='Choose a book';
+    $('remotePickHint').textContent=edition?'Loading books…':'';
+    $('remoteBibleCoverage').textContent='Use quotes for an exact phrase.';
+    if(hadEdition){
+     scope.clearTimeout(bibleTimer);scope.clearTimeout(quickTimer);
+     queuedBible=queuedSpeech=queuedQuick=null;
+     if(!voiceAction && jumpInput.value.trim())queuedQuick=jumpInput.value.trim();
+     if(bibleInput.value.trim().length>=3)queuedBible={query:bibleInput.value.trim(),offset:0};
+     status(edition?'Bible changed. Review the new results.':'');
+    }
     renderBookSuggestions();
    }
    if(!searchTools&&pane==='bible')openPane('quick');

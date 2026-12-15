@@ -1,13 +1,15 @@
-"""Build the small native host and Inno installer from tracked runtime files.
+"""Build the standalone Windows app and Inno installer from tracked files.
 Prerequisites: pinned Zig 0.14.1 and Inno Setup 7.1.1 (official sources).
 python desktop/windows/build.py --iscc path/to/ISCC.exe
 No user data or untracked content enters the package.
 """
 from pathlib import Path
-import argparse, hashlib, json, re, shutil, struct, subprocess
+import argparse, hashlib, json, re, shutil, struct, subprocess, urllib.request, zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '0.1.7-preview'
+VERSION = '0.2.0-preview'
+ELECTRON = '45.7.0'
+ELECTRON_SHA256 = '911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82'
 WORK = ROOT / 'work/desktop-build'
 PACKAGE = WORK / 'package'
 parser = argparse.ArgumentParser()
@@ -48,6 +50,32 @@ subprocess.run(['node',str(ROOT/'scripts/verify-release.cjs'),str(stage),'--core
 png = (ROOT/'icons/icon-192.png').read_bytes()
 ico = struct.pack('<HHH',0,1,1)+struct.pack('<BBBBHHII',192,192,0,0,1,32,len(png),22)+png
 (PACKAGE/'kogg.ico').write_bytes(ico)
+
+runtime = PACKAGE / 'runtime'
+if runtime.exists():
+    assert runtime.resolve().is_relative_to(PACKAGE.resolve())
+    shutil.rmtree(runtime)
+asset = f'electron-v{ELECTRON}-win32-x64.zip'
+archive = WORK / 'runtime' / asset
+archive.parent.mkdir(exist_ok=True)
+if not archive.exists():
+    temporary = archive.with_suffix('.part')
+    urllib.request.urlretrieve(f'https://github.com/electron/electron/releases/download/v{ELECTRON}/{asset}', temporary)
+    temporary.replace(archive)
+with archive.open('rb') as stream:
+    if hashlib.file_digest(stream, 'sha256').hexdigest() != ELECTRON_SHA256:
+        raise RuntimeError(f'Electron checksum mismatch: {archive}')
+with zipfile.ZipFile(archive) as bundle:
+    bundle.extractall(runtime)
+(runtime / 'electron.exe').rename(runtime / 'KOGG Runtime.exe')
+(runtime / 'resources/default_app.asar').unlink(missing_ok=True)
+application = runtime / 'resources/app'
+application.mkdir()
+shutil.copy2(ROOT / 'desktop/windows/main.cjs', application / 'main.cjs')
+(application / 'package.json').write_text(json.dumps({
+    'name': 'kogg-presenter', 'productName': 'KOGG Presenter',
+    'version': VERSION, 'main': 'main.cjs'
+}), encoding='utf-8')
 manifest_version = VERSION.split('-')[0] + '.0'
 manifest = f'<?xml version="1.0"?><assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"><assemblyIdentity version="{manifest_version}" processorArchitecture="amd64" name="KOGG.Presenter" type="win32"/><trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security></trustInfo></assembly>'
 (WORK/'app.manifest').write_text(manifest)
@@ -60,6 +88,14 @@ run(args.zig,'cc','-target','x86_64-windows-gnu','-mcpu=baseline',
     '-Os','-Wall','-Wextra','-Werror',f'-DKOGG_RELEASE="{VERSION}"',
     ROOT/'desktop/windows/launcher.c',WORK/'app.res','-municode','-Wl,/subsystem:windows',
     '-lws2_32','-lwinhttp','-lshell32','-luser32','-o',PACKAGE/'KOGG Presenter.exe')
+update_flags = ['-target','x86_64-windows-gnu','-mcpu=baseline',
+                '-Os','-Wall','-Wextra','-Werror',f'-DKOGG_RELEASE="{VERSION}"']
+update_libraries = ['-lwinhttp','-lbcrypt','-lole32','-luuid','-lshell32','-luser32']
+run(args.zig,'cc',*update_flags,ROOT/'desktop/windows/update.c',WORK/'app.res',
+    '-municode','-Wl,/subsystem:windows',*update_libraries,'-o',PACKAGE/'KOGG Update.exe')
+run(args.zig,'cc',*update_flags,ROOT/'desktop/windows/test-update.c',
+    *update_libraries,'-o',WORK/'test-update.exe')
+run(WORK/'test-update.exe')
 shutil.copy2(ROOT/'desktop/windows/README.txt',PACKAGE/'README.txt')
 print('Packaged',len(names),'runtime files;',sum(p.stat().st_size for p in PACKAGE.rglob('*') if p.is_file()),'bytes expanded')
 if args.iscc:

@@ -8,6 +8,7 @@ void kogg_new_code(void);
 void kogg_revoke(void);
 void kogg_reader_key(char *out, unsigned size);
 void kogg_reader_count(int delta);
+void kogg_set_update_required(bool required);
 #ifndef KOGG_PORT
 #define KOGG_PORT 8767
 #endif

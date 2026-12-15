@@ -1,5 +1,5 @@
 /* KOGG Presenter â€” lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v179';
+const CACHE = 'kogg-presenter-v180';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
@@ -44,7 +44,7 @@ const ASSET_HASHES = {
   "./index.html": "30269eba1ddddabd0063235f26dec839f29ca2fde431c0cd6b416eae1d94000f",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
   "./landing.html": "914a51a43a9fb40d236ea38276cfacabeb3d78de3368253d9b17aea7e7b237a3",
-  "./setup.html": "b55b022818f547bb4a8b0d1f539f113f91d743d88c7c31118d4c371c751c96a1",
+  "./setup.html": "43d1c68ccdf113cebaaf44ec0e6c85ab81c12308a2cabec19c9702db0c65e8f3",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
@@ -77,7 +77,7 @@ const ASSET_HASHES = {
   "./js/sync.js": "2d8b2171615034e10c210930ae1955c2b214394eb0df97c0734c8de942d1146c",
   "./js/library.js": "ed35efdcb765fe982bf7769b85191cffb73e4bbc16999f21bcdddfb9c6cc9328",
   "./js/relay.js": "effcd13dce55c706a06aa43d20605d93d6043270eb73e38514657cbb7d45cf31",
-  "./js/obs-connect.js": "289a19a8f37c1aeb750070659f8ddab256137cf2102da847f3be85289aa6d6ce",
+  "./js/obs-connect.js": "5ed636453ce4a97eca9e7387b7ec43a4c69103e6afe335eb8019522e5c36878b",
   "./js/obs-receiver.js": "2cb3db5d4df1ac12cd162069191603576ea203bc497cbde99aa53494c3f0a5f6",
   "./js/offline.js": "9a3ef32e60745d5916a49f7b7fdbd10c82b65d8be6b95e147d3f31cc3c19d80d",
   "./js/scripture-tools.js": "fdbb160108a0dd53c2615971e920d925aa119eb6563ad409db420416641722f2",

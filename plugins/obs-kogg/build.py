@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'work/obs-build'
 WORK.mkdir(parents=True, exist_ok=True)
 SOURCES = ROOT / 'plugins/obs-kogg/src'
-VERSION = '0.1.9-preview'
+VERSION = '0.1.10-preview'
 parser = argparse.ArgumentParser()
 parser.add_argument('--dist', type=Path, default=ROOT / 'downloads')
 args = parser.parse_args()
@@ -45,8 +45,9 @@ def run(*args):
     subprocess.run([str(zig), *map(str,args)], cwd=ROOT, check=True)
 run('dlltool', '-d', WORK/'obs.def', '-l', WORK/'obs.lib', '-m', 'i386:x86-64')
 target_flags = ['-target', 'x86_64-windows-gnu', '-mcpu=baseline']
-common = [*target_flags, '-O2', '-Wall', '-Wextra', f'-DKOGG_RELEASE="{VERSION}"', '-I', WORK, '-I', include]
-run('cc', '-shared', *common, SOURCES/'plugin.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-luser32', '-o', WORK/'kogg-connect.dll')
+desktop = ROOT / 'desktop/windows'
+common = [*target_flags, '-O2', '-Wall', '-Wextra', f'-DKOGG_RELEASE="{VERSION}"', '-I', WORK, '-I', include, '-I', desktop]
+run('cc', '-shared', *common, SOURCES/'plugin.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-luser32', '-lshell32', '-luuid', '-o', WORK/'kogg-connect.dll')
 run('cc', *common, '-DKOGG_PORT=18767', SOURCES/'test-server.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-o', WORK/'kogg-test-server.exe')
 run('cc', *common, SOURCES/'test-module.c', WORK/'obs.lib', '-o', WORK/'kogg-test-module.exe')
 
@@ -70,12 +71,16 @@ for ref in re.findall(r'(?:src|href)="([^"]+)"', html):
     if not ref.startswith(('http:', 'https:', 'data:', '#')):
         assert (renderer/ref.split('?')[0]).is_file(), 'Missing renderer asset: '+ref
 (renderer/'files.txt').write_text('\n'.join(files)+'\n')
+run('cc', *common, '-DKOGG_CONNECT', desktop/'update.c', '-municode', '-Wl,/subsystem:windows',
+    '-lwinhttp', '-lbcrypt', '-lole32', '-luuid', '-lshell32', '-luser32', '-o', plugin/'data/KOGG Update.exe')
 (plugin/'bin/64bit').mkdir(parents=True, exist_ok=True)
 shutil.copy2(WORK/'kogg-connect.dll', plugin/'bin/64bit/kogg-connect.dll')
 shutil.copy2(ROOT/'plugins/obs-kogg/README.md', package/'README.md')
 # Include corresponding plugin source and exact browser renderer source.
 source = package/'source'
 shutil.copytree(ROOT/'plugins/obs-kogg', source, dirs_exist_ok=True)
+for file in ['update.c', 'update-process.h']:
+    shutil.copy2(desktop/file, source/'src'/file)
 with zipfile.ZipFile(headers) as z:
     (package/'COPYING.txt').write_bytes(z.read('obs-studio-32.0.2/COPYING'))
 # Build a small Windows installer with the verified payload embedded. No runtime dependency.

@@ -34,7 +34,10 @@ def operator_windows():
             title = ctypes.create_unicode_buffer(512)
             user32.GetWindowTextW(hwnd, title, len(title))
             if 'KOGG Presenter' in title.value and 'Operator' in title.value:
-                found.add(hwnd)
+                pid = wintypes.DWORD()
+                user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                found.add(pid.value)
         return True
 
     user32.EnumWindows.argtypes = [callback_type, wintypes.LPARAM]
@@ -45,14 +48,25 @@ def operator_windows():
 def check_window(executable, expected_version):
     existing = operator_windows()
     with tempfile.TemporaryDirectory(dir=work, prefix='launch-test-', ignore_cleanup_errors=True) as local:
-        profile = Path(local) / 'KOGG Presenter' / 'Browser'
+        profile = Path(local) / 'KOGG Presenter' / 'Desktop'
+        runtime = executable.parent / 'runtime' / 'KOGG Runtime.exe'
         process = subprocess.Popen([str(executable)], env={**os.environ, 'LOCALAPPDATA': local})
         try:
             deadline = time.monotonic() + 45
             while time.monotonic() < deadline:
                 if process.poll() is not None:
                     raise RuntimeError(f'Launcher exited before opening the app ({process.returncode & 0xffffffff:#010x})')
-                if (profile / 'Local State').is_file() and operator_windows() - existing:
+                windows = operator_windows() - existing
+                if (profile / 'Local Storage').is_dir() and windows:
+                    for pid in windows:
+                        # Confirm the shipped executable owns the actual operator window.
+                        query = subprocess.run(
+                            ['tasklist', '/fi', f'PID eq {pid}', '/fo', 'csv', '/nh'],
+                            capture_output=True, text=True, check=True)
+                        if f'"{runtime.name}","{pid}"' in query.stdout:
+                            break
+                    else:
+                        raise RuntimeError('The operator window does not belong to the bundled runtime')
                     break
                 time.sleep(.25)
             else:
@@ -63,7 +77,7 @@ def check_window(executable, expected_version):
                 assert json.load(conn.getresponse())['version'] == expected_version
             finally:
                 conn.close()
-            print('PASS: installed launcher opens its own operator window and creates a dedicated profile', flush=True)
+            print('PASS: installed launcher opens a standalone window with the included runtime and its own profile', flush=True)
         finally:
             if process.poll() is None:
                 subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'],

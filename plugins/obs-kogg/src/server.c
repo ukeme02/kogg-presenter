@@ -20,6 +20,7 @@ static SOCKET listener = INVALID_SOCKET;
 static HANDLE worker;
 static SRWLOCK lock = SRWLOCK_INIT;
 static volatile LONG running, readers;
+static bool update_required;
 static char root_path[2048], config_path[2048], writer_key[65], reader_key[65], pair_code[9];
 static char owner[65], *snapshot;
 static unsigned long revision;
@@ -47,6 +48,7 @@ bool kogg_pair_code(char *out,unsigned size) {
 }
 void kogg_reader_key(char *out,unsigned size) { snprintf(out,size,"%s",reader_key); }
 void kogg_reader_count(int delta) { InterlockedExchangeAdd(&readers,delta); }
+void kogg_set_update_required(bool required) { update_required=required; } /* Set before starting the listener. */
 void kogg_revoke(void) { AcquireSRWLockExclusive(&lock);if(!random_hex(writer_key,32))writer_key[0]=0;owner[0]=0;approval=APPROVAL_NONE;free(snapshot);snapshot=NULL;revision++;save_key();ReleaseSRWLockExclusive(&lock);kogg_new_code(); }
 static bool send_all(SOCKET s,const char *p,size_t n) { while(n){int count=send(s,p,(int)n,0);if(count<=0)return false;p+=count;n-=count;}return true; }
 static void reply(SOCKET s,int status,const char *type,const char *body,size_t size,const char *origin) {
@@ -143,7 +145,9 @@ static void handle(SOCKET s) {
  bool get=!strcmp(method,"GET"),post=!strcmp(method,"POST");char *query=strchr(path,'?');if(query)*query=0;
  AcquireSRWLockExclusive(&lock);
  bool writer=writer_key[0]&&!strncmp(auth,"Bearer ",7)&&equal(auth+7,writer_key),reader=!strncmp(auth,"Bearer ",7)&&equal(auth+7,reader_key);
- if(get&&!strcmp(path,"/v1/status")){char b[220];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"release\":\"" KOGG_RELEASE "\",\"sources\":%ld,\"hasState\":%s,\"connected\":%s,\"approval\":%s}",InterlockedCompareExchange(&readers,0,0),snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false",approve_output?"true":"false");json(s,200,b,origin);}
+ if(get&&!strcmp(path,"/v1/status")){char b[256];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"release\":\"" KOGG_RELEASE "\",\"sources\":%ld,\"hasState\":%s,\"connected\":%s,\"approval\":%s,\"updateRequired\":%s}",InterlockedCompareExchange(&readers,0,0),snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false",approve_output?"true":"false",update_required?"true":"false");json(s,200,b,origin);}
+ else if(post&&update_required&&!strncmp(path,"/v1/",4))
+  json(s,426,"{\"message\":\"Update KOGG Connect in OBS to resume output.\"}",origin);
  else if(post&&!strcmp(path,"/v1/approve"))handle_approval(s,origin,body,false);
  else if(post&&!strcmp(path,"/v1/approve/status"))handle_approval(s,origin,body,true);
  else if(post&&!strcmp(path,"/v1/pair")){

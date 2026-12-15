@@ -20,7 +20,7 @@
    let data={};try{data=await response.json();}catch{}
    if(!response.ok){const e=new Error(data.message||'OBS connection failed.');e.status=response.status;throw e;}return data;
   }finally{clearTimer(timeout);}}
-  function failure(error){if(error.status===401){enabled=false;token='';pairedWith='';save();status('OBS pairing was removed. Click Output to reconnect.');}else if(error.status===409)status('Another KOGG tab is connected. Disconnect it first.');else if(error.status===413)status('This presentation exceeds the OBS transfer limit. Use a smaller background or logo, then retry.');else status('Waiting for OBS. Open OBS and allow local-network access if your browser asks. Retrying automatically.');}
+  function failure(error){if(error.status===426){enabled=false;save();status('Update KOGG Connect in OBS, then click Output again.');}else if(error.status===401){enabled=false;token='';pairedWith='';save();status('OBS pairing was removed. Click Output to reconnect.');}else if(error.status===409)status('Another KOGG tab is connected. Disconnect it first.');else if(error.status===413)status('This presentation exceeds the OBS transfer limit. Use a smaller background or logo, then retry.');else status('Waiting for OBS. Open OBS and allow local-network access if your browser asks. Retrying automatically.');}
   async function publish(){if(!enabled||!token)return;latest++;if(pending)return pending;const epoch=stopped;
    pending=(async()=>{let sent=-1;while(enabled&&epoch===stopped&&sent!==latest){sent=latest;const packet=await snapshot();if(!enabled||epoch!==stopped)return;if(sent!==latest)continue;await request('state',packet);if(epoch===stopped)status('Connected to OBS · latest presentation sent.',true);}})().catch(e=>{if(epoch===stopped)failure(e);}).finally(()=>{pending=null;});return pending;
   }
@@ -54,6 +54,7 @@
      if(epoch!==stopped)return;
      detected=info.plugin==='kogg-connect';
      if(!detected||info.version!==1)throw new Error('Update KOGG Connect in OBS.');
+     if(info.updateRequired)throw new Error('Update KOGG Connect in OBS, then click Output again.');
      if(fromOutput&&!info.sources)throw new Error('Add KOGG Presenter in OBS Sources, then click Output again.');
      let paired,claimed=false;
      if(fromOutput&&token){

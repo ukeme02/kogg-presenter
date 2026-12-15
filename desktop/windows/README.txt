@@ -1,19 +1,21 @@
-KOGG Presenter for Windows - 0.1.7 preview
+KOGG Presenter for Windows - 0.2.0 preview
 Worship without Limits
 
 Install, open KOGG, choose Local, and start presenting. No account, Node,
 terminal command, or server setup is required. KJV, BSB, KJV Strong's,
 the full Ibibio Bible, the Strong's lexicon and 300 traditional hymns are included in the installer.
 
-Requires Windows 10/11 x64 and Microsoft Edge installed as its display
-engine. KOGG opens its own app window from the Start menu and works with
-your regular browser windows and tabs closed. Its core Bibles, hymns,
+Requires Windows 10/11 x64. KOGG opens from the Start menu with its own
+included rendering engine. Edge and Chrome are optional. Its core Bibles, hymns,
 Local library and Output work offline. This unsigned preview is available
 from the official KOGG GitHub release.
 
+Presenter checks for updates at startup. If a newer release is available,
+choose Yes to download and verify it, then complete Windows Setup. Startup
+continues offline when the update service is unreachable.
+
 Use Output to open the presentation window. Allow screen-management
-permission if offered for automatic extended-screen placement. Fullscreen
-and placement still depend on Edge and Windows permissions.
+permission if offered for automatic extended-screen placement.
 
 Choose Local to save songs, plans and imported media on this computer.
 Base keeps a temporary session. Sync requires an internet connection and
@@ -32,7 +34,8 @@ Optional Bible packs are not bundled. NLT and NIV connect online through KOGG wi
 chapters are loaded; NLT and NIV are not part of the offline Bible bundle. Service
 plans save references and fetch licensed text when presented. Anonymous
 usage reporting retries when the connection returns.
-Speech recognition availability and connectivity depend on Edge.
+Voice recognition availability varies by device. The phone remote can use
+voice recognition from a compatible phone.
 
 The small KOGG icon beside the Windows clock keeps local output available.
 Double-click to reopen KOGG; right-click > Quit after closing your output.
@@ -40,7 +43,8 @@ Installing an update requires quitting KOGG there first. No startup entry,
 Windows service, firewall exception or network-wide listener is installed.
 
 Uninstall from Windows Settings > Apps. Your Local/Sync browser profile is
-kept at %LOCALAPPDATA%\KOGG Presenter\Browser, so reinstalling retains work.
+kept at %LOCALAPPDATA%\KOGG Presenter\Desktop. The first standalone launch
+copies the Local library from the earlier KOGG browser profile.
 Export a library backup before moving computers. Uninstall does not erase
 that profile or touch the OBS plugin.
 

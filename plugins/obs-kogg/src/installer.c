@@ -8,7 +8,12 @@
 static int bool_obs_running(void) { HANDLE snap=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0);if(snap==INVALID_HANDLE_VALUE)return 1;PROCESSENTRY32W p={.dwSize=sizeof(p)};int found=0;if(Process32FirstW(snap,&p))do{if(!_wcsicmp(p.szExeFile,L"obs64.exe")){found=1;break;}}while(Process32NextW(snap,&p));CloseHandle(snap);return found; }
 static int fail(const wchar_t *message) { MessageBoxW(NULL,message,L"KOGG Connect",MB_OK|MB_ICONERROR);return 1; }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE prev,PWSTR args,int show) {
- (void)instance;(void)prev;(void)show;if(bool_obs_running())return fail(L"Close OBS before installing or removing KOGG Connect.");
+ (void)instance;(void)prev;(void)show;
+ while(bool_obs_running()){
+  if(wcscmp(args,L"/wait-obs"))return fail(L"Close OBS before installing or removing KOGG Connect.");
+  if(MessageBoxW(NULL,L"Close OBS, then select Retry to install the KOGG Connect update.",L"KOGG Connect",
+                 MB_RETRYCANCEL|MB_ICONINFORMATION|MB_SETFOREGROUND)!=IDRETRY)return 0;
+ }
  if(wcsstr(args,L"/uninstall"))return fail(L"To remove this preview, close OBS and delete only C:\\ProgramData\\obs-studio\\plugins\\kogg-connect. Your KOGG libraries are unaffected.");
  if(MessageBoxW(NULL,L"Install KOGG Connect preview for OBS 32 on Windows?\n\nThis adds the KOGG Presenter source and its offline display files.\n\nAfter restarting OBS, add KOGG Presenter in Sources and click Output in KOGG Presenter.",L"KOGG Connect setup",MB_YESNO|MB_ICONINFORMATION)!=IDYES)return 0;
  PWSTR program=NULL;if(FAILED(SHGetKnownFolderPath(&FOLDERID_ProgramData,0,NULL,&program)))return fail(L"Could not locate the Windows plugin folder.");

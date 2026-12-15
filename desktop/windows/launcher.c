@@ -1,5 +1,4 @@
-/* KOGG Presenter desktop: a bounded loopback file host, using installed Edge.
- * No LAN listener, runtime download, Node process or user server setup. */
+/* KOGG Presenter desktop: a bounded local file host with a bundled runtime. */
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 #include <windows.h>
@@ -10,13 +9,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include "update-process.h"
 #define PORT 8768
 #define TRAY (WM_APP+1)
-static wchar_t root[4096],edge[4096],profile[4096];
+static wchar_t root[4096],runtime[4200];
 static SOCKET listener=INVALID_SOCKET;
 static volatile LONG clients;
 static HWND window;
 static DWORD browser_pid;
+static HANDLE runtime_process;
 static BOOL CALLBACK focus_operator(HWND candidate,LPARAM found){DWORD pid=0;GetWindowThreadProcessId(candidate,&pid);wchar_t title[256];GetWindowTextW(candidate,title,256);if(pid==browser_pid&&IsWindowVisible(candidate)&&wcsstr(title,L"Operator")){if(IsIconic(candidate))ShowWindow(candidate,SW_RESTORE);SetForegroundWindow(candidate);*(BOOL*)found=TRUE;return FALSE;}return TRUE;}
 static NOTIFYICONDATAW tray;
 static int test_mode;
@@ -67,16 +68,64 @@ static DWORD WINAPI client(void *param){SOCKET s=(SOCKET)(UINT_PTR)param;char h[
  done:closesocket(s);InterlockedDecrement(&clients);return 0;
 }
 static DWORD WINAPI serve(void *unused){(void)unused;for(;;){SOCKET s=accept(listener,NULL,NULL);if(s==INVALID_SOCKET)break;if(InterlockedIncrement(&clients)>24){InterlockedDecrement(&clients);closesocket(s);continue;}DWORD timeout=3000;setsockopt(s,SOL_SOCKET,SO_RCVTIMEO,(char*)&timeout,sizeof(timeout));setsockopt(s,SOL_SOCKET,SO_SNDTIMEO,(char*)&timeout,sizeof(timeout));HANDLE t=CreateThread(NULL,0,client,(void*)(UINT_PTR)s,0,NULL);if(t)CloseHandle(t);else{closesocket(s);InterlockedDecrement(&clients);}}return 0;}
-static BOOL locate_edge(void){const wchar_t *vars[]={L"ProgramFiles(x86)",L"ProgramFiles",L"LOCALAPPDATA"};for(unsigned i=0;i<3;i++){wchar_t base[3500];if(GetEnvironmentVariableW(vars[i],base,3500)){swprintf(edge,4096,L"%ls\\Microsoft\\Edge\\Application\\msedge.exe",base);if(GetFileAttributesW(edge)!=INVALID_FILE_ATTRIBUTES)return TRUE;}}return FALSE;}
-static void open_app(void){if(test_mode)return;BOOL focused=FALSE;if(browser_pid)EnumWindows(focus_operator,(LPARAM)&focused);if(focused)return;wchar_t args[9000];swprintf(args,9000,L"\"%ls\" --user-data-dir=\"%ls\" --start-maximized --no-first-run --disable-first-run-ui --disable-sync --no-default-browser-check --app=http://127.0.0.1:8768/index.html",edge,profile);STARTUPINFOW si={.cb=sizeof(si)};PROCESS_INFORMATION pi;if(CreateProcessW(edge,args,NULL,NULL,FALSE,0,NULL,root,&si,&pi)){browser_pid=pi.dwProcessId;CloseHandle(pi.hThread);CloseHandle(pi.hProcess);}else MessageBoxW(NULL,L"Could not open Microsoft Edge. Check that Edge is installed and try again.",L"KOGG Presenter",MB_OK|MB_ICONERROR);}
+static BOOL CALLBACK close_runtime_window(HWND candidate, LPARAM unused)
+{
+ (void)unused;
+ DWORD pid=0;
+ GetWindowThreadProcessId(candidate,&pid);
+ if(pid==browser_pid&&IsWindowVisible(candidate))PostMessageW(candidate,WM_CLOSE,0,0);
+ return TRUE;
+}
+static void open_app(void)
+{
+ if(test_mode)return;
+ if(runtime_process){
+  if(WaitForSingleObject(runtime_process,0)==WAIT_TIMEOUT){
+   BOOL focused=FALSE;
+   EnumWindows(focus_operator,(LPARAM)&focused);
+   return;
+  }
+  CloseHandle(runtime_process);
+  runtime_process=NULL;
+ }
+ wchar_t args[4300];
+ swprintf(args,4300,L"\"%ls\"",runtime);
+ STARTUPINFOW startup={.cb=sizeof(startup)};
+ PROCESS_INFORMATION child;
+ if(CreateProcessW(runtime,args,NULL,NULL,FALSE,0,NULL,root,&startup,&child)){
+  browser_pid=child.dwProcessId;
+  runtime_process=child.hProcess;
+  CloseHandle(child.hThread);
+ }else MessageBoxW(NULL,L"Could not start the bundled KOGG engine. Run the KOGG Presenter installer again.",L"KOGG Presenter",MB_OK|MB_ICONERROR);
+}
 static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM wp,LPARAM lp){if(msg==WM_APP+2){open_app();return 0;}if(msg==TRAY){if(lp==WM_LBUTTONDBLCLK)open_app();if(lp==WM_RBUTTONUP||lp==WM_CONTEXTMENU){POINT p;GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,L"Open KOGG Presenter");AppendMenuW(menu,MF_STRING,2,L"Quit KOGG Presenter");SetForegroundWindow(w);int item=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,w,NULL);DestroyMenu(menu);if(item==1)open_app();if(item==2&&MessageBoxW(w,L"Quit KOGG Presenter?\n\nClose your presentation and output windows first. Saved Local and Sync work stays on this device.",L"KOGG Presenter",MB_YESNO|MB_ICONQUESTION)==IDYES)DestroyWindow(w);}return 0;}if(msg==WM_DESTROY){Shell_NotifyIconW(NIM_DELETE,&tray);closesocket(listener);PostQuitMessage(0);return 0;}return DefWindowProcW(w,msg,wp,lp);}
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE prev,PWSTR args,int show){(void)prev;(void)show;test_mode=wcsstr(args,L"--test-host")!=NULL;
  HANDLE mutex=CreateMutexW(NULL,TRUE,L"Local\\KOGGPresenterDesktop8768");if(GetLastError()==ERROR_ALREADY_EXISTS){HWND other=FindWindowW(L"KOGGPresenterDesktop",NULL);if(other)PostMessageW(other,WM_APP+2,0,0);CloseHandle(mutex);return 0;}
- GetModuleFileNameW(NULL,root,4096);wchar_t *end=wcsrchr(root,L'\\');if(!end)return 1;*end=0;wchar_t local[3500];GetEnvironmentVariableW(L"LOCALAPPDATA",local,3500);swprintf(profile,4096,L"%ls\\KOGG Presenter\\Browser",local);
- if(!test_mode&&!locate_edge()){MessageBoxW(NULL,L"This lightweight edition uses Microsoft Edge, normally included with Windows 10 and 11. Install Edge before using KOGG on this computer. KOGG does not download a browser automatically.",L"Microsoft Edge required",MB_OK|MB_ICONINFORMATION);return 2;}
+ GetModuleFileNameW(NULL,root,4096);wchar_t *end=wcsrchr(root,L'\\');if(!end)return 1;*end=0;
+ swprintf(runtime,4200,L"%ls\\runtime\\KOGG Runtime.exe",root);
+ if(!test_mode){
+  if(GetFileAttributesW(runtime)==INVALID_FILE_ATTRIBUTES){
+   MessageBoxW(NULL,L"The bundled KOGG engine is missing. Run the KOGG Presenter installer again.",L"KOGG Presenter",MB_OK|MB_ICONERROR);
+   CloseHandle(mutex);
+   return 2;
+  }
+  wchar_t updater[4200];
+  swprintf(updater,4200,L"%ls\\KOGG Update.exe",root);
+  if(kogg_run_updater(updater,L"--check",6000)==10){
+   CloseHandle(mutex);
+   kogg_run_updater(updater,L"--install",0);
+   return 0;
+  }
+ }
  WSADATA data;if(WSAStartup(MAKEWORD(2,2),&data))return 3;listener=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);BOOL exclusive=TRUE;setsockopt(listener,SOL_SOCKET,SO_EXCLUSIVEADDRUSE,(char*)&exclusive,sizeof(exclusive));struct sockaddr_in addr={0};addr.sin_family=AF_INET;addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);addr.sin_port=htons(PORT);
  if(bind(listener,(struct sockaddr*)&addr,sizeof(addr))||listen(listener,24)){if(!test_mode)MessageBoxW(NULL,L"KOGG could not open its private local address (port 8768). Close another KOGG desktop session and retry. Your saved library has not changed.",L"KOGG Presenter",MB_OK|MB_ICONERROR);return 4;}
  WNDCLASSW wc={0};wc.lpfnWndProc=proc;wc.hInstance=instance;wc.lpszClassName=L"KOGGPresenterDesktop";RegisterClassW(&wc);window=CreateWindowW(wc.lpszClassName,L"KOGG Presenter",0,0,0,0,0,NULL,NULL,instance,NULL);if(!window)return 5;
  tray.cbSize=sizeof(tray);tray.hWnd=window;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;tray.uCallbackMessage=TRAY;tray.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(1));wcscpy(tray.szTip,L"KOGG Presenter - double-click to open; right-click to quit");if(!test_mode)Shell_NotifyIconW(NIM_ADD,&tray);
- HANDLE thread=CreateThread(NULL,0,serve,NULL,0,NULL);if(!thread)return 6;CloseHandle(thread);open_app();MSG msg;while(GetMessageW(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}CloseHandle(mutex);return 0;
+ HANDLE thread=CreateThread(NULL,0,serve,NULL,0,NULL);if(!thread)return 6;CloseHandle(thread);open_app();MSG msg;while(GetMessageW(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
+ if(runtime_process){
+  EnumWindows(close_runtime_window,0);
+  WaitForSingleObject(runtime_process,5000);
+  CloseHandle(runtime_process);
+ }
+ CloseHandle(mutex);return 0;
 }

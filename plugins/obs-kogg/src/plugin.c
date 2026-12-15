@@ -1,15 +1,43 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <shlobj.h>
 #include <obs-module.h>
 #include <stdio.h>
 #include "server.h"
+#include "update-process.h"
 OBS_DECLARE_MODULE()
 MODULE_EXPORT const char *obs_module_name(void) { return "KOGG Connect"; }
 MODULE_EXPORT const char *obs_module_description(void) { return "Local offline presentation source for KOGG Presenter"; }
 MODULE_EXPORT const char *obs_module_author(void) { return "KOGG MEDIA (Africa)"; }
 typedef struct { obs_source_t *self,*browser; } kogg_source;
 static bool ready;
+static bool update_required, manual_install;
+static wchar_t updater[4096];
+
+static void find_updater(void)
+{
+ char *file=obs_module_file("KOGG Update.exe");
+ if(file)MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,file,-1,updater,4096);
+ bfree(file);
+ if(!updater[0])return;
+ for(wchar_t *p=updater;*p;++p)if(*p==L'/')*p=L'\\';
+ wchar_t system[MAX_PATH];
+ const wchar_t suffix[]=L"\\obs-studio\\plugins\\kogg-connect\\data\\KOGG Update.exe";
+ manual_install=true;
+ if(SUCCEEDED(SHGetFolderPathW(NULL,CSIDL_COMMON_APPDATA,NULL,SHGFP_TYPE_CURRENT,system))
+    && wcslen(system)+wcslen(suffix)<MAX_PATH){
+  wcscat(system,suffix);
+  manual_install=_wcsicmp(updater,system)!=0;
+ }
+}
+
+static bool install_update(obs_properties_t *props,obs_property_t *property,void *unused)
+{
+ (void)props;(void)property;(void)unused;
+ kogg_run_updater(updater,manual_install?L"--install --manual":L"--install",0);
+ return false;
+}
 static BOOL CALLBACK dismiss_prompt(HWND window,LPARAM unused) {
  (void)unused;
  wchar_t name[16];
@@ -95,14 +123,24 @@ static bool revoke(obs_properties_t *props,obs_property_t *p,void *unused) {
 }
 static obs_properties_t *properties(void *data) {
  (void)data;obs_properties_t *p=obs_properties_create();obs_properties_add_text(p,"help","Click Output in KOGG Presenter and approve the first connection. Use this code in Stream only if you need to pair manually.",OBS_TEXT_INFO);char code[100];kogg_pair_code(code,sizeof(code));obs_properties_add_text(p,"pair",code,OBS_TEXT_INFO);
+ if(updater[0]){
+  if(update_required)obs_properties_add_text(p,"update_needed","KOGG Connect requires an update before it can receive slides.",OBS_TEXT_INFO);
+  obs_properties_add_button(p,"update",update_required?"Install required update":"Check for updates",install_update);
+ }
  obs_properties_add_button(p,"copycode","Copy pairing code",copy_code);obs_properties_add_button(p,"newcode","New pairing code",new_code);obs_properties_add_button(p,"revoke","Disconnect and forget all presenters",revoke);
  obs_property_t *feed=obs_properties_add_list(p,"feed","Source content",OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_STRING);obs_property_list_add_string(feed,"Presentation","full");obs_property_list_add_string(feed,"Separate broadcast","broadcast");obs_property_list_add_string(feed,"Name tags and notices only","alerts");
  obs_properties_add_text(p,"hint","Set background, transparency and lower-third position in KOGG Presenter under Display layout. Reuse this source in other scenes with Add existing.",OBS_TEXT_INFO);return p;
 }
 static struct obs_source_info source={.id="kogg_presenter",.type=OBS_SOURCE_TYPE_INPUT,.output_flags=OBS_SOURCE_VIDEO|OBS_SOURCE_CUSTOM_DRAW|OBS_SOURCE_DO_NOT_DUPLICATE,.get_name=name,.create=create,.destroy=destroy,.get_width=width,.get_height=height,.get_defaults=defaults,.get_properties=properties,.update=update,.video_render=render,.enum_active_sources=enumerate,.icon_type=OBS_ICON_TYPE_BROWSER};
 bool obs_module_load(void) {
+ find_updater();
+ update_required=kogg_run_updater(updater,manual_install?L"--check --manual":L"--check",6000)==10;
+ kogg_set_update_required(update_required);
  char *root=obs_module_file("renderer"),*folder=obs_module_config_path(""),*config=obs_module_config_path("connection.json");
  if(folder){wchar_t wide[2048];MultiByteToWideChar(CP_UTF8,0,folder,-1,wide,2048);CreateDirectoryW(wide,NULL);}ready=root&&config&&kogg_server_start(root,config,approve_output);bfree(root);bfree(folder);bfree(config);
- if(!ready){blog(LOG_ERROR,"[KOGG] Could not start local connection on port %d",KOGG_PORT);return false;}obs_register_source(&source);return true;
+ if(!ready){blog(LOG_ERROR,"[KOGG] Could not start local connection on port %d",KOGG_PORT);return false;}
+ obs_register_source(&source);
+ if(update_required)install_update(NULL,NULL,NULL);
+ return true;
 }
 void obs_module_unload(void) { if(ready)kogg_server_stop();ready=false; }

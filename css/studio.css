@@ -214,3 +214,17 @@ body #btnGateLater{font-size:13px;text-decoration:none;font-weight:690}
   body #tab-tools .tools-page>details.group{padding:10px}
   #tab-tools .tools-page input{max-width:100%}
 }
+
+body .docks .splitter{margin:0 auto 4px;width:64px;height:10px;max-width:100%;background:linear-gradient(var(--hairline),var(--hairline)) center/34px 3px no-repeat}
+body .docks .splitter:hover{background-image:linear-gradient(var(--accent),var(--accent))}
+body main #versionChips{gap:4px;padding-right:10px}
+body main #versionChips .vchip{min-height:27px;padding:5px 8px;font-size:11px}
+body main .title-slide-row.selected{background:var(--soft);color:var(--blue-ink)}
+body main .title-library>.row button{font-size:12px;padding:8px 10px}
+body main .title-slide-row small{min-width:1.35em}
+body main .title-slide-row>button:first-child{color:var(--text)}
+body main .title-slide-row button[data-slide-display]{color:var(--blue-ink)}
+@media(max-width:650px){
+ body main .title-slide-list{flex:0 1 auto;min-height:95px;max-height:245px}
+ body main .title-slide-list>.title-slide-row{min-height:46px}
+}

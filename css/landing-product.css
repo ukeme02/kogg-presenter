@@ -404,3 +404,6 @@
 .product-site .guide-downloads li{background:var(--soft)}
 .product-site .guide-content{gap:clamp(22px,4vw,60px)}
 @media(prefers-reduced-transparency:reduce){.product-site .site-header,.product-site .setup-guides details,.product-site .guide-jumps a{background:var(--surface);backdrop-filter:none}}
+
+html:not(.dark) body.guide-page.product-site{--paper:#f5f7fb;--ink:#131f38;--accent:#1856c5;--surface:#fff;--line:#16386b22}
+@media(max-width:760px){.guide-page .guide-jumps{display:none}.guide-page .guide-content{grid-template-columns:minmax(0,1fr)}}

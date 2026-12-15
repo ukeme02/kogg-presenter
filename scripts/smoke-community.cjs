@@ -62,7 +62,24 @@ async function smokeCommunity(browser,origin) {
   await featured.locator('.hub-card').click();
   await hub.locator('#hubPreview .hub-slide-sample').waitFor();
   assert.equal(await hub.locator('#hubPreview .hub-slide-sample li').count(),8);
+  const deeper=await hub.locator('#hubPreview a.hub-primary').getAttribute('href');
   await hub.locator('#hubPreview form button').click();
+  const workspace=await context.newPage();
+  await workspace.setViewportSize({width:1366,height:768});
+  await workspace.goto(new URL(deeper,hub.url()).href);
+  await workspace.locator('#startGate [data-mode=base]').click();
+  await workspace.locator('#btnInstallCommunityPack').click();
+  await workspace.waitForFunction(()=>document.querySelector('#communityInstallStatus').textContent.includes('slides added'));
+  await workspace.locator('#communityInstallDialog button[type=submit]').click();
+  assert.equal(await workspace.locator('#titleSlideList .title-slide-row').count(),12);
+  for(const width of [1366,390]){
+   await workspace.setViewportSize({width,height:768});
+   assert.ok(await workspace.locator('.title-slide-row').evaluateAll(rows=>rows.every(row=>row.offsetHeight>=44)));
+   assert.ok(await workspace.locator('#titleSlideList').evaluate(list=>list.clientHeight>90));
+   await workspace.locator('[data-slide-select]').last().click();
+   assert.equal(await workspace.locator('#slidesTitle').inputValue(),'Peace be with you');
+  }
+  await workspace.close();
   await hub.getByRole('button',{name:'Browse',exact:true}).click();
   await hub.getByRole('button',{name:/Fixture service deck/}).waitFor();
   assert.equal(await hub.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

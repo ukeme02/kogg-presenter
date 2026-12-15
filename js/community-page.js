@@ -30,34 +30,139 @@
   const items=count?count+' '+item+(count===1?'':'s'):'';
   return [row.contributor,row.language,items].filter(Boolean).join(' · ');
  }
+ const savedKey='kogg-community-saved',activityStatus=$('hubActivityStatus');
+ let saved=[];
+ try{saved=JSON.parse(localStorage.getItem(savedKey)||'[]').filter(library.parseReference).slice(0,80);}catch{}
+ const refOf=row=>row.kind+':'+row.id;
+ const totals=new Map(),busy=new Set();
+ let activityGeneration=0;
+ function updateActions(){
+  for(const bar of document.querySelectorAll('[data-activity]')){
+   const ref=bar.dataset.activity, stats=totals.get(ref), selected=saved.includes(ref);
+   const [heart,downloads,save]=bar.children;
+   heart.hidden=downloads.hidden=!stats;
+   if(stats){
+    heart.textContent=(stats.mine?'♥ ':'♡ ')+stats.likes;
+    heart.setAttribute('aria-pressed',String(stats.mine));
+    heart.setAttribute('aria-label',(stats.mine?'Unlike':'Like')+' pack, '+stats.likes+' likes');
+    heart.title=stats.mine?'Remove like':session?'Like this pack':'Sign in to like';
+    heart.disabled=busy.has(ref);
+    downloads.textContent='↓ '+stats.downloads;
+    downloads.title='Downloads · one per browser each day';
+    downloads.setAttribute('aria-label',stats.downloads+' downloads');
+   }
+   save.textContent=selected?'✓ Saved':'＋ Save';
+   save.setAttribute('aria-pressed',String(selected));
+   save.title=selected?'Remove from this device’s saved list':'Save on this device';
+  }
+ }
+ async function loadActivity(refs){
+  const owner=session, version=activityGeneration;
+  const keys=Array.from(new Set(refs));
+  for(let start=0;start<keys.length;start+=32){
+   try{
+    const rows=await library.activity(keys.slice(start,start+32),owner?.client);
+    if(owner!==session||version!==activityGeneration)return;
+    for(const row of rows)if(!busy.has(row.pack_ref))totals.set(row.pack_ref,row);
+    updateActions();
+   }catch{return;} // A pack stays usable even if activity is offline.
+  }
+ }
+ function resetActivity(){
+  activityGeneration++;totals.clear();updateActions();
+  loadActivity([...document.querySelectorAll('[data-activity]')].map(bar=>bar.dataset.activity));
+ }
+ async function toggleLike(ref,feedback){
+  if(!session){openAuth();return;}
+  if(busy.has(ref)||!totals.has(ref))return;
+  const owner=session;
+  busy.add(ref);updateActions();feedback.textContent='';
+  try{
+   const [result]=await library.activity([ref],owner.client,{liked:!totals.get(ref).mine});
+   if(owner!==session)return;
+   if(!result)throw Error('This pack is no longer available.');
+   totals.set(ref,result);
+  }catch{if(owner===session)feedback.textContent='Like could not be saved. Please try again.';}
+  finally{busy.delete(ref);updateActions();}
+ }
+ function socialBar(row,feedback=activityStatus){
+  const bar=element('div','','hub-social'),ref=refOf(row);
+  bar.dataset.activity=ref;
+  const heart=action('',()=>toggleLike(ref,feedback),'hub-like');
+  const downloads=element('span','','hub-download-count');
+  downloads.setAttribute('role','img');heart.hidden=downloads.hidden=true;
+  const save=action('＋ Save',()=>{
+   const chosen=saved.includes(ref);
+   if(!chosen&&saved.length>=80){feedback.textContent='Remove a saved pack before adding another.';return;}
+   const next=chosen?saved.filter(value=>value!==ref):[ref,...saved];
+   try{localStorage.setItem(savedKey,JSON.stringify(next));}
+   catch{feedback.textContent='Allow storage to save packs on this device.';return;}
+   saved=next;updateActions();
+   if(view==='saved')refresh();
+   feedback.textContent=chosen?'Removed from Saved.':'Saved on this device.';
+  },'hub-save');
+  bar.append(heart,downloads,save);
+  return bar;
+ }
+ function downloadPack(pack){
+  library.download(library.fileFor(pack),pack.title);
+  const ref=refOf(pack),owner=session;
+  library.activity([ref],owner?.client,{download_id:library.downloadEvent(ref)}).then(([result])=>{
+   if(!result||owner!==session)return;
+   const current=totals.get(ref);
+   totals.set(ref,current?{...current,downloads:result.downloads}:result);updateActions();
+  }).catch(()=>{});
+ }
  function newCard(row,scope) {
   const card=action('',()=>openPreview(row,scope),'hub-card');
   card.dataset.category=row.kind;
-  const description=element('span',row.description,'hub-copy');
-  card.append(element('span',library.kinds[row.kind].label+(scope!=='browse'?' · '+row.status:''),'hub-category'),
-   element('strong',row.title),description,element('span',details(row),'hub-meta'));
-  return card;
+  if(scope==='browse'){
+   const artwork=element('span',row.studio?row.pack.deck.items[0].title:
+    {template:'Aa',bible:'Genesis',hymns:'♪'}[row.kind],'pack-cover');
+   artwork.setAttribute('aria-hidden','true');
+   if(row.studio){
+    const style=row.pack.deck.shared;
+    artwork.style.background=window.KOGGSlides.backgrounds[style.background];
+    artwork.style.color=style.textColor;
+   }
+   card.append(artwork);
+  }
+  card.append(element('span',row.studio?'KOGG Studio · Template':library.kinds[row.kind].label+(scope!=='browse'?' · '+row.status:''),'hub-category'),
+   element('strong',row.title),element('span',row.description,'hub-copy'),element('span',details(row),'hub-meta'));
+  if(scope!=='browse')return card;
+  const tile=element('article','','hub-tile');
+  tile.append(card,socialBar(row));return tile;
  }
  function listTitle() {
-  $('hubLibraryTitle').textContent={browse:'Browse packs',mine:'My submissions',review:'Review queue'}[view];
+  $('hubLibraryTitle').textContent={browse:'Browse packs',saved:'Saved on this device',mine:'My submissions',review:'Review queue'}[view];
   $('hubFilters').hidden=view!=='browse';
   for(const button of views)button.setAttribute('aria-pressed',String(button.dataset.view===view));
  }
  async function refresh(append=false) {
   clearTimeout(timer);request?.abort();
   const current=request=new AbortController(), selected=view;
-  if(!append){offset=0;records.replaceChildren();}
+  const isSaved=selected==='saved',isPublic=selected==='browse'||isSaved;
+  const query=isSaved?'':$('hubSearch').value, kind=isSaved?'all':category;
+  if(!append){
+   offset=0;records.replaceChildren();activityStatus.textContent='';
+   if(isPublic){
+    const decks=library.featured(kind,query).filter(row=>!isSaved||saved.includes(refOf(row)));
+    for(const deck of decks)records.append(newCard(deck,'browse'));
+    updateActions();loadActivity(decks.map(refOf));
+   }
+  }
   $('hubMore').hidden=true;status.textContent='Loading packs…';
   try{
-   const rows=selected==='browse'
-    ?await library.catalog({kind:category,query:$('hubSearch').value,offset,signal:current.signal})
+   const rows=isPublic
+    ?await library.catalog({kind,query,offset,signal:current.signal,saved:isSaved?saved:null})
     :await library.inbox(session.client,selected,offset,current.signal);
    if(current.signal.aborted)return;
    const visible=rows.slice(0,library.pageSize);
-   for(const row of visible)records.append(newCard(row,selected));
+   for(const row of visible)if(!isSaved||saved.includes(refOf(row)))records.append(newCard(row,isPublic?'browse':selected));
+   if(isPublic){updateActions();loadActivity(visible.map(refOf));}
    offset+=visible.length;
    $('hubMore').hidden=rows.length<=library.pageSize;
-   status.textContent=records.childElementCount?'':{browse:'No packs match your search.',mine:'Your submitted packs will appear here.',review:'No packs are waiting for review.'}[selected];
+   status.textContent=records.childElementCount?'':{browse:'No packs match your search.',saved:'Save a pack to find it here. Downloads are separate.',mine:'Your submitted packs will appear here.',review:'No packs are waiting for review.'}[selected];
   }catch(error){
    if(current.signal.aborted)return;
    status.replaceChildren(document.createTextNode(error.message+' '),action('Retry',()=>refresh(append)));
@@ -88,7 +193,7 @@
    return box;
   }
   const list=element('ul','','hub-slide-sample'),{deck}=resource.pack;
-  for(const slide of deck.items.slice(0,6)){
+  for(const slide of deck.items){
    const style=window.KOGGSlides.style(deck.uniform?deck.shared:slide.style), item=element('li',slide.title);
    item.style.background=window.KOGGSlides.backgrounds[style.background];item.style.color=style.textColor;item.style.fontFamily=style.font;
    list.append(item);
@@ -114,9 +219,9 @@
    if(pack.status==='approved'){
     const ref=pack.kind+':'+pack.id;
     actions.append(link('Use in Presenter','index.html?community='+encodeURIComponent(ref),'hub-button hub-primary'),
-     action('Download file',()=>library.download(library.fileFor(pack),pack.title)),
+     action('Download file',()=>downloadPack(pack)),
      action('Copy pack link',async()=>{
-      const address=new URL('community.html',location.href);address.searchParams.set('pack',ref);
+      const address=new URL('community.html',location.protocol==='https:'?location.href:'https://kogg-presenter.pages.dev/');address.searchParams.set('pack',ref);
       try{
        await navigator.clipboard.writeText(address.href);$('hubPreviewStatus').textContent='Pack link copied.';
       }catch{
@@ -125,13 +230,17 @@
       }
      }));
    }
-   if(owner?.canReview&&owner===session) {
+   if(!pack.studio&&owner?.canReview&&owner===session) {
     if(pack.status!=='approved')actions.append(action('Approve and publish',button=>review(pack,'approved',owner,button)));
     if(pack.status!=='declined')actions.append(action(pack.status==='approved'?'Unpublish':'Decline',button=>review(pack,'declined',owner,button)));
    }
    previewBody.append(heading,note);
    if(pack.source_url)previewBody.append(link('Edition or license source',pack.source_url,'hub-source'));
-   previewBody.append(permission,cardPreview(pack),actions);
+   previewBody.append(permission);
+   if(pack.status==='approved'){
+    previewBody.append(socialBar(pack,$('hubPreviewStatus')));updateActions();loadActivity([refOf(pack)]);
+   }
+   previewBody.append(actions,cardPreview(pack));
   }catch(error){
    if(!current.signal.aborted)$('hubPreviewStatus').textContent=error.message;
   }
@@ -179,7 +288,7 @@
    if(preview.open)preview.close();
    upload.reset();showGuide();
   }
-  session=user?{client,user,canReview}:null;renderIdentity();
+  session=user?{client,user,canReview}:null;renderIdentity();resetActivity();
  }
  function mode(next) {
   signup=next;$('hubAuthTitle').textContent=signup?'Create a Sync account':'Sign in to Community';
@@ -301,7 +410,7 @@
  });
  window.addEventListener('storage',event=>{
   if(event.key!==authKey)return;
-  restoreSession().catch(()=>{session=null;renderIdentity();});
+  restoreSession().catch(()=>{session=null;renderIdentity();resetActivity();});
  });
 
  const params=new URL(location.href).searchParams;

@@ -52,6 +52,13 @@ async function checkLayouts(browser, origin) {
         return logo.bottom<=nav.top+1 || logo.right<=nav.left+1;
       }), 'Logo overlaps navigation at '+width);
     }
+    await page.locator('#demo-next').click();
+    assert.match(await page.locator('#demo-words').innerText(),/Amazing grace/);
+    await page.locator('#demo-blank').click();
+    assert.equal(await page.locator('#demo-words').innerText(),'');
+    await page.locator('#demo-blank').click();
+    await page.locator('#demo-prev').click();
+    assert.match(await page.locator('#demo-words').innerText(),/shepherd/);
     await page.setViewportSize({width:320,height:568});
     await page.goto(origin+'/index.html');
     await page.locator('#gateModes').waitFor();
@@ -71,6 +78,16 @@ async function checkLayouts(browser, origin) {
       await assertFit('.lyrics-source-tabs button');
       await page.locator('[data-tab=scripture]').click();
     }
+    await page.click('[data-tab=tools]');
+    await page.click('[data-tools-page=help]');
+    await page.selectOption('#studioSurface','glass');
+    assert.equal(await page.locator('body.studio-glass').count(),1);
+    await page.click('#studioTheme');
+    assert.equal(await page.locator('body.light').count(),0);
+    await page.click('#studioTheme');
+    await page.selectOption('#studioSurface','solid');
+    assert.equal(await page.locator('body.studio-solid').count(),1);
+    await page.click('[data-tab=scripture]');
     const input=page.locator('#quickGo');
     await input.fill('love');
     await page.locator('#quickResult-4').waitFor();

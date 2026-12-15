@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/studio.css">
 </head>
 <body class="light">
 <header class="topbar">
@@ -17,6 +18,7 @@
     <button id="modeChip" class="mode-chip" title="Change work mode">…</button><button id="btnRestartBase" class="mode-chip" hidden title="Clear temporary Base work and restart. Saved libraries and offline downloads stay.">Restart Base</button>
   </div>
   <form class="quickgo" id="quickGoForm" role="search" autocomplete="off">
+    <svg class="line-icon i-search" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l5 5"/></svg>
     <input id="quickGo" type="search" role="combobox" aria-expanded="false" aria-controls="quickGoResults" aria-autocomplete="list" aria-keyshortcuts="/" title="Press / to search. Use the arrow keys to choose a result and Enter to present." autocomplete="off" name="presentation-search" aria-label="Find presentation content" data-bwignore="true" data-1pignore="true" data-lpignore="true" data-form-type="other" placeholder="Find a verse or song…">
     <span id="quickGoStatus" role="status"></span>
     <div id="quickGoResults" role="listbox" aria-label="Search results" class="quickgo-results" hidden></div>
@@ -25,8 +27,8 @@
     <button id="btnBlank" class="ctrl warn" title="Blank screen (Alt+B)">Blank</button>
     <button id="btnLogo" class="ctrl" title="Logo screen (Alt+L)">Logo</button>
     <span id="outputStatus" class="hint" role="status" aria-live="polite"></span>
-    <button id="btnOpenDisplay" class="ctrl primary" title="Open the display and connect to KOGG Presenter in OBS on Windows">Output</button>
-    <button id="btnScreens" class="ctrl" type="button" aria-label="Send to screen" aria-controls="screenPicker" aria-expanded="false" title="Send to screen">🖥️</button>
+    <button id="btnOpenDisplay" class="ctrl primary" title="Open the display and connect to KOGG Presenter in OBS on Windows"><svg class="line-icon i-output" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M9 3H5q-2 0-2 2v14q0 2 2 2h14q2 0 2-2v-4M11 13 21 3M13 3h8v8"/></svg>Output</button>
+    <button id="btnScreens" class="ctrl" type="button" aria-label="Send to screen" aria-controls="screenPicker" aria-expanded="false" title="Send to screen"><svg class="line-icon i-screen" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M12 17v4m-4 0h8"/></svg></button>
     <div id="screenPicker" class="screen-picker" hidden>
       <p class="hint">Tap a screen to send the output there.</p>
       <div id="screenPickerList"></div>
@@ -36,21 +38,22 @@
     </div>
     <button id="btnFloatEditToggle" aria-label="Quick settings" aria-controls="floatEdit" aria-expanded="false" class="ctrl" title="Open quick settings Explorer — text size, alignment, voice, theme, layout and mode"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg></button>
     <button id="btnDisplayLayout" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="displayLayoutDialog">Display layout</button>
-    <button id="btnConnectPhone" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="phoneRemoteDialog">Connect phone</button>
+    <button id="btnConnectPhone" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="phoneRemoteDialog"><svg class="line-icon i-phone" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2"/></svg>Connect phone</button>
     <button id="btnAppUpdate" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="appUpdateDialog">Refresh app</button>
   </div>
 </header>
 
 <nav class="tabs" aria-label="Presenter decks">
-  <button class="tab active" data-tab="scripture" aria-pressed="true">Scripture</button>
-  <button class="tab" data-tab="songs">Lyrics</button>
-  <button class="tab" data-tab="notes">Notes</button>
-  <button class="tab" data-tab="slides">Slides</button>
-  <button class="tab" data-tab="service">Service</button>
-  <button class="tab" data-tab="stream">Stream</button>
-  <button class="tab" data-tab="themes">Themes</button>
-  <button class="tab" data-tab="tools">Tools</button>
-  <a class="community-nav-link" href="community.html">Community ↗</a>
+  <button class="tab active" data-tab="scripture" aria-pressed="true"><svg class="line-icon i-scripture" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 6C9 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2v15"/></svg>Scripture</button>
+  <button class="tab" data-tab="songs"><svg class="line-icon i-songs" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M10 17V5l11-2v12M10 9l11-2M10 17c0 4-7 5-7 1 0-3 5-4 7-3M21 15c0 4-7 5-7 1 0-3 5-4 7-3"/></svg>Lyrics</button>
+  <button class="tab" data-tab="notes"><svg class="line-icon i-notes" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M8 16l1-4L18 3a2 2 0 0 1 3 3l-9 9z"/></svg>Notes</button>
+  <button class="tab" data-tab="slides"><svg class="line-icon i-slides" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M7 3h12q2 0 2 2v11q0 2-2 2H7q-2 0-2-2V5q0-2 2-2ZM2 7v12q0 2 2 2h13M6 15l5-5 4 4 2-2 4 4M16 7h.3"/></svg>Slides</button>
+  <button class="tab" data-tab="service"><svg class="line-icon i-service" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M9 6h12M9 12h12M9 18h12M2 5l1.4 1.5L6 3.5M2 11l1.4 1.5L6 9.5M2 17l1.4 1.5L6 15.5"/></svg>Service</button>
+  <button class="tab" data-tab="stream"><svg class="line-icon i-stream" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4.8 5a10 10 0 0 0 0 14m14.4 0a10 10 0 0 0 0-14M8 8a5.6 5.6 0 0 0 0 8m8 0a5.6 5.6 0 0 0 0-8M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/></svg>Stream</button>
+  <button class="tab" data-tab="themes"><svg class="line-icon i-themes" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 2a10 10 0 1 0 0 20c2 0 3-2 2-4s1-3 3-3c4 0 5-2 5-5 0-4-5-8-10-8ZM7 10v.5M11 7v.5M16 8v.5M7 15v.5"/></svg>Themes</button>
+  <button class="tab" data-tab="tools"><svg class="line-icon i-tools" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 5h8m4 0h4M4 12h3m4 0h9M4 19h9m4 0h3M16 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0m-5 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m6 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Tools</button>
+  <a class="community-nav-link" href="community.html"><svg class="line-icon i-people" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M2 20v-1c0-7 13-7 13 0v1M12 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 5c4 0 4 6 0 6m2 3c3 1 4 3 4 6"/></svg>Community</a>
+  <button id="studioTheme" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="line-icon i-moon" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg><svg class="line-icon i-sun" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg><span>Dark</span></button>
 </nav>
 
 <main>
@@ -77,19 +80,19 @@
         <div class="more-wrap"><button id="btnMoreBibles">More Bibles</button><div id="extraBiblePanel" class="more-menu" hidden><div id="extraBibleButtons" class="bible-menu-list"></div><progress id="extraBibleProgress" aria-label="Loading Bible" hidden></progress><p id="extraBibleStatus" role="status">Download a version once while online, then it works offline in every work mode.</p></div></div>
         <span id="liveRef" class="livedot" hidden></span>
         <div class="more-wrap">
-          <button id="btnDocks" title="Choose which docks are on screen">🧩 Docks</button>
+          <button id="btnDocks" title="Choose which docks are on screen"><svg class="line-icon i-grid" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg>Docks</button>
           <dialog id="dockMenu" class="more-menu" aria-label="Arrange Scripture docks" hidden></dialog>
         </div>
       </div>
 
       <div class="docks">
         <div class="dock" data-dock="books">
-          <div class="dock-head"><span class="grip"><i class="dock-ico">📚</i>Books</span><span class="dock-head-hint" id="bookCount"></span></div>
+          <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-scripture" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 6C9 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2v15"/></svg></i>Books</span><span class="dock-head-hint" id="bookCount"></span></div>
           <div id="bookChips" class="chip-grid books scroll"></div>
         </div>
 
         <div class="dock" data-dock="chapters">
-          <div class="dock-head"><span class="grip"><i class="dock-ico">📑</i>Chapters</span></div>
+          <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-notes" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M8 16l1-4L18 3a2 2 0 0 1 3 3l-9 9z"/></svg></i>Chapters</span></div>
           <div id="chapterChips" class="chip-grid dots scroll"></div>
           <div class="dock-foot">
             <button id="btnPrevChapter" title="Previous chapter (reads across books)">◀</button>
@@ -100,7 +103,7 @@
 
         <div class="dock" data-dock="verses">
           <div class="dock-head">
-            <span class="grip"><i class="dock-ico">🔖</i>Verses</span>
+            <span class="grip"><i class="dock-ico"><svg class="line-icon i-verse" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M6 4q0-1 2-1h8q2 0 2 2v16l-6-4-6 4Z"/></svg></i>Verses</span>
             <div class="seg" id="pickMode">
               <button data-mode="verse">Verse</button>
               <button data-mode="range">Range</button>
@@ -117,7 +120,7 @@
         </div>
 
         <div class="dock" data-dock="memory">
-          <div class="dock-head"><span class="grip"><i class="dock-ico">🧠</i>Memory</span><button id="btnMemoryClear" class="mini-clear" title="Clear saved reading history">✕</button></div>
+          <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-history" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg></i>Memory</span><button id="btnMemoryClear" class="mini-clear" title="Clear saved reading history">✕</button></div>
           
           <div id="bookmarkChips" class="memory-grid"></div>
           <div id="memoryChips" class="scroll memory-grid"></div>
@@ -125,7 +128,7 @@
         </div>
 
         <div class="dock legacy-lookup" data-dock="quickgo">
-          <div class="dock-head"><span class="grip"><i class="dock-ico">⚡</i>Quick jump</span></div>
+          <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-bolt" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M14 2 4 14h7l-1 8 10-13h-7Z"/></svg></i>Quick jump</span></div>
           <p class="hint dock-hint">Try <b>jn 3:16</b> or <b>ps 23:1-4</b>. Press <b>Enter</b> to present.</p>
           <form class="quickjump" id="quickJumpForm" role="search" autocomplete="off">
             <input id="bookSearch" type="search" autocomplete="off" name="scripture-reference" aria-label="Scripture reference" data-bwignore="true" data-1pignore="true" data-lpignore="true" data-form-type="other"
@@ -135,22 +138,22 @@
           </form>
           <p id="jumpHint" class="jump-hint" role="status" aria-live="polite">Start typing a book anywhere in Scripture. Chapter → verse, then Enter.</p>
           <div class="dock-foot">
-            <button id="btnVoiceJump" title="Speak a scripture — Chrome/Edge, online">🎤 Speak it</button>
+            <button id="btnVoiceJump" title="Speak a scripture — Chrome/Edge, online"><svg class="line-icon i-mic" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></svg>Speak</button>
           </div>
         </div>
 
         <div class="dock legacy-lookup" data-dock="search">
-          <div class="dock-head"><span class="grip"><i class="dock-ico">🔎</i>Whole-Bible search</span></div>
+          <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-search" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l5 5"/></svg></i>Whole-Bible search</span></div>
           <p class="hint dock-hint">Use quotes for an exact phrase.</p>
           <form class="row" id="bibleSearchForm" role="search" autocomplete="off">
             <input id="bibleSearch" type="search" aria-label="Search Bible words — no sign-in needed" autocomplete="off" name="verse-keywords" data-1pignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" placeholder='Words you remember…'>
-            <button id="btnVoiceSearch" type="button" title="Speak the words you remember — Chrome/Edge, online">🎤</button>
+            <button id="btnVoiceSearch" type="button" title="Speak the words you remember — Chrome/Edge, online"><svg class="line-icon i-mic" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></svg></button>
           </form>
           <div id="bibleResults" class="search-results scroll" hidden></div>
         </div>
 
         <div class="dock" data-dock="text">
-          <div class="dock-head"><span class="grip"><i class="dock-ico">🖥️</i>On the projector</span><button id="btnBookmarkScripture" class="mini-btn" title="Save this passage">☆ Save</button></div>
+          <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-screen" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M12 17v4m-4 0h8"/></svg></i>On the projector</span><button id="btnBookmarkScripture" class="mini-btn" title="Save this passage">☆ Save</button></div>
           <div id="liveText" class="live-text scroll"></div>
           <div class="dock-foot ver-chips" id="versionChips" title="Switch the live passage to another version — one tap, instantly on screen"></div>
         </div>
@@ -230,7 +233,7 @@
         <div id="songSlidesPreview" class="lyrics-slides"></div>
       </section>
       <section class="card lyrics-output">
-        <div class="dock-head"><span class="grip"><i class="dock-ico">🖥️</i>On the projector</span></div>
+        <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-screen" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M12 17v4m-4 0h8"/></svg></i>On the projector</span></div>
         <p id="lyricsLiveLabel" class="hint lyrics-live-label"></p>
         <div id="lyricsLiveText" class="lyrics-live-text"></div>
         <div class="row lyrics-output-foot"><button id="btnLyricsPrev">◀ Previous</button><button id="btnLyricsNext">Next ▶</button></div>
@@ -289,7 +292,7 @@
     </div><p class="hint">Templates include slide text, order, fonts and built-in colours. Uploaded photos stay on this device.</p></details>
     <div class="title-deck" id="titleWorkspace">
       <section class="card title-library"><h2>Order of service</h2><p class="hint">Select to design. Press ▶ to display.</p><div class="row"><select id="slidesPreset" aria-label="Service moment"></select><button id="slidesAdd">+ Add</button></div><div id="titleSlideList" class="title-slide-list"></div><div class="row"><button id="slidesUp" aria-label="Move selected slide up">↑ Move up</button><button id="slidesDown" aria-label="Move selected slide down">↓ Move down</button><button id="slidesDelete" class="danger">Delete</button></div></section>
-      <section class="card title-editor"><h2>Design this moment</h2><label>Slide text<textarea id="slidesTitle" rows="3" maxlength="240" spellcheck="true" autocorrect="on" placeholder="Opening Prayers"></textarea></label><label class="title-uniform"><input id="slidesUniform" type="checkbox" checked> Uniform slides</label><p id="slidesStyleHint" class="hint"></p><div class="title-controls"><label>Background<select id="slidesBackground"><option value="blue">Deep blue</option><option value="black">Black</option><option value="purple">Royal purple</option><option value="green">Emerald</option><option value="gold">Warm gold</option></select></label><label>Upload image<input id="slidesImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><button id="slidesRemoveImage">Remove image</button><label>Background darkening <output id="slidesDimValue">20%</output><input id="slidesDim" type="range" min="0" max="100" value="20"></label><label>Font<select id="slidesFont"></select></label><label>Text colour<input id="slidesColor" type="color" value="#ffffff"></label><label>Text size <output id="slidesSizeValue">16 vh</output><input id="slidesSize" type="range" min="3" max="60" step="0.5" value="16"></label><label><input id="slidesAutoFit" type="checkbox"> Maximise text to fit</label></div><p class="hint">Darkening adds a black overlay. Text always shrinks to fit; maximise lets it grow too.</p><p id="slidesStatus" class="hint" role="status">Changes stay in preview until you press Display.</p></section>
+      <section class="card title-editor"><h2>Design this moment</h2><label>Slide text<textarea id="slidesTitle" rows="3" maxlength="240" spellcheck="true" autocorrect="on" placeholder="Opening Prayers"></textarea></label><label class="title-uniform"><input id="slidesUniform" type="checkbox" checked> Uniform slides</label><p id="slidesStyleHint" class="hint"></p><div class="title-controls"><label>Background<select id="slidesBackground"><option value="blue">Deep blue</option><option value="black">Black</option><option value="purple">Royal purple</option><option value="green">Emerald</option><option value="gold">Warm gold</option><optgroup label="Studio"><option value="daybreak">Daybreak</option><option value="grove">Grove</option><option value="linen">Linen</option><option value="night">Night</option><option value="ember">Ember</option><option value="tide">Tide</option></optgroup></select></label><label>Upload image<input id="slidesImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><button id="slidesRemoveImage">Remove image</button><label>Background darkening <output id="slidesDimValue">20%</output><input id="slidesDim" type="range" min="0" max="100" value="20"></label><label>Font<select id="slidesFont"></select></label><label>Text colour<input id="slidesColor" type="color" value="#ffffff"></label><label>Text size <output id="slidesSizeValue">16 vh</output><input id="slidesSize" type="range" min="3" max="60" step="0.5" value="16"></label><label><input id="slidesAutoFit" type="checkbox"> Maximise text to fit</label></div><p class="hint">Darkening adds a black overlay. Text always shrinks to fit; maximise lets it grow too.</p><p id="slidesStatus" class="hint" role="status">Changes stay in preview until you press Display.</p></section>
       <section class="card title-output"><div class="row title-view-tabs"><button id="slidesViewDesign" aria-pressed="true">Design preview</button><button id="slidesViewLive" aria-pressed="false">Live output</button></div><div id="slidesDesignPane"><h2>Design preview</h2><div id="titleSlidePreview" class="title-screen"></div><div class="row"><button id="slidesDisplay" class="primary">▶ Display</button><button id="slidesOneService">+ Service</button></div></div><div id="slidesLivePane" hidden><h2>On the projector</h2><p id="titleLiveLabel" class="hint"></p><div id="titleSlideLive" class="lyrics-live-text"></div><div class="row"><button id="slidesPrev">◀ Previous</button><button id="slidesNext">Next ▶</button></div></div><p class="hint">Design preview is private. Display sends it to the room. Live output shows what is on screen now.</p></section>
     </div>
     <div id="mediaWorkspace" class="media-workspace" hidden>
@@ -301,13 +304,13 @@
   <section id="tab-service" class="tab-panel">
     <div class="service-deck">
       <div class="dock service-queue">
-        <div class="dock-head"><span class="grip"><i class="dock-ico">🧩</i>Service plan</span><span class="dock-head-hint">tap ▶ to put an item live</span></div>
+        <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-service" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M9 6h12M9 12h12M9 18h12M2 5l1.4 1.5L6 3.5M2 11l1.4 1.5L6 9.5M2 17l1.4 1.5L6 15.5"/></svg></i>Service plan</span><span class="dock-head-hint">tap ▶ to put an item live</span></div>
         <ul id="serviceList" class="item-list scroll"></ul>
         <div class="dock-foot"><button id="btnRehearseService">Rehearse &amp; check</button><button id="btnLiveService" class="primary">▶ Start Service Live</button><button id="btnClearService" class="danger">Clear All</button></div>
       </div>
       <div class="dock service-plans">
         <div class="service-playback"><h2>On the projector</h2><div id="serviceLivePreview" class="lyrics-live-text"></div><p id="serviceNow" role="status"></p><div class="row"><button id="servicePrev">← Previous</button><button id="serviceNext" class="primary">Next →</button><button id="serviceBlank">Blank / resume</button></div><div class="row" id="serviceVideoControls" hidden><button id="serviceVideoPlay">Play video</button><button id="serviceVideoPause">Pause video</button><button id="serviceVideoRestart">Restart video</button></div><details class="service-help"><summary>Playback help</summary><p>Next moves through every item. Videos start when reached; press Next when ready to move on. Queue edits apply when you start again.</p></details><p id="serviceStatus" class="hint" role="status"></p><p id="serviceCloudStatus" class="hint" role="status">Sync mode can bring this service’s media to another device.</p><button id="serviceSyncMedia">Sync media now</button><input id="serviceMediaFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/ogg" hidden></div>
-        <div class="dock-head"><span class="grip"><i class="dock-ico">🗂️</i>Named plans</span></div>
+        <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-local" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M6 4h12l4 10v5q0 1-2 1H4q-2 0-2-1v-5zM2 14h20m-5 3h1"/></svg></i>Named plans</span></div>
         <details class="plan-fold">
           <summary>Save / load plans</summary>
           <div class="row">
@@ -363,7 +366,7 @@
   <section id="tab-themes" class="tab-panel">
     <div class="themes-deck">
       <div class="dock themes-studio">
-        <div class="dock-head"><span class="grip"><i class="dock-ico">🎨</i>Theme studio</span><span class="dock-head-hint">Choose a look. Make it yours.</span></div>
+        <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-themes" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 2a10 10 0 1 0 0 20c2 0 3-2 2-4s1-3 3-3c4 0 5-2 5-5 0-4-5-8-10-8ZM7 10v.5M11 7v.5M16 8v.5M7 15v.5"/></svg></i>Theme studio</span><span class="dock-head-hint">Choose a look. Make it yours.</span></div>
         <div class="theme-picker-row"><label>Theme<select id="themeSelect"></select></label><button id="btnNewTheme">+ New</button></div>
         <nav class="theme-studio-tabs" role="tablist" aria-label="Theme controls"><button id="theme-tab-text" data-theme-page="text" role="tab" aria-controls="theme-page-text" aria-selected="true" tabindex="0">Text</button><button id="theme-tab-background" data-theme-page="background" role="tab" aria-controls="theme-page-background" aria-selected="false" tabindex="-1">Background</button><button id="theme-tab-layout" data-theme-page="layout" role="tab" aria-controls="theme-page-layout" aria-selected="false" tabindex="-1">Layout</button><button id="theme-tab-logo" data-theme-page="logo" role="tab" aria-controls="theme-page-logo" aria-selected="false" tabindex="-1">Logo</button></nav>
         <div class="themes-scroll">
@@ -412,7 +415,7 @@
         </div>
       </div>
       <div class="dock themes-preview">
-        <div class="dock-head"><span class="grip"><i class="dock-ico">🖥️</i>Theme preview</span><span class="dock-head-hint">16:9 sample</span></div>
+        <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-screen" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M12 17v4m-4 0h8"/></svg></i>Theme preview</span><span class="dock-head-hint">16:9 sample</span></div>
         <div class="theme-preview-stage"><div id="themePreview" class="theme-preview"><div id="themePreviewText"><span id="themePreviewContent">For God, who commanded the light to shine out of darkness, hath shined in our hearts.</span></div><small id="themePreviewLabel">2 Corinthians 4:6 · KJV</small></div></div>
         <div class="theme-actions"><p class="hint">Save keeps this look. Apply sends it to the live output.</p><div><button id="btnSaveTheme" class="primary">Save Theme</button><button id="btnApplyTheme">Apply to Live</button></div><p id="themeStatus" class="hint" role="status">Nunito is available offline. Other fonts depend on this device.</p></div>
       </div>
@@ -508,6 +511,7 @@
     </div>
 
     <div class="card tools-page" id="tools-help" hidden>
+      <div class="operator-look"><label for="studioSurface">Operator appearance</label><select id="studioSurface" aria-describedby="appearanceNote"><option value="system">Use device setting</option><option value="glass">Glass</option><option value="solid">Solid</option></select><p class="hint" id="appearanceNote">Changes the controls on this device. Your audience sees the same output.</p></div>
       <details class="group" open>
         <summary>Projector or TV</summary>
         <p>Connect your second display and choose <b>Extend</b>. Open <b>Send to screen</b> (the monitor icon) and choose your projector. Allow screen access if asked.</p>
@@ -571,34 +575,34 @@
     <div class="gate-head">
       <img src="icons/icon.svg" alt="">
       <div>
-        <h1>Choose a <span>mode</span></h1>
-        <p class="gate-sub-line">Change modes anytime from the top bar.</p>
+        <h1>KOGG <span>Presenter</span></h1>
+        <p class="gate-sub-line">Choose where to keep your work.</p>
       </div>
     </div>
     <div class="gate-modes">
       <button class="gate-mode" data-mode="base">
-        <span class="gate-ico">📖</span>
+        <span class="gate-ico"><svg class="line-icon i-scripture" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 6C9 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2v15"/></svg></span>
         <span class="gate-copy"><b>Base Mode</b>
-          <small>Start a temporary session with four Bibles and 300 hymns. No sign-in.</small>
+          <small>Start a temporary session with four Bibles and 300 hymns.</small>
         </span>
         <span class="gate-go">Start →</span>
       </button>
       <button class="gate-mode" data-mode="sync">
-        <span class="gate-ico">☁️</span>
+        <span class="gate-ico"><svg class="line-icon i-cloud" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M6 19a5 5 0 1 1 0-10 6 6 0 0 1 12-1 5.5 5.5 0 0 1 0 11H6Z"/></svg></span>
         <span class="gate-copy"><b>Sync Mode</b>
           <small>Sign in to share songs, plans and themes across your devices.</small>
         </span>
         <span class="gate-go">Sign in →</span>
       </button>
       <button class="gate-mode" data-mode="local">
-        <span class="gate-ico">💾</span>
+        <span class="gate-ico"><svg class="line-icon i-local" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M6 4h12l4 10v5q0 1-2 1H4q-2 0-2-1v-5zM2 14h20m-5 3h1"/></svg></span>
         <span class="gate-copy"><b>Local Mode</b>
           <small>Save your library on this device without an account.</small>
         </span>
         <span class="gate-go">Use Local →</span>
       </button>
     </div>
-    <button id="btnGateLater" class="linklike">Decide later — open the console</button>
+    <button id="btnGateLater" class="linklike">Open without choosing</button>
   </div>
 
   <form class="gate-panel" id="gateSignin" aria-label="Sync sign-in" autocomplete="on" hidden>
@@ -612,7 +616,7 @@
     <label class="gate-field">Password<br>
       <span class="pass-wrap"><input id="gatePass" name="password" type="password" autocomplete="current-password" placeholder="min. 6 characters"><button type="button" id="btnGateShow" aria-pressed="false" title="Show or hide password">Show</button></span>
     </label>
-    <label class="gate-field">Re-type password (double-check before it matters)<br><input id="gatePass2" type="password" autocomplete="new-password" placeholder="same password again"></label>
+    <label class="gate-field">Confirm password for a new account<br><input id="gatePass2" type="password" autocomplete="new-password" placeholder="same password again"></label>
     <div class="gate-row">
       <button type="submit" id="btnGateIn" class="primary">Sign In</button>
       <button type="button" id="btnGateUp">Create Account</button>

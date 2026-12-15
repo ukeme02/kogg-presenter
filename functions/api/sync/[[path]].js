@@ -12,6 +12,7 @@ const routes = new Map([
   ['/rest/v1/community_resources', ['GET', 'HEAD', 'POST', 'PATCH']],
   ['/rest/v1/community_catalog', ['GET', 'HEAD']],
   ['/rest/v1/community_inbox', ['GET', 'HEAD']],
+  ['/rest/v1/rpc/community_activity', ['POST']],
 ]);
 const requestHeaders = [
   'accept', 'apikey', 'authorization', 'content-type', 'prefer', 'range', 'range-unit',

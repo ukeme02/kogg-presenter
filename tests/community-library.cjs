@@ -54,3 +54,22 @@ test('resource references accept a supported category and a single UUID',()=>{
  assert.equal(community.parseReference('media:'+id),null);
  assert.equal(community.parseReference('template:../../etc'),null);
 });
+
+test('Studio templates have stable shared references and editable offline styles',async()=>{
+ const slides=require('../js/slides.js');
+ const decks=community.featured('template');
+ assert.equal(decks.length,6);
+ assert.equal(new Set(decks.map(row=>row.id)).size,6);
+ assert.equal(community.featured('bible').length,0);
+ assert.equal(community.featured('all','baptism').length,1);
+ for(const deck of decks){
+  assert.ok(community.parseReference('template:'+deck.id));
+  const copy=await community.load('template',deck.id);
+  assert.equal(copy.pack.deck.items.length,deck.item_count);
+  const style=copy.pack.deck.shared;
+  assert.equal(style.font,slides.fonts[0]);
+  assert.ok(slides.backgrounds[style.background]);
+  copy.pack.deck.items[0].title='Changed';
+  assert.notEqual(deck.pack.deck.items[0].title,'Changed');
+ }
+});

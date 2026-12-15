@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f3ed">
+  <meta name="theme-color" content="#f2f6ff">
   <title>KOGG Presenter · Worship in view</title>
   <meta name="description" content="Put Scripture, lyrics and service slides on your church screen and livestream. Present from Windows or a browser and control the service from your phone.">
   <meta property="og:title" content="KOGG Presenter · Worship in view">
@@ -49,7 +49,16 @@
   </header>
 
   <main id="main">
-    <section class="room-chapter" id="room" aria-labelledby="room-title" data-depth-stage>
+    <section class="room-chapter" id="room" aria-labelledby="room-title" >
+      <div class="story-shell room-content">
+        <div class="room-intro">
+          <span class="chapter-label">KOGG Presenter</span>
+          <h1 id="room-title"><span class="title-line"><span>Worship</span></span> <span class="title-line"><span>in view<b>.</b></span></span></h1>
+          <p>Present Scripture, songs and slides in the room and on your livestream. Control it all from your phone.</p>
+          <div class="room-actions"><a class="story-button" href="try.html">Try KOGG-Presenter <span aria-hidden="true">↗</span></a><a class="inline-link" href="setup.html#downloads">Download for Windows <span aria-hidden="true">↓</span></a></div>
+        </div>
+      </div>
+      <div class="theatre story-shell" data-depth-stage>
       <div class="room-landscape">
         <div class="room-scene">
           <picture class="room-photo">
@@ -73,25 +82,48 @@
           <i aria-hidden="true"></i>
         </div>
       </div>
-      <div class="story-shell room-content">
-        <div class="room-intro">
-          <span class="chapter-label">Worship presentation software</span>
-          <h1 id="room-title"><span class="title-line"><span>Worship</span></span> <span class="title-line"><span>in view<b>.</b></span></span></h1>
-          <p>Put Scripture, lyrics, and slides where your church can see them.</p>
-          <div class="room-actions"><a class="story-button" href="try.html">Try KOGG-Presenter <span aria-hidden="true">↗</span></a><a class="inline-link" href="setup.html#downloads">Downloads <span aria-hidden="true">↓</span></a></div>
-        </div>
-      </div>
-      <div class="story-shell room-controls">
+      <div class="room-controls">
         <div class="room-control-panel">
-          <span class="room-control-label" id="room-control-label">Room screen</span>
+          <span class="room-control-label" id="room-control-label">Room preview</span>
           <div class="room-control-strip" role="group" aria-labelledby="room-control-label">
-            <button type="button" data-room-cue="scripture" aria-pressed="true">Scripture</button>
-            <button type="button" data-room-cue="lyrics" aria-pressed="false">Lyrics</button>
-            <button type="button" data-room-cue="slides" aria-pressed="false">Slides</button>
+            <button type="button" data-room-cue="scripture" aria-pressed="true"><svg class="line-icon i-scripture" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 6C9 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2v15"/></svg>Scripture</button>
+            <button type="button" data-room-cue="lyrics" aria-pressed="false"><svg class="line-icon i-songs" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M10 17V5l11-2v12M10 9l11-2M10 17c0 4-7 5-7 1 0-3 5-4 7-3M21 15c0 4-7 5-7 1 0-3 5-4 7-3"/></svg>Lyrics</button>
+            <button type="button" data-room-cue="slides" aria-pressed="false"><svg class="line-icon i-slides" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M7 3h12q2 0 2 2v11q0 2-2 2H7q-2 0-2-2V5q0-2 2-2ZM2 7v12q0 2 2 2h13M6 15l5-5 4 4 2-2 4 4M16 7h.3"/></svg>Slides</button>
           </div>
           <button id="room-replay" class="room-replay" type="button" hidden>Replay intro</button>
         </div>
         <p class="visually-hidden" id="room-announcement" role="status">The LORD is my shepherd; I shall not want. Psalm 23:1 · KJV</p>
+      </div>
+      </div>
+    </section>
+
+    <section id="volunteer" class="team-chapter" aria-labelledby="team-title">
+      <div class="story-shell team-layout">
+        <div class="team-copy" data-chapter-reveal>
+          <span class="chapter-label">Phone remote</span>
+          <h2 id="team-title">From the palm of your hand.</h2>
+          <p>Scan once to pair online. Find a verse in three taps, speak a reference or edit the next lyric before it goes live.</p>
+          <a class="inline-link" href="setup.html#phone-remote">Connect a phone <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="stage-viewport phone-visual" data-depth-stage data-chapter-reveal>
+          <figure class="team-photo stage-surface">
+            <picture>
+              <source srcset="images/landing/rehearsal-680.webp 680w, images/landing/rehearsal-1360.webp 1360w" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 900px) calc(100vw - 52px), (min-width: 1396px) 680px, 52vw">
+              <img src="images/landing/rehearsal-1360.webp" alt="Two church volunteers operating the media desk during worship rehearsal" width="1360" height="907" loading="lazy" decoding="async">
+            </picture>
+            <span class="stage-reflection" aria-hidden="true"></span>
+          </figure>
+          <div class="preview-phone" aria-label="Phone remote demo">
+            <div class="phone-sensor" aria-hidden="true"></div>
+            <div class="phone-brand"><img alt="" src="icons/kogg-symbol-white.svg" width="21" height="21">Remote <small>Demo</small></div>
+            <div class="phone-screen" aria-live="polite"><small id="demo-label">Psalm 23:1</small><p id="demo-words">The LORD is my shepherd; I shall not want.</p></div>
+            <div class="phone-buttons">
+              <button type="button" id="demo-prev" aria-label="Previous demo slide">← Back</button>
+              <button type="button" id="demo-next" aria-label="Next demo slide">Next →</button>
+              <button type="button" id="demo-blank">Blank</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -100,9 +132,9 @@
         <header class="chapter-heading" data-chapter-reveal>
           <div>
             <span class="chapter-label">On the livestream</span>
-            <h2 id="broadcast-title">Keep people <br>in the picture.</h2>
+            <h2 id="broadcast-title">Keep faces in view.</h2>
           </div>
-          <p>The same cue can sit over the camera as a lower third or fill the broadcast frame. Change the layout to see the difference.</p>
+          <p>Choose a layout. In Presenter, adjust the size, position and transparency of the words over your camera feed.</p>
         </header>
         <div class="broadcast-layout">
           <div class="stage-viewport" data-depth-stage data-chapter-reveal>
@@ -124,41 +156,27 @@
               <button type="button" data-broadcast-layout="camera" aria-pressed="false"><span class="format-icon" aria-hidden="true"></span>Camera only</button>
             </div>
             <p class="format-status" id="format-status" role="status">The words sit over the camera feed.</p>
-            <a class="inline-link" href="setup.html#obs">Set up OBS <span aria-hidden="true">↗</span></a>
+            <a class="inline-link" href="setup.html#obs">Set up KOGG Connect <span aria-hidden="true">↗</span></a>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="volunteer" class="team-chapter" aria-labelledby="team-title">
-      <div class="story-shell team-layout">
-        <div class="team-copy" data-chapter-reveal>
-          <span class="chapter-label">At the media desk</span>
-          <h2 id="team-title">One less thing to juggle.</h2>
-          <p>Find a passage mid-service, cue the next verse, or hand slide control to someone’s phone. Start in a browser with no account.</p>
-          <a class="story-button" href="try.html">Try KOGG-Presenter <span aria-hidden="true">↗</span></a>
-        </div>
-        <div class="stage-viewport" data-depth-stage data-chapter-reveal>
-          <figure class="team-photo stage-surface">
-            <picture>
-              <source srcset="images/landing/rehearsal-680.webp 680w, images/landing/rehearsal-1360.webp 1360w" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 900px) calc(100vw - 52px), (min-width: 1396px) 680px, 52vw">
-              <img src="images/landing/rehearsal-1360.webp" alt="Two church volunteers operating the media desk during worship rehearsal" width="1360" height="907" loading="lazy" decoding="async">
-            </picture>
-            <span class="stage-reflection" aria-hidden="true"></span>
-          </figure>
-        </div>
+    <section id="setup" class="setup-section story-shell" aria-labelledby="setup-title">
+      <div class="chapter-heading" data-chapter-reveal>
+        <div><span class="chapter-label">Your workspace</span>
+        <h2 id="setup-title">Ready before Sunday.</h2></div>
       </div>
-    </section>
-
-    <section id="setup" class="setup-section" aria-labelledby="setup-title">
-      <div class="story-shell setup-chapter">
-        <h2 id="setup-title" data-chapter-reveal>Start with the gear you have.</h2>
-        <nav class="quick-start" aria-label="Setup and downloads" data-chapter-reveal>
-          <a href="setup.html#display"><span>Projector or TV</span><span aria-hidden="true">↗</span></a>
-          <a href="setup.html#phone-remote"><span>Phone remote</span><span aria-hidden="true">↗</span></a>
-          <a href="setup.html#obs"><span>OBS and livestream</span><span aria-hidden="true">↗</span></a>
-          <a id="downloads" href="setup.html#downloads"><span>Windows app and downloads</span><span aria-hidden="true">↗</span></a>
-        </nav>
+      <nav class="quick-start" aria-label="Setup and downloads">
+        <a id="downloads" href="setup.html#downloads" data-chapter-reveal><svg class="line-icon i-local" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M6 4h12l4 10v5q0 1-2 1H4q-2 0-2-1v-5zM2 14h20m-5 3h1"/></svg><strong>Work offline</strong><p>Open the Windows app with four Bibles and 300 hymns already on your PC.</p><span>Download for Windows ↓</span></a>
+        <a href="try.html#modes" data-chapter-reveal><svg class="line-icon i-cloud" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M6 19a5 5 0 1 1 0-10 6 6 0 0 1 12-1 5.5 5.5 0 0 1 0 11H6Z"/></svg><strong>Pick up anywhere</strong><p>Prepare a service at home. Sync songs, plans and themes to the church computer.</p><span>Explore Sync →</span></a>
+        <a href="community.html" data-chapter-reveal><svg class="line-icon i-people" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M2 20v-1c0-7 13-7 13 0v1M12 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 5c4 0 4 6 0 6m2 3c3 1 4 3 4 6"/></svg><strong>Share your library</strong><p>Browse church hymn packs, Bible editions and slide templates from the community.</p><span>Open Community →</span></a>
+      </nav>
+      <div class="final-invite" data-chapter-reveal>
+        <h2>Try a rehearsal.</h2>
+        <p>Open in your browser. No account needed.</p>
+        <a class="story-button" href="index.html">Open Presenter <span aria-hidden="true">↗</span></a>
+        <a class="inline-link" href="setup.html#display">Set up your screen <span aria-hidden="true">→</span></a>
       </div>
     </section>
   </main>

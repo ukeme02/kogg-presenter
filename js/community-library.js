@@ -84,6 +84,64 @@
   const pack=packFile(kind,raw);
   return {kind,title,contributor,language,description,permission,permission_confirmed:true,rights_basis:metadata.basis,source_url:url||null,pack};
  }
+ // Offline editions have permanent public references so a share link also
+ // works on a newly installed copy of Presenter. Never store external media.
+ const editions=[
+  ['daybreak','Sunday at Sunrise','A complete welcome, worship and sending sequence for Sunday morning.',
+   ['Welcome Home','Let us worship together','Opening Prayer','Praise & Worship','Scripture Reading','The Message','Giving with Gratitude','Peace be with you']],
+  ['night','Night of Worship','A reflective evening set with space for prayer, music and stillness.',
+   ['Night of Worship','Come as you are','Songs of Praise','A Moment of Stillness','Prayer for Our City','A Song of Hope','Go in peace']],
+  ['linen','The Communion Table','Warm ivory slides for a service of remembrance and thanksgiving.',
+   ['The Lord’s Table','Invitation to Communion','A Prayer of Thanks','The Bread','The Cup','Together in Christ','Closing Blessing']],
+  ['grove','Prayer Gathering','Guided intercession for families, neighbours and church leaders.',
+   ['Gather in Prayer','Give Thanks','For Our Families','For Our Neighbours','For Those Who Lead','Silent Prayer','Amen']],
+  ['ember','Harvest Celebration','Welcome the congregation, invite testimonies and celebrate generosity.',
+   ['Harvest Sunday','A Song of Thanksgiving','Stories of Grace','Harvest Offering','Prayer of Dedication','A Joyful Sending']],
+  ['tide','Baptism Sunday','A bright, flowing sequence for baptism vows and a church welcome.',
+   ['Baptism Sunday','Stories of Faith','Baptismal Vows','Into the Water','New Life in Christ','Welcome to the Family','A Prayer of Blessing']]
+ ];
+ const starters=editions.map(([background,title,description,titles],index)=>{
+  const shared={background,dim:0,fontSize:12,textColor:background==='linen'?'#322619':'#ffffff'};
+  return {kind:'template',id:'6f676700-2026-4000-8000-'+String(index+1).padStart(12,'0'),
+   title,description,item_count:titles.length,language:'English',contributor:'KOGG MEDIA AFRICA LABS',
+   rights_basis:'permission',status:'approved',permission:'Use and adapt these slides for your services.',
+   studio:true,pack:templateFromDeck(title,{uniform:true,shared,items:titles.map(title=>({title}))})};
+ });
+ function featured(kind,query='') {
+  if(kind!=='all'&&kind!=='template')return [];
+  const term=query.trim().toLowerCase();
+  return starters.filter(row=>[row.title,row.contributor,row.description,row.language,...row.pack.deck.items.map(s=>s.title)]
+   .some(value=>value.toLowerCase().includes(term)));
+ }
+
+ async function activity(refs,client,patch={}) {
+  const {url,anonKey}=scope.KOGG_SUPABASE;
+  const headers={'Content-Type':'application/json',apikey:anonKey};
+  if(client){
+   const result=await client.auth.getSession();
+   const token=result.data?.session?.access_token;
+   if(result.error||!token)throw Error('Sign in again to like this pack.');
+   headers.Authorization='Bearer '+token;
+  }
+  const response=await scope.KOGGSync.request(new URL('/rest/v1/rpc/community_activity',url),{
+    method:'POST',headers,body:JSON.stringify({refs,...patch}),signal:AbortSignal.timeout(13000),credentials:'omit',cache:'no-store',keepalive:true
+  });
+  if(!response.ok)throw Error('Community activity is unavailable. Try again later.');
+  const data=await response.json();
+  if(!Array.isArray(data))throw Error('Community activity is unavailable.');
+  return data;
+ }
+ function downloadEvent(ref){
+  // Random per pack and UTC day. Retries on the same browser do not inflate totals.
+  const key='kogg-community-download:'+ref,day=new Date().toISOString().slice(0,10);
+  const event=crypto.randomUUID();
+  try{
+   const [date,id]=(localStorage.getItem(key)||'').split('/');
+   if(date===day&&idPattern.test(id))return id;
+   localStorage.setItem(key,day+'/'+event);
+  }catch{}
+  return event;
+ }
  function fileBytes(value) { return new Blob([JSON.stringify(value)]).size; }
  function fileFor(entry) {
   if(entry.kind==='hymns')return entry.pack;
@@ -108,14 +166,21 @@
   if(!response.ok)throw Error('Could not reach Community. Try again in a moment.');
   return response.json();
  }
- function catalog({kind,query='',offset=0,signal}={}) {
+ function catalog({kind,query='',offset=0,signal,saved}={}) {
   const params={select:summary,order:'created_at.desc,id.desc',limit:String(pageSize+1),offset:String(offset)};
   if(Object.hasOwn(kinds,kind))params.kind='eq.'+kind;
+  if(saved){
+   const ids=saved.map(parseReference).filter(Boolean).map(item=>item.id);
+   if(!ids.length)return Promise.resolve([]);
+   params.id='in.('+ids.join(',')+')';
+  }
   if(query.trim())params.search_text=searchFilter(query);
   return publicRows('community_catalog',params,signal);
  }
  async function load(kind,id,{client,signal}={}) {
   if(!reference(kind,id))throw Error('This Community link is invalid.');
+  const local=kind==='template'&&starters.find(row=>row.id===id);
+  if(local)return {...local,pack:packFile(kind,local.pack)};
   const entry=kinds[kind],fields=kind==='hymns'?hymnFields:resourceFields;
   let row;
   if(client){
@@ -156,6 +221,6 @@
   if(error||!data?.length)throw Error('This submission could not be updated. Refresh to see its current status.');
  }
 
- const api={kinds,rights,pageSize,packFile,submission,templateFromDeck,download,fileBytes,fileFor,reference,parseReference,safeSource,catalog,load,inbox,submit,moderate};
+ const api={featured,activity,downloadEvent,kinds,rights,pageSize,packFile,submission,templateFromDeck,download,fileBytes,fileFor,reference,parseReference,safeSource,catalog,load,inbox,submit,moderate};
  if(node)module.exports=api;else scope.KOGGCommunityLibrary=api;
 })(typeof window==='object'?window:globalThis);

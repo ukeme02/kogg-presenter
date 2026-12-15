@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f3ed">
+  <meta name="theme-color" content="#f5f7fb">
   <meta name="description" content="Browse and share church hymn packs, Bible translations and presentation templates for KOGG-Presenter.">
   <title>Community · KOGG-Presenter</title>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/NunitoSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/website-appearance.css">
   <link rel="stylesheet" href="css/community.css">
   <script src="js/website-appearance.js"></script>
@@ -23,7 +24,7 @@
   <a class="community-skip" href="#library">Skip to library</a>
   <header class="hub-header">
     <div class="hub-wrap hub-nav">
-      <a href="landing.html" class="hub-brand"><img src="icons/kogg-symbol.svg" alt="" width="31" height="31"><span>KOGG-Presenter</span></a>
+      <a href="landing.html" class="hub-brand"><img src="icons/kogg-symbol.svg" alt="" width="31" height="31"><span class="hub-lockup"><img src="icons/kogg-wordmark.svg" alt="KOGG" width="84" height="24"><small>Presenter</small></span></a>
       <div class="hub-nav-actions">
         <a class="hub-home" href="index.html">Open Presenter ↗</a>
         <button id="hubAccount" class="hub-button" type="button">Sign in</button>
@@ -34,9 +35,10 @@
   <main class="hub-wrap">
     <section class="hub-intro">
       <div class="hub-heading">
-        <h1>Community library</h1>
-        <p>Share the hymns, Bible packs and presentation templates your church uses. Find something for your next service.</p>
+        <h1>Community <span>library</span></h1>
+        <p>Find a hymn, a Bible edition or a slide deck for Sunday. Share what your church has made.</p>
         <button id="hubUpload" class="hub-button hub-primary" type="button">Upload a pack <span aria-hidden="true">↑</span></button>
+        <a class="hub-explore" href="#library">Browse packs ↓</a>
       </div>
       <aside class="hub-guide" aria-labelledby="hub-guide-title">
         <h2 id="hub-guide-title">What can I upload?</h2>
@@ -50,6 +52,7 @@
         <h2 id="hubLibraryTitle">Browse packs</h2>
         <div class="hub-views" role="group" aria-label="Library views">
           <button type="button" data-view="browse" aria-pressed="true">Browse</button>
+          <button type="button" data-view="saved" aria-pressed="false" title="Packs saved on this device">Saved</button>
           <button type="button" data-view="mine" aria-pressed="false" hidden>My submissions</button>
           <button type="button" data-view="review" aria-pressed="false" hidden>Review queue</button>
         </div>
@@ -64,6 +67,7 @@
         <input id="hubSearch" type="search" placeholder="Search title, church or language" aria-label="Search Community" maxlength="120" autocomplete="off">
       </div>
       <p id="hubStatus" role="status"></p>
+      <p id="hubActivityStatus" class="hub-copy" role="status"></p>
       <div id="hubRecords" class="hub-grid"></div>
       <button id="hubMore" class="hub-button" type="button" hidden>Load more</button>
     </section>

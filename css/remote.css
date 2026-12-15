@@ -69,3 +69,36 @@ main{padding-top:14px}
 .remote-edit-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
 #remoteApplyLyrics{background:#243b60}
 @media(max-width:360px){main{padding-inline:10px}#remoteTools button{padding-inline:5px}.remote-pick-grid.remote-pick-books{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Shared by the online, bridge and direct Wi-Fi remotes. */
+body{color-scheme:dark;min-height:100dvh;--rim:#cbdeff26;--frost:#23304aa8;--soft:#91baff1a;
+ background:radial-gradient(ellipse 95% 55% at 5% 0,#19427b,transparent),radial-gradient(ellipse 70% 65% at 95% 60%,#2e2350,transparent),#0c1221;
+ font-family:Nunito,system-ui,sans-serif;letter-spacing:-.015em}
+main{padding-top:max(13px,env(safe-area-inset-top))}
+main>header{font-size:15px}
+.remote-heading h1{font-size:clamp(20px,5.6vw,27px);font-weight:820}
+.connection-badge{background:#0b162a73;border-color:var(--rim);font-size:9px;letter-spacing:.04em;font-weight:760}
+.connection-badge[data-connected=true]{color:#90ffd7;background:#16775a40}
+.remote-preview,#remoteWorkspace,#remoteDecks,#remoteLyricsEdit{
+ border:1px solid var(--rim);border-radius:19px;box-shadow:inset 0 1px 0 #ffffff10,0 9px 24px -12px #0208179c;background:var(--frost)}
+.remote-preview{background:radial-gradient(ellipse 120% 160% at 0 0,#30569d99,transparent),#0c1429da;padding:14px 16px}
+.remote-preview p{font-weight:680;line-height:1.35}
+.remote-preview>span{color:#cae2ff}
+#remoteWorkspace{gap:9px;padding:9px}
+.remote-nav button,#remoteTools button,#remoteLyricsEdit button,button.reconnect{border-radius:13px;border-color:var(--rim);background:var(--soft);font-weight:750;box-shadow:inset 0 1px 0 #ffffff0b}
+.remote-nav [data-command=next],#remoteJumpButton,#remoteDisplayLyrics,#remoteBibleDisplay,button.reconnect{background:linear-gradient(155deg,#347bfa,#204ed0);box-shadow:inset 0 1px 0 #ffffff33,0 3px 14px #0c338136}
+.remote-nav [data-command=blank]{background:#070d1ad6}
+#remoteTools .remote-workspace-tabs{padding:4px;border-radius:15px;background:#0a142ab0;gap:3px}
+#remoteTools .remote-workspace-tabs button{font-size:12px;border:0;background:transparent;padding:5px 3px;color:#c3d4f0;min-height:41px;line-height:1.15}
+#remoteTools .remote-workspace-tabs button[aria-pressed=true],#remoteTools button[aria-current=true]{background:#345caa;color:#fff}
+#remoteWorkspace input,#remoteLyricsEdit textarea{background:#091226ba;border:1px solid #adc8ff3a;border-radius:12px}
+#remoteLyricsEdit{background:#172238;padding:16px}
+#remoteLyricsEdit::backdrop{backdrop-filter:blur(5px)}
+#remoteWorkspace .remote-pick-grid button,#remoteWorkspace .remote-result button{background:var(--soft);font-size:12px}
+#remoteWorkspace .remote-pick-grid button[aria-current=true],#remoteWorkspace .remote-result button[aria-pressed=true]{background:#3059ad}
+#remoteWorkspace #remoteSpeak[aria-pressed=true]{background:#a32b53;color:white}
+#remoteWorkspace input::placeholder{color:#afc3e3}
+#remoteDisconnect{color:#c1d3f6}
+button:disabled{opacity:.56}
+@media (prefers-reduced-motion:no-preference){button{transition:transform .14s ease,filter .14s ease}button:enabled:active{transform:scale(.97);filter:brightness(1.16)}}
+@media (prefers-reduced-transparency:reduce){#remoteWorkspace,#remoteDecks{background:#17243d}}

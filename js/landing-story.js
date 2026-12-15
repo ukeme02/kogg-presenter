@@ -94,6 +94,26 @@
     }
   }));
 
+  // A local rehearsal. The demo has no control connection to the operator.
+  const demoSlides = [roomContent.scripture, roomContent.lyrics, roomContent.slides];
+  const demoLabel = document.getElementById('demo-label');
+  const demoWords = document.getElementById('demo-words');
+  const blank = document.getElementById('demo-blank');
+  let slide = 0;
+  let blanked = false;
+  function previewSlide(step) {
+    slide = (slide + demoSlides.length + step) % demoSlides.length;
+    if (step) blanked = false;
+    const [text, label] = demoSlides[slide];
+    demoWords.textContent = blanked ? '' : text;
+    demoLabel.textContent = blanked ? 'Screen blanked' : label;
+    blank.textContent = blanked ? 'Resume' : 'Blank';
+  }
+  document.getElementById('demo-prev').addEventListener('click', () => previewSlide(-1));
+  document.getElementById('demo-next').addEventListener('click', () => previewSlide(1));
+  blank.addEventListener('click', () => { blanked = !blanked; previewSlide(0); });
+  previewSlide(0);
+
   const broadcastLayouts = document.querySelectorAll('[data-broadcast-layout]');
   const broadcastFrame = document.getElementById('broadcast-frame');
   const broadcastCaption = document.getElementById('broadcast-caption');

@@ -10,7 +10,7 @@ const templateId='12ac108d-572a-4ed4-b190-ea67bb86f633';
 const bibleId='1ca47b5c-a717-42fa-b22c-5ed910ea7a27';
 const hymnId='0e6947bd-7934-4afa-89b6-208ed29697cb';
 const submittedId='b5858053-1e9b-4681-a538-e420c4cfc299';
-const fixtureAuth='window.supabase={createClient:function(){const user={id:"'+reviewerId+'",email:"community-test@example.invalid"};let signedIn=false;const reply=(data)=>Promise.resolve({data,error:null});return {auth:{signInWithPassword(){signedIn=true;return reply({user});},getSession(){return reply({session:signedIn?{user}:null});},getUser(){return reply({user});},signOut(){signedIn=false;return reply({});}},from(table){const params=new URLSearchParams();let method="GET",body;const query={select(f){params.set("select",f);return query;},eq(k,v){params.set(k,"eq."+v);return query;},order(){return query;},range(){return query;},abortSignal(){return query;},insert(value){method="POST";body=value;return query;},update(value){method="PATCH";body=value;return query;},maybeSingle(){return run().then(({data,error})=>({data:Array.isArray(data)?data[0]:data,error}));},then(resolve,reject){return run().then(resolve,reject);}};const run=()=>fetch(window.KOGG_SUPABASE.url+"/rest/v1/"+table+"?"+params,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(async res=>({data:await res.json(),error:res.ok?null:Error("Fixture request failed")}));return query;}};}};';
+const fixtureAuth='window.supabase={createClient:function(){const user={id:"'+reviewerId+'",email:"community-test@example.invalid"};let signedIn=false;const reply=(data)=>Promise.resolve({data,error:null});return {auth:{signInWithPassword(){signedIn=true;return reply({user});},getSession(){return reply({session:signedIn?{user,access_token:"fixture-session"}:null});},getUser(){return reply({user});},signOut(){signedIn=false;return reply({});}},from(table){const params=new URLSearchParams();let method="GET",body;const query={select(f){params.set("select",f);return query;},eq(k,v){params.set(k,"eq."+v);return query;},order(){return query;},range(){return query;},abortSignal(){return query;},insert(value){method="POST";body=value;return query;},update(value){method="PATCH";body=value;return query;},maybeSingle(){return run().then(({data,error})=>({data:Array.isArray(data)?data[0]:data,error}));},then(resolve,reject){return run().then(resolve,reject);}};const run=()=>fetch(window.KOGG_SUPABASE.url+"/rest/v1/"+table+"?"+params,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(async res=>({data:await res.json(),error:res.ok?null:Error("Fixture request failed")}));return query;}};}};';
 
 async function smokeCommunity(browser,origin) {
  const context=await browser.newContext({viewport:{width:390,height:844}});
@@ -20,13 +20,22 @@ async function smokeCommunity(browser,origin) {
   {id:hymnId,kind:'hymns',title:'Fixture hymns',pack:{format:'kogg-song-pack',version:1,name:'Fixture hymns',contributor:'Test Church',permission:'Original fixture text',permissionConfirmed:true,songs:[{title:'Fixture song',lyrics:'First fixture stanza'}]},item_count:1},
  ].map(row=>({...row,status:'approved',language:'English',contributor:'Test Church',description:'A sample for the release browser smoke.',permission:'Fixture content',rights_basis:'permission'}));
  await context.route('**/supabase.min.js',route=>route.fulfill({contentType:'application/javascript',body:fixtureAuth}));
+ const likes=new Set(),counts=new Map();
  await context.route('**/rest/v1/**',async route=>{
   const request=route.request(),url=new URL(request.url()), table=url.pathname.split('/').at(-1);
-  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,apikey','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS'};
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,apikey,authorization','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS'};
   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
   const onlyKind=url.searchParams.get('kind')?.slice(3),id=url.searchParams.get('id')?.slice(3);
   let result;
-  if(table==='community_members')result=[{can_review:true}];
+  if(table==='community_activity'){
+   const {refs,liked,download_id}=request.postDataJSON();
+   if(liked!==undefined){
+    assert.equal(request.headers().authorization,'Bearer fixture-session');
+    if(liked)likes.add(refs[0]);else likes.delete(refs[0]);
+   }
+   if(download_id)counts.set(refs[0],download_id);
+   result=refs.map(pack_ref=>({pack_ref,mine:likes.has(pack_ref),likes:Number(likes.has(pack_ref)),downloads:Number(counts.has(pack_ref))}));
+  }else if(table==='community_members')result=[{can_review:true}];
   else if(table==='community_catalog')result=rows.filter(row=>row.status==='approved'&&(!onlyKind||onlyKind===row.kind));
   else if(table==='community_inbox')result=rows.filter(row=>row.id===submittedId&&(url.searchParams.get('scope')==='eq.mine'||row.status==='pending'));
   else if(request.method()==='POST'){
@@ -43,7 +52,19 @@ async function smokeCommunity(browser,origin) {
   await hub.goto(origin+'/community.html');
   await hub.getByRole('heading',{name:'Community library'}).waitFor();
   await hub.getByRole('button',{name:/Fixture service deck/}).waitFor();
-  assert.equal(await hub.locator('.hub-card').count(),3);
+  assert.equal(await hub.locator('.hub-card').count(),3+library.featured('all').length);
+  assert.equal(await hub.locator('.hub-card:not(:has-text("KOGG Studio"))').count(),3);
+  const featured=hub.locator('.hub-tile').filter({hasText:'Sunday at Sunrise'});
+  await featured.locator('.hub-save').click();
+  await hub.getByRole('button',{name:'Saved',exact:true}).click();
+  await hub.waitForFunction(()=>document.querySelector('#hubStatus').textContent==='');
+  assert.equal(await hub.locator('.hub-card').count(),1);
+  await featured.locator('.hub-card').click();
+  await hub.locator('#hubPreview .hub-slide-sample').waitFor();
+  assert.equal(await hub.locator('#hubPreview .hub-slide-sample li').count(),8);
+  await hub.locator('#hubPreview form button').click();
+  await hub.getByRole('button',{name:'Browse',exact:true}).click();
+  await hub.getByRole('button',{name:/Fixture service deck/}).waitFor();
   assert.equal(await hub.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await hub.locator('.site-theme-toggle').click();
   assert.equal(await hub.evaluate(()=>document.documentElement.classList.contains('dark')),true);
@@ -53,6 +74,7 @@ async function smokeCommunity(browser,origin) {
   await dialog.getByText('Fixture welcome',{exact:true}).waitFor();
   const [download]=await Promise.all([hub.waitForEvent('download'),dialog.getByRole('button',{name:'Download file'}).click()]);
   assert.equal(JSON.parse(fs.readFileSync(await download.path(),'utf8')).deck.items[0].title,'Fixture welcome');
+  await dialog.locator('.hub-download-count[aria-label="1 downloads"]').waitFor();
   await dialog.getByRole('link',{name:'Use in Presenter'}).click();
   await hub.locator('#startGate [data-mode=base]').click();
   await hub.locator('#btnInstallCommunityPack').click();
@@ -89,6 +111,13 @@ async function smokeCommunity(browser,origin) {
   await hub.getByRole('button',{name:'Approve and publish'}).click();
   await hub.getByRole('button',{name:'Browse',exact:true}).click();
   await hub.getByRole('button',{name:/New fixture template/}).waitFor();
+  await featured.locator('.hub-like').click();
+  await featured.locator('.hub-like[aria-pressed=true]').waitFor();
+  assert.equal(likes.size,1);
+  await featured.locator('.hub-like').click();
+  await featured.locator('.hub-like[aria-pressed=false]').waitFor();
+  assert.equal(likes.size,0);
+  console.log('PASS saved packs, full starter previews, counters and signed-in like/unlike');
   console.log('PASS standalone Community browse, mobile layout, download, import, private upload and reviewer publishing');
  }finally{await context.close();}
 }

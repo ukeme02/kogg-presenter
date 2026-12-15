@@ -2714,12 +2714,12 @@ $('btnPullCloud').addEventListener('click', () => pullCloud(false));
     Sync  → sign in at start; library follows the account on every device.
     Local → hybrid: everything saves on this device (Windows/Android/macOS/iOS/Linux). */
 function workMode() { return LS.get(K.settings, {}).mode || ''; }
-const MODE_LABEL = { base: '📖 Base', sync: '☁️ Sync', local: '💾 Local' };
+const MODE_LABEL = { base: 'Base', sync: 'Sync', local: 'Local' };
 function refreshModeChip() {
   const m = workMode();
   $('modeChip').textContent = m==='local' ? MODE_LABEL.local
-    : m==='sync' ? (window._koggUser ? (navigator.onLine ? (syncError ? '☁️ Sync • attention' : '☁️ Sync') : '☁️ Sync • offline') : '☁️ Sync • sign in')
-    : m ? (navigator.onLine ? '📖 Base • online' : '📖 Base • offline') : 'Choose mode';
+    : m==='sync' ? (window._koggUser ? (navigator.onLine ? (syncError ? 'Sync • attention' : 'Sync') : 'Sync • offline') : 'Sync • sign in')
+    : m ? (navigator.onLine ? 'Base • online' : 'Base • offline') : 'Choose mode';
   $('modeChip').classList.toggle('unset', !m);
   $('btnRestartBase').hidden=m!=='base';
   if (typeof updateAddVersionsGate === 'function') updateAddVersionsGate();
@@ -3577,8 +3577,31 @@ function toggleExplorer(force){const settings=LS.get(K.settings,{});settings.sho
 function applyOperatorTheme(light) {
   document.body.classList.toggle('light', light);
   $('feTheme').textContent = light ? '☀' : '🌙';
+  const themeButton = $('studioTheme');
+  if (themeButton) {
+    themeButton.title = light ? 'Switch to dark mode' : 'Switch to light mode';
+    themeButton.setAttribute('aria-label', themeButton.title);
+    const label = themeButton.querySelector('span');
+    if (label) label.textContent = light ? 'Dark' : 'Light';
+  }
 }
 applyOperatorTheme(LS.get(K.settings, {})?.light !== false);
+// Operator chrome is local to this device and independent of projection transparency.
+const studioSurface = $('studioSurface');
+function setStudioSurface(value) {
+  const mode = ['solid','glass'].includes(value) ? value : 'system';
+  studioSurface.value = mode;
+  document.body.classList.toggle('studio-solid', mode === 'solid');
+  document.body.classList.toggle('studio-glass', mode === 'glass');
+}
+if (studioSurface) {
+  setStudioSurface(LS.get('cp_operator_surface', 'system'));
+  studioSurface.addEventListener('change', () => {
+    setStudioSurface(studioSurface.value);
+    LS.set('cp_operator_surface', studioSurface.value);
+  });
+}
+$('studioTheme')?.addEventListener('click', () => $('feTheme').click());
 $('feTheme').addEventListener('click', () => {
   const light = !document.body.classList.contains('light');
   applyOperatorTheme(light);

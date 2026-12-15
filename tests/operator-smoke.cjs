@@ -814,6 +814,11 @@ test('toolbar layout updates current output without replacing the slide and foll
  elements.get('btnDisplayLayout').click();
  elements.get('displayUseSlide').click();
  assert.equal(JSON.parse(storage.get('cp_live')).outputLayout,null);
+ assert.equal(dialog.open,true,'Use slide settings keeps the layout inspector available');
+ elements.get('displayUseSlide').click();
+ assert.equal(dialog.open,true,'selecting slide settings again keeps the dialog open');
+ elements.get('btnCloseDisplayLayout').click();
+ assert.equal(dialog.open,false);
 });
 
 test('changing translation updates only visible Scripture and never replaces a blank, logo or song',async()=>{

@@ -396,6 +396,14 @@ async function smoke(directory) {
     await output.waitForFunction(() => document.body.classList.contains('output-lower-transparent')
       && getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(0, 0, 0, 0)');
     await operator.locator('#btnDisplayLayout').click();
+    const useSlide=operator.locator('#displayUseSlide');
+    await useSlide.click();
+    assert.ok(await operator.locator('#displayLayoutDialog').isVisible());
+    assert.equal(await useSlide.getAttribute('aria-pressed'),'true');
+    assert.equal(await operator.evaluate(()=>JSON.parse(localStorage.cp_live).outputLayout),null);
+    await operator.locator('#displayWrap').selectOption('lines');
+    await output.waitForFunction(()=>getComputedStyle(document.querySelector('#slideContent')).textWrapStyle==='auto');
+    assert.equal(await output.locator('#slideContent').textContent(),'Phone edit stays private');
     await operator.locator('#displayLayoutDialog .display-graphics summary').click();
     await operator.locator('#displayTagLine1').fill('Sunday reader');
     await operator.locator('#displayTagSize').selectOption('tiny');

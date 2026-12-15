@@ -98,7 +98,8 @@
   $('displayApply').hidden=!draft.checked;
   $('displayDirect').hidden=draft.checked;
   $('displayTagControls').hidden=draft.checked;
-  $('displayLayoutStatus').textContent=selected==='lower-transparent'?'Transparent output keeps all panel artwork clear.':
+  $('displayLayoutStatus').textContent=selected==='auto'?'Each slide uses its own layout. You can keep adjusting the controls here.':
+   selected==='lower-transparent'?'Transparent output keeps all panel artwork clear.':
    selected!=='lower-background'?'Choose a lower third with background to see panel designs.':'';
   preview();
  }
@@ -193,7 +194,7 @@
  for(const [layout,button] of Object.entries(layoutButtons)){
   button.addEventListener('click',()=>{
    changeLayout({outputLayout:layout==='auto'?null:layout});
-   if(!draft.checked)layoutDialog.close();
+   if(layout!=='auto'&&!draft.checked)layoutDialog.close();
   });
  }
  document.querySelectorAll('[data-stream-pane]').forEach(b=>b.addEventListener('click',()=>{

@@ -1,5 +1,5 @@
 /* KOGG Presenter — lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v185';
+const CACHE = 'kogg-presenter-v186';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
@@ -43,8 +43,8 @@ const ASSET_HASHES = {
   "./": "113ee329795a58c67b758d89f5025dd1c4fd58add693bf0ef4f59900233a864e",
   "./index.html": "113ee329795a58c67b758d89f5025dd1c4fd58add693bf0ef4f59900233a864e",
   "./display.html": "a6e29cdf066ba796d5b64ccf1856ee2592baec7d715ba5201d2a3abb11c0971f",
-  "./landing.html": "a770286cf4d2205ee7c4782fd762c985b1e0688a00fbca60664c997ba8287e6a",
-  "./setup.html": "c19235290c7126c5eac999397ba383f147460c2b2ecbfd94ddbd9132315a992b",
+  "./landing.html": "2c3435813f025ffb9748662270197c5a71e2603646c0f36a239b20881425665f",
+  "./setup.html": "65baafe20c308b6140c35dde9c1d0f258a72dfccad03ae691cb7b363d0d6ee98",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
@@ -90,7 +90,7 @@ const ASSET_HASHES = {
   "./js/slides.js": "ec471d2f3c6ec18d0a89d86c37709ddff6e252301c82698bccb83d57d198c56b",
   "./js/slides-deck.js": "1f35ed2dad7a1c2fd9c82df89d4f1a39396fe1dd8235b08b875da05952b0bb33",
   "./js/stream.js": "aa4bc5e16e23cf7612a1ed2e3ab168aae44331667aabc74dc947904330dc3dca",
-  "./js/stream-deck.js": "888a3877fbe8203f525d880a091ca5f22a8954e56d6fb391c73f41604c026ee3",
+  "./js/stream-deck.js": "7f4392f516d8279a3c8d3f61ccbef5666b7b7d797fed0a8f2ffbf69a0e0a416a",
   "./js/remote-operator.js": "92e0fd21025e0bcc9a4140c205f4e4450b4f89c69e5578519ffe70416c1dfeac",
   "./js/cloud-transport.js": "a02855ff55cdd241bc11e36db558ad52c3128d59db0018427fa686467dd5b1f1",
   "./js/cloud-remote-session.js": "69cd403ca9a75033b198442878036624e05b90472bc5cd5ecdf8093d59f383cc",

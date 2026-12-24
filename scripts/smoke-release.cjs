@@ -59,6 +59,19 @@ async function checkLayouts(browser, origin) {
         return logo.bottom<=nav.top+1 || logo.right<=nav.left+1;
       }), 'Logo overlaps navigation at '+width);
     }
+    for(const [width,shot] of [[1366,'operator'],[390,'remote']]){
+      await page.setViewportSize({width,height:820});
+      await page.locator('.'+shot+'-shot').click();
+      const viewer=page.locator('#shot-viewer');
+      await viewer.waitFor();
+      await viewer.locator('img').evaluate(img=>img.decode());
+      assert.ok(await viewer.locator('img').evaluate(img=>img.naturalWidth>0));
+      await page.locator('#shot-zoom').click();
+      assert.ok(await viewer.locator('.shot-content').evaluate(el=>el.scrollWidth>el.clientWidth));
+      await page.keyboard.press('Escape');
+      await viewer.waitFor({state:'hidden'});
+    }
+    console.log('PASS real operator and paired phone previews, zoom and Escape');
     await page.locator('#demo-next').click();
     assert.match(await page.locator('#demo-words').innerText(),/Amazing grace/);
     await page.locator('#demo-blank').click();

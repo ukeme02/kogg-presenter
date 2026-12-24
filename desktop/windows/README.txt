@@ -11,8 +11,11 @@ First presentation
 
 1. Open KOGG Presenter and choose Local to save work on this computer.
 2. Select a book, chapter and verse. Choose Output to open the display.
-3. For a projector, use Extend in Windows and select your screen with
-   the monitor button beside Output.
+3. Press Win + P, choose Extend, then select the projector with the
+   monitor button beside Output. Presenter remembers that screen.
+4. Output opens fullscreen on the extended display. Use Restore window
+   and Fullscreen from the operator or the Projector row on a paired
+   phone. With one screen, Output stays in a window.
 
 KJV, BSB, KJV Strong's, Ibibio, the Strong's lexicon and 300 hymns work
 offline. Online lyrics, extra downloads, Sync and online phone control

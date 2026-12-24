@@ -3159,7 +3159,80 @@ function outputUrl() {
    connected output window has dropped out of fullscreen (e.g. after Esc). */
 let outputStatusBase = '', obsOutputStatus = '', outputFullscreen = null;
 const outputPlacedScreens = new Map();   // popup -> screen key, for picker badges
-function outputWindowOpen() { return [displayWindow, ...displayWindows].some(w => w && !w.closed); }
+// The Windows host owns these windows. Never run DOM fullscreen or popup
+// placement against a native projector. Only the mode goes to a paired phone.
+const nativeProjector = typeof window.KOGGDesktop?.projector === 'function';
+let projectorState = null;
+function projectorMode() {
+  if (!nativeProjector || !projectorState) return '';
+  return projectorState.extended ? projectorState.mode : 'disconnected';
+}
+function syncProjector(state) {
+  const previous = projectorMode();
+  projectorState = state;
+  const full = state.mode === 'fullscreen', mixed = state.mode === 'mixed';
+  $('btnProjectFullscreen').disabled = !state.extended || full;
+  $('btnRestoreOutput').disabled = !full && !mixed;
+  $('btnProjectFullscreen').title = state.extended ? 'Fullscreen on the projector' : 'Connect a display and select Extend in Windows';
+  $('btnAllScreens').disabled = !state.extended;
+  $('btnCloseOutput').disabled = !state.open;
+  outputIsConnected = state.open;
+  if (state.saveFailed) setOutputStatus('Projector selected for now. Could not save this preference.');
+  else if (!state.extended) setOutputStatus('For fullscreen, connect a display and choose Extend in Windows.');
+  else if (state.open) {
+    const names = state.screens.filter(d => d.active).map(d => d.name).join(', ');
+    setOutputStatus(names + (full ? ' · Fullscreen' : mixed ? ' · Multiple windows' : ' · Window'));
+  } else setOutputStatus('');
+  if (!$('screenPicker').hidden) renderScreenPicker();
+  if (previous !== projectorMode()) {
+    window.KOGGCloudRemote?.publish();
+    window.KOGGWiFiRemote?.publish();
+  }
+}
+async function runProjector(action, id) {
+  try {
+    const state = await window.KOGGDesktop.projector(action, id);
+    syncProjector(state);
+    return true;
+  } catch (error) {
+    setOutputStatus('Could not control the projector. Check your display and choose Send to screen.');
+    return false;
+  }
+}
+function renderNativeScreens(list) {
+  for (const screen of projectorState?.screens || []) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'screen-option' + (screen.active ? ' live' : '');
+    const name = document.createElement('span');
+    name.textContent = screen.name;
+    const tags = document.createElement('span');
+    tags.className = 'screen-tags';
+    tags.textContent = [screen.here ? 'this screen' : '', screen.saved ? 'remembered' : '', screen.active ? 'output' : ''].filter(Boolean).join(' · ');
+    btn.append(name, tags);
+    btn.addEventListener('click', () => {
+      closeScreenPicker();
+      void runProjector('select', screen.id);
+    });
+    list.appendChild(btn);
+  }
+}
+if (nativeProjector) {
+  $('projectorControls').hidden = false;
+  $('projectorHint').textContent = 'Select a projector to remember it. This screen always stays windowed.';
+  $('btnProjectFullscreen').addEventListener('click', () => runProjector('fullscreen'));
+  $('btnRestoreOutput').addEventListener('click', () => runProjector('restore'));
+  window.KOGGDesktop.onProjectorChange(syncProjector);
+  void runProjector('state');
+  window.KOGGProjector = {
+    mode: projectorMode,
+    async control(action) {
+      if (!['fullscreen','restore'].includes(action) || !projectorState?.extended) throw Error('Choose Extend on the Windows laptop first.');
+      if (!await runProjector(action)) throw Error('Check the projector on the laptop.');
+    },
+  };
+}
+function outputWindowOpen() { return !!projectorState?.open || [displayWindow, ...displayWindows].some(w => w && !w.closed); }
 function outputIsWindowed() {
   const {outputAllScreens,outputScreen}=LS.get(K.settings,{});
   const home=outputScreensDetails?.currentScreen;
@@ -3205,6 +3278,7 @@ function requestOutputFullscreen(popup) {
   try { if(!popup.closed)popup.postMessage({type:'output-fullscreen'},location.origin); } catch {}
 }
 async function openDisplayWindow() {
+  if (nativeProjector) return runProjector('open');
   if (displayWindow && !displayWindow.closed) {
     try { displayWindow.focus(); } catch {}
     await placeOutputOnScreens(true);
@@ -3331,6 +3405,7 @@ $('btnScreens').addEventListener('click', async () => {
   $('btnScreens').setAttribute('aria-expanded',String(!picker.hidden));
   if(picker.hidden)return;
   positionScreenPicker();
+  if (nativeProjector) { await runProjector('state'); return; }
   renderScreenPicker();   // fallback hint shows while the screen permission prompt is pending
   try { if ('getScreenDetails' in window) hookOutputScreens(await window.getScreenDetails()); } catch {}
   renderScreenPicker();
@@ -3346,6 +3421,7 @@ window.addEventListener('resize', positionScreenPicker);
 function renderScreenPicker() {
   const list = $('screenPickerList');
   list.textContent = '';
+  if (nativeProjector) return renderNativeScreens(list);
   if (!outputScreensDetails) {
     const p = document.createElement('p');
     p.className = 'hint';
@@ -3386,6 +3462,7 @@ function renderScreenPicker() {
 }
 $('btnAllScreens').addEventListener('click', async () => {
   closeScreenPicker();
+  if (nativeProjector) return runProjector('all');
   try { if ('getScreenDetails' in window) hookOutputScreens(await window.getScreenDetails()); } catch {}
   if (!outputScreensDetails) { setOutputStatus('Allow screen access or open Output and drag it to the projector.'); return; }
   if (!outputOtherScreens(outputScreensDetails).length) { setOutputStatus('No secondary screens found. Connect a display and select Extend.'); return; }
@@ -3405,6 +3482,7 @@ $('btnAllScreens').addEventListener('click', async () => {
 });
 $('btnCloseOutput').addEventListener('click', () => {
   closeScreenPicker();
+  if (nativeProjector) return runProjector('close');
   let closed = 0;
   [displayWindow, ...displayWindows].forEach(w => { if (w && !w.closed) { try { w.close(); closed++; } catch {} } });
   displayWindow = null; displayWindows = [];

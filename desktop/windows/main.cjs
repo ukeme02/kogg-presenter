@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, dialog, session, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, session, shell, ipcMain, screen } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -64,7 +64,7 @@ try {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  let operator;
+  let operator, projector;
   // Keep live cues, timers and the OBS connection running when OBS has focus.
   const preferences = { backgroundThrottling: false, sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false };
 
@@ -104,6 +104,10 @@ if (!app.requestSingleInstanceLock()) {
     checkOperator(event);
     return app.getVersion();
   });
+  ipcMain.handle('presenter-projector', (event, action, id) => {
+    checkOperator(event);
+    return projector.command(action, id);
+  });
   let checking;
   ipcMain.handle('presenter-update', event => {
     checkOperator(event);
@@ -123,8 +127,17 @@ if (!app.requestSingleInstanceLock()) {
     operator?.focus();
   });
   app.on('window-all-closed', () => app.quit());
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     const currentSession = session.defaultSession;
+    // A previous worker serves its cached shell until every old window closes.
+    // At a binary upgrade only, load the bundled UI on the very first launch.
+    const stamp = path.join(profile, 'installed-ui-version');
+    try {
+      if (!fs.existsSync(stamp) || fs.readFileSync(stamp, 'utf8') !== app.getVersion()) {
+        await currentSession.clearStorageData({ origin, storages: ['serviceworkers'] });
+        fs.writeFileSync(stamp, app.getVersion());
+      }
+    } catch { /* The regular worker update can still finish after a restart. */ }
     currentSession.setPermissionCheckHandler((contents, permission, requestingOrigin, details) =>
       permissionAllowed(contents, permission, details.requestingUrl || contents?.getURL() || requestingOrigin));
     currentSession.setPermissionRequestHandler((contents, permission, callback, details) => {
@@ -143,6 +156,29 @@ if (!app.requestSingleInstanceLock()) {
       icon: path.join(process.resourcesPath, '..', '..', 'kogg.ico'),
       webPreferences: { ...preferences, preload: path.join(__dirname, 'preload.cjs') },
     });
+    projector = require('./projector.cjs').createProjector({
+      screen, operator, settingsPath: path.join(profile, 'projector.json'),
+      createWindow(bounds, index) {
+        const win = new BrowserWindow({
+          ...bounds, show:false, backgroundColor:'#000000', autoHideMenuBar:true,
+          title:'KOGG Presenter — Output', webPreferences:preferences,
+        });
+        win.setMenu(null);
+        void win.loadURL(origin + '/display.html?managed=1&native=1&out=' + index).catch(() => {
+          if (!win.isDestroyed()) {
+            win.destroy();
+            if (!operator.isDestroyed()) void dialog.showMessageBox(operator, {
+              type:'error', message:'Output could not open. Please try Output again.',
+            });
+          }
+        });
+        return win;
+      },
+      onChange(state) {
+        if (!operator.webContents.isDestroyed()) operator.webContents.send('projector-state', state);
+      },
+    });
+    operator.once('closed', () => projector.dispose());
     operator.once('ready-to-show', () => {
       operator.maximize();
       operator.show();

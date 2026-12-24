@@ -21,7 +21,7 @@ let publishedThemes=null;
 // They must never compete for its screen, lock, or fullscreen permission.
 const OBS_OUTPUT = OVERLAY || displayOptions.has('obsconnect') || displayOptions.has('obs') ||
   displayOptions.get('capture')==='kogg-audio' || !!window.obsstudio;
-const PROJECTOR = !EMBEDDED && !OBS_OUTPUT;
+const PROJECTOR = !EMBEDDED && !OBS_OUTPUT && !displayOptions.has('native');
 let licenseExpiryTimer=null;
 const usageReporter=DESIGN_PREVIEW?null:window.KOGGLicensed?.create({storage:localStorage,fetch:window.fetch.bind(window),url:window.KOGGLicensed.endpoint(location),crypto:window.crypto,locks:navigator.locks});
 usageReporter?.flush();

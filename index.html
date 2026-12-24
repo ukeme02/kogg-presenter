@@ -29,12 +29,16 @@
     <span id="outputStatus" class="hint" role="status" aria-live="polite"></span>
     <button id="btnOpenDisplay" class="ctrl primary" title="Open the display and connect to KOGG Presenter in OBS on Windows"><svg class="line-icon i-output" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M9 3H5q-2 0-2 2v14q0 2 2 2h14q2 0 2-2v-4M11 13 21 3M13 3h8v8"/></svg>Output</button>
     <button id="btnScreens" class="ctrl" type="button" aria-label="Send to screen" aria-controls="screenPicker" aria-expanded="false" title="Send to screen"><svg class="line-icon i-screen" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M12 17v4m-4 0h8"/></svg></button>
+    <div id="projectorControls" role="group" aria-label="Projector window" hidden>
+      <button type="button" id="btnProjectFullscreen" aria-label="Fullscreen" title="Fullscreen on the projector" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg><span>Fullscreen</span></button>
+      <button type="button" id="btnRestoreOutput" aria-label="Restore window" title="Restore window on the projector" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg><span>Restore window</span></button>
+    </div>
     <div id="screenPicker" class="screen-picker" hidden>
       <p class="hint">Tap a screen to send the output there.</p>
       <div id="screenPickerList"></div>
       <button id="btnAllScreens" type="button" class="screen-all">Send to all secondary screens</button>
       <button id="btnCloseOutput" type="button" class="screen-all screen-close">Close output window</button>
-      <p class="hint">Presenter requests fullscreen on the other screen. If your browser blocks it, click the output once.</p>
+      <p id="projectorHint" class="hint">Presenter requests fullscreen on the other screen. If your browser blocks it, click the output once.</p>
     </div>
     <button id="btnFloatEditToggle" aria-label="Quick settings" aria-controls="floatEdit" aria-expanded="false" class="ctrl" title="Open quick settings Explorer — text size, alignment, voice, theme, layout and mode"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg></button>
     <button id="btnDisplayLayout" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="displayLayoutDialog">Display layout</button>

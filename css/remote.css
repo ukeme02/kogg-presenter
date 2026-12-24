@@ -114,3 +114,10 @@ button:disabled{opacity:.56}
 #remoteTools .remote-nav:has([data-part]){display:flex;margin:0}
 #remoteTools [data-part]{flex:1;min-width:0}
 #remoteTools .remote-nav[hidden]{display:none}
+
+#remoteProjector:not([hidden]){display:grid;align-items:center;grid-template-columns:auto 1fr 1.3fr;gap:4px;background:#0c1727;border:1px solid #354b6b;border-radius:14px;padding:3px}
+#remoteProjector span{font-size:clamp(10px,2.9vw,12px);font-weight:800;padding:0 5px;color:#bed6ff}
+#remoteTools #remoteProjector button{min-height:42px;padding:5px 3px;font-size:clamp(10px,3vw,13px);line-height:1.15;border-radius:10px}
+#remoteTools #remoteProjector button[aria-pressed=true]{color:#b9ffe8;background:#0b453c;border-color:#387968;opacity:1}
+
+.remote-heading:has(#remoteConnection[data-connected="true"]) ~ #remoteReconnect{display:none}

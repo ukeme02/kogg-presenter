@@ -237,6 +237,12 @@
   await displayQuick({type:'scripture',ref:reference},current);
  }
  async function execute(action,value,offset,current=()=>true){
+  if(action==='projector'){
+   requireCurrent(current);
+   if(!window.KOGGProjector||!['fullscreen','restore'].includes(value))throw Error('Open the Windows app for projector control.');
+   await window.KOGGProjector.control(value);
+   return;
+  }
   if(action==='definition'){
    const card=live.strongsCard;
    if(!card||!live.strongsShowing||live.mode!=='normal')throw Error('The definition is no longer on screen.');

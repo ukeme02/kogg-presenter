@@ -15,6 +15,16 @@
   definitionBar.className='remote-nav remote-secondary';definitionBar.hidden=true;
   definitionBar.innerHTML='<button type="button" data-part="previous">Previous part</button><button type="button" data-part="next">Next part</button><button type="button" data-part="verse">Back to verse</button>';
   layoutBar.after(definitionBar);
+  const projector=doc.createElement('div');
+  projector.id='remoteProjector';projector.hidden=true;
+  projector.setAttribute('role','group');projector.setAttribute('aria-label','Windows projector');
+  projector.innerHTML='<span>Projector</span><button type="button" data-projector="fullscreen">Fullscreen</button>'+
+    '<button type="button" data-projector="restore">Restore window</button>';
+  layoutBar.before(projector);
+  const project=projector.querySelector('[data-projector=fullscreen]'),restore=projector.querySelector('[data-projector=restore]');
+  for(const button of [project,restore])button.addEventListener('click',async()=>{
+   if(await request('projector',button.dataset.projector,'Changing projector window…'))status('');
+  });
   const partButtons=[...definitionBar.querySelectorAll('[data-part]')];
   for(const button of partButtons)button.addEventListener('click',()=>request('definition',button.dataset.part));
   const layoutButtons=[...layoutBar.querySelectorAll('[data-layout]')];
@@ -349,6 +359,12 @@
   function render(state,active){
    available=state?.workspace===true;workspace.hidden=!available;
    layoutBar.hidden=!available||!state?.layout;
+   const mode=state?.projector;
+   projector.hidden=!available||!['closed','window','fullscreen','mixed'].includes(mode);
+   project.disabled=!canSend()||mode==='fullscreen';
+   restore.disabled=!canSend()||!['fullscreen','mixed'].includes(mode);
+   project.setAttribute('aria-pressed',String(mode==='fullscreen'));
+   restore.setAttribute('aria-pressed',String(mode==='window'));
    definitionBar.hidden=!available||!state?.definitionParts;
    for(const b of partButtons){
     const part=b.dataset.part;

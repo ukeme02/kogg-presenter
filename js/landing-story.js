@@ -206,3 +206,33 @@
     hoverInput.addEventListener('change', () => { if (!hoverInput.matches) reset(); });
   }
 })();
+
+(() => {
+  const viewer = document.getElementById('shot-viewer');
+  if (!viewer) return;
+  const content = viewer.querySelector('.shot-content');
+  const image = content.querySelector('img');
+  const zoom = document.getElementById('shot-zoom');
+  function setZoom(on) {
+    viewer.toggleAttribute('data-zoom', on);
+    zoom.setAttribute('aria-pressed', String(on));
+    zoom.textContent = on ? 'Fit screen' : 'Zoom in';
+    content.scrollTo(0, 0);
+  }
+  for (const button of document.querySelectorAll('[data-shot]')) {
+    button.addEventListener('click', () => {
+      const shot = button.querySelector('img');
+      if (!viewer.showModal) { window.open(shot.src, '_blank', 'noopener'); return; }
+      document.getElementById('shot-title').textContent = button.dataset.shot;
+      viewer.toggleAttribute('data-phone', button.classList.contains('remote-shot'));
+      viewer.style.setProperty('--shot-width', shot.getAttribute('width') + 'px');
+      image.alt = shot.alt;
+      image.src = shot.src;
+      setZoom(false);
+      viewer.showModal();
+    });
+  }
+  zoom.addEventListener('click', () => setZoom(!viewer.hasAttribute('data-zoom')));
+  document.getElementById('shot-close').addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+})();

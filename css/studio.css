@@ -285,3 +285,16 @@ body main .title-slide-row button[data-slide-display]{color:var(--blue-ink)}
 .definition-preview p{font-weight:800;font-size:clamp(17px,1.35vw,24px);line-height:1.35;margin:7px 0;overflow-wrap:anywhere}
 .definition-preview div{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .definition-preview details{font-weight:550;margin-top:8px;line-height:1.5;cursor:pointer}
+
+/* Native projector window controls share a single group next to Output. */
+#projectorControls:not([hidden]){display:inline-flex;align-items:center;padding:2px;gap:2px;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--hairline)}
+#projectorControls button{color:var(--blue-ink);background:var(--sheet);display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 9px;min-height:34px;min-width:34px;font-size:11px;font-weight:760;border-radius:10px;box-shadow:0 1px 3px #08123816;white-space:nowrap}
+#projectorControls button:disabled{color:var(--muted);opacity:.6;box-shadow:none;background:transparent}
+#projectorControls button:enabled:hover{color:#fff;background:#1f5bc9}
+#projectorControls svg{width:17px;height:17px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+@media(max-width:1000px){#projectorControls button span{display:none}}
+@media(max-width:700px){#projectorControls{grid-column:span 4;justify-self:center}}
+
+@media(min-width:1080px){
+ body .topbar:has(#projectorControls:not([hidden])) #outputStatus{order:2;flex:1 1 10em;max-width:26em;font-size:11px}
+}

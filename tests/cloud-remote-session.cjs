@@ -168,3 +168,10 @@ test('layout commands are validated on the paired workspace and survive blanking
  assert.equal(await phone.command('layout','auto'),true);
  phone.disconnect();x.operator.stop();
 });
+
+test('paired projector controls allow fullscreen and restore, never arbitrary window operations',async()=>{
+ const x=fixture(true,true), phone=await x.connect();
+ for(const name of ['fullscreen','restore'])assert.equal(await phone.command('projector',name),true);
+ for(const name of ['close','select','all','open',42,null])assert.equal(await phone.command('projector',name),false);
+ phone.disconnect();x.operator.stop();
+});

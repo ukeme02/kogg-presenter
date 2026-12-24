@@ -102,3 +102,15 @@ main>header{font-size:15px}
 button:disabled{opacity:.56}
 @media (prefers-reduced-motion:no-preference){button{transition:transform .14s ease,filter .14s ease}button:enabled:active{transform:scale(.97);filter:brightness(1.16)}}
 @media (prefers-reduced-transparency:reduce){#remoteWorkspace,#remoteDecks{background:#17243d}}
+
+/* Always in reach, above the content tabs. */
+#remoteLayout{display:grid;grid-template-columns:.67fr 1fr 1fr 1.15fr;gap:3px;padding:3px;background:#0c1727;border:1px solid var(--rim,#354b6b);border-radius:14px}
+#remoteLayout[hidden]{display:none}
+#remoteTools #remoteLayout button{min-width:0;padding:5px 2px;min-height:42px;font-size:clamp(10px,3vw,13px);line-height:1.15;background:none;border:1px solid transparent;border-radius:10px;color:#d0def4}
+#remoteTools #remoteLayout button[aria-pressed=true]{color:#fff;background:#235bbb;border-color:#608dda}
+#remoteTools #remoteLayout [data-layout=transparent][aria-pressed=true]{background:#095b56;border-color:#52d6ba}
+@media(max-width:355px){#remoteLayout{grid-template-columns:1fr 1fr}}
+
+#remoteTools .remote-nav:has([data-part]){display:flex;margin:0}
+#remoteTools [data-part]{flex:1;min-width:0}
+#remoteTools .remote-nav[hidden]{display:none}

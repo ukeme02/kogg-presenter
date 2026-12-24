@@ -98,6 +98,8 @@
  }
  // Only the active cue and its matching highlight are needed in a renderer.
  function currentCue(live){
+  // Older installed renderers also need an explicit clear layout on Blank.
+  if(live.mode==='blank')return {mode:'blank',outputLayout:'full-transparent',slides:[],index:0};
   const slide=live.mode==='normal'?live.slides?.[live.index]:null;
   const highlight=live.textHighlight;
   return {...live,serviceFrames:null,index:0,slides:slide?[slide]:[],textHighlight:slide&&highlight?.index===live.index?{...highlight,index:0}:null};

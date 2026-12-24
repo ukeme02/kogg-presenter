@@ -145,7 +145,7 @@
  function songResults(entries,query){
   return {kind:'lyrics',query,results:entries.map(({song,source})=>({
    token:keep(picks,{kind:'lyrics',source,id:song.id,song:source==='online'?song:null}),
-   label:String(song.title).slice(0,150),detail:[song.author,source==='online'?song.source?.name:source==='draft'?'Current draft':isHymnSong(song)?'Offline hymn':'Saved song'].filter(Boolean).join(' · ').slice(0,180)
+   label:String(song.title).slice(0,150),detail:[song.author,source==='online'?[song.source?.name,song.pending?'Check words':'Lyrics ready'].filter(Boolean).join(' · '):source==='draft'?'Current draft':isHymnSong(song)?'Offline hymn':'Saved song'].filter(Boolean).join(' · ').slice(0,180)
   }))};
  }
  async function lyricsSearch(action,value){
@@ -153,9 +153,9 @@
   if(action==='lyrics-online'){
    if(query.length<3)throw Error('Enter at least three characters to search online.');
    if(!navigator.onLine)throw Error('The laptop is offline. Search saved lyrics instead.');
-   const result=await window.KOGGLyricsSources.search(query,{signal:AbortSignal.timeout(14000)});
+   const result=await window.KOGGLyricsSources.search(query,{signal:AbortSignal.timeout(14000),scope:'worship',onUpdate(){},verify:true});
    if(result.available===false&&!result.items?.length)throw Error('The online lyrics sources could not be reached.');
-   return songResults((result.items||[]).slice(0,8).map(song=>({song,source:'online'})),query);
+   return songResults(window.KOGGLyricsSources.rankSongs((result.items||[]).filter(s=>!s.unavailable),query,true).slice(0,8).map(song=>({song,source:'online'})),query);
   }
   const draft=editorSong(),items=lyricsState().map(song=>({song,source:'library'}));
   if(draft.lyrics.trim())items.unshift({song:draft,source:'draft'});
@@ -237,6 +237,25 @@
   await displayQuick({type:'scripture',ref:reference},current);
  }
  async function execute(action,value,offset,current=()=>true){
+  if(action==='definition'){
+   const card=live.strongsCard;
+   if(!card||!live.strongsShowing||live.mode!=='normal')throw Error('The definition is no longer on screen.');
+   requireCurrent(current);
+   if(value==='verse'){pushLive({strongsShowing:false,strongsCard:null});return;}
+   const page=(card.page||0)+(value==='next'?1:value==='previous'?-1:0);
+   if(!window.KOGGStream.strongsPages(card)[page]||!['previous','next'].includes(value))throw Error('No further definition.');
+   pushLive({strongsCard:{...card,page}});return;
+  }
+  if(action==='layout'){
+   if(value!=='auto'&&!window.KOGGStream.displayLayouts.includes(value))throw Error('Choose a supported display layout.');
+   requireCurrent(current);
+   const outputLayout=value==='auto'?null:value;
+   if((live.outputLayout??null)!==outputLayout){
+    pushLive({outputLayout});
+    window.KOGGStreamDeck?.refreshLayout?.();
+   }
+   return;
+  }
   if(action==='bible-find')return bibleSearchResults(value,offset);
   if(action==='quick-speech')return spokenQuick(value);
   if(action.startsWith('scripture-'))return scripture(action,value,current);

@@ -405,7 +405,17 @@ function renderLiveText() {
     parts.push(`<b>${v}</b> ${hh}`);
   }
   const ref = book.name + ' ' + previewRef.ch + (previewRef.vTo > previewRef.vFrom ? ':' + previewRef.vFrom + '-' + previewRef.vTo : ':' + previewRef.vFrom);
-  const liveOnProjector = live.strongsShowing && live.strongsCard ? '<span class="lt-note">word meaning on screen — tap the number again to flip back</span>' : '';
+  let liveOnProjector='';
+  if(live.strongsShowing&&live.strongsCard){
+    const card=live.strongsCard,pages=window.KOGGStream.strongsPages(card),page=card.page||0;
+    const button=(n,label)=>'<button type="button" data-definition="'+n+'">'+label+'</button>';
+    const extra=[card.pron,card.kjv?'KJV · '+card.kjv:'',card.deriv].filter(Boolean).join('  ·  ');
+    liveOnProjector='<section class="definition-preview"><strong>'+esc([card.sn,card.word,card.translit].filter(Boolean).join(' · '))+'</strong>'+
+      '<p>'+esc(pages[page])+'</p><div>'+(page>0?button(page-1,'Previous part'):'')+
+      (pages.length>1?'<span>'+(page+1)+' / '+pages.length+'</span>':'')+
+      (page+1<pages.length?button(page+1,'Next part'):'')+button(-1,'Back to verse')+'</div>'+
+      (extra?'<details><summary>Study notes</summary>'+esc(extra)+'</details>':'')+'</section>';
+  }
   box.innerHTML = `<div class="live-ref">${esc(ref)}${nums ? '<span class="lt-tip">tap a word number → its meaning takes the screen</span>' : ''}${liveOnProjector}</div>${parts.join(' ')}${slide.license?'<small>'+esc(slide.license.copyright)+'</small>':''}`;
   refreshBookmarkButton();
 }
@@ -424,6 +434,14 @@ function ensureLexicon() {
   return strongsLoading;
 }
 $('liveText').addEventListener('click', async e => {
+  const part=e.target.closest('[data-definition]');
+  if(part&&live.strongsShowing&&live.strongsCard){
+    const page=Number(part.dataset.definition);
+    if(page===-1)pushLive({strongsShowing:false,strongsCard:null});
+    else if(window.KOGGStream.strongsPages(live.strongsCard)[page])pushLive({strongsCard:{...live.strongsCard,page}});
+    return;
+  }
+  if(e.target.closest('.definition-preview'))return;
   /* click on empty text (not a word, not a number) = clear the highlight */
   if (!e.target.closest('.lk') && !e.target.closest('sup.sn') && live.highlight) {
     pushLive({ highlight: null });
@@ -1938,26 +1956,30 @@ async function searchLyricsOnline(){
  const update=result=>{
   if(token!==lyricsSearchToken||busyRun!==lyricsBusyRun||controller.signal.aborted)return;
   for(const song of result.items||[]){const key=LY.key(song);let row=rows.get(key);
-   if(row){if(!lyricsOnline[row.index].pending||song.pending)continue;lyricsOnline[row.index]=song;if(!more.open)readyBox.appendChild(row.element);}
+   if(row){if(!lyricsOnline[row.index].pending||(song.pending&&!song.unavailable))continue;lyricsOnline[row.index]=song;if(!song.pending)readyBox.appendChild(row.element);}
    else {
     const element=document.createElement('div'),button=document.createElement('button'),review=document.createElement('button'),index=lyricsOnline.length;
     element.className='lyrics-online-row';button.className='lyrics-online-main';button.type=review.type='button';
     button.dataset.importLyric=review.dataset.importLyric=String(index);review.dataset.lyricReview='true';review.textContent='Review';review.setAttribute('aria-label','Review '+song.title);
     element.appendChild(button);element.appendChild(review);lyricsOnline.push(song);row={element,button,index};rows.set(key,row);(song.pending?moreBox:readyBox).appendChild(element);
    }
+   if(song.unavailable){
+    row.button.innerHTML='<b>'+esc(song.title)+'</b><span>'+esc(song.author||'')+' · No words found</span><em>Retry →</em>';
+    continue;
+   }
    row.button.innerHTML=`<b>${esc(song.title)}</b><span>${esc(song.author||'')} • ${esc(song.source?.name||'Source')}${song.pending?' • words not checked':' • lyrics ready'}</span><em>${song.pending?'Check for words →':'Display first slide →'}</em>`;
   }
-  const ready=lyricsOnline.filter(s=>!s.pending).length,pending=lyricsOnline.length-ready;
-  summary.textContent=pending?'More matches · check for words':'More matches · lyrics ready';
+  const ready=lyricsOnline.filter(s=>!s.pending).length,misses=lyricsOnline.filter(s=>s.unavailable).length,pending=lyricsOnline.length-ready-misses;
+  summary.textContent=misses&&!pending?'Unavailable versions · retry':pending?'More matches · check for words':'More matches · lyrics ready';
   more.hidden=moreBox.children.length===0;
-  if(result.completed===result.total&&!ready&&pending)more.open=true;
+  if(result.completed===result.total&&!ready&&(pending||misses))more.open=true;
   const searching=result.completed<result.total;
-  $('lyricsSearchStatus').textContent=lyricsOnline.length?`${ready} ready · ${pending} titles to check.`+(searching?' Searching remaining source…':result.partial?' A source is unavailable.':''):(searching?'Searching lyrics sources…':result.available?'No match found. Try title + artist, Google below, or a supported link.':'Lyrics sources are unavailable. Use a saved song, paste lyrics or try Google below.');
+  $('lyricsSearchStatus').textContent=lyricsOnline.length?`${ready} ready · ${pending} titles to check.`+(misses?' '+misses+' unavailable.':'')+(searching?' Searching remaining source…':result.partial?' A source is unavailable.':''):(searching?'Searching lyrics sources…':result.available?'No match found. Try title + artist, Google below, or a supported link.':'Lyrics sources are unavailable. Use a saved song, paste lyrics or try Google below.');
   if(scope==='worship'&&lyricsOnline.length)$('lyricsSearchStatus').textContent+=' Worship artists first; other music may appear.';
  };
  update({items:window.KOGGLyricsSources.knownSongs(q,baseLyrics()?sessionStorage:localStorage,scope),completed:0,total:2});
  try{
-  const result=await window.KOGGLyricsSources.search(q,{signal:controller.signal,scope,onUpdate:update});update(result);
+  const result=await window.KOGGLyricsSources.search(q,{signal:controller.signal,scope,onUpdate:update,verify:true});update(result);
  }catch(err){if(token===lyricsSearchToken&&busyRun===lyricsBusyRun)$('lyricsSearchStatus').textContent=lyricsOnline.length?'Some sources timed out. Available matches remain below.':err.name==='AbortError'?'Search timed out. Try Google below or paste lyrics.':scope==='christian'?'Christian sources are unavailable. General music results remain excluded.':'Could not reach the sources. Saved songs and the editor still work.';}
  finally{clearTimeout(timeout);finishLyricsProgress(busyRun);}
 }
@@ -1970,13 +1992,21 @@ $('lyricsOnlineResults').addEventListener('click',async e=>{
   const song=await window.KOGGLyricsSources.lookup(candidate,{signal:controller.signal});
   if(token!==lyricsSearchToken||loadToken!==lyricsLoadToken)return;
   if(!song?.lyrics?.trim())throw new Error('This result has no lyric text');
-  Object.assign(candidate,song,{pending:false});window.KOGGLyricsSources.rememberSong(song,baseLyrics()?sessionStorage:localStorage);
-  const action=button.parentElement?.querySelector('.lyrics-online-main em');if(action)action.textContent='Display first slide →';
+  Object.assign(candidate,song,{pending:false,unavailable:false});window.KOGGLyricsSources.rememberSong(song,baseLyrics()?sessionStorage:localStorage);
+  const main=button.parentElement?.querySelector('.lyrics-online-main');
+  if(main)main.innerHTML='<b>'+esc(song.title)+'</b><span>'+esc(song.author||'')+' · '+esc(song.source?.name||'Source')+' · lyrics ready</span><em>Display first slide →</em>';
   openSongEditor(song);
   if(button.dataset.lyricReview){openLyricsSheet();$('lyricsSearchStatus').textContent='Lyrics opened for review.';}
   else {displayLyrics(0);$('lyricsSearchStatus').textContent='Lyrics loaded — first slide is live.';$('lyricsStatus').textContent='First slide is live. Tap another slide, or Save to keep it in your library.';}
  }
- catch(err){if(token===lyricsSearchToken&&loadToken===lyricsLoadToken)$('lyricsSearchStatus').textContent=err.name==='AbortError'?'This result timed out — try another version, or paste the lyrics.':'Couldn’t load words for “'+candidate.title+'”. Try a lyrics-ready result or another artist/version. Your current slide is unchanged.';}
+ catch(err){
+  if(token!==lyricsSearchToken||loadToken!==lyricsLoadToken)return;
+  const unavailable=err.code==='LYRICS_UNAVAILABLE';
+  const retry=button.parentElement?.querySelector('.lyrics-online-main em');
+  if(retry)retry.textContent=unavailable?'No words found · Retry →':'Try again →';
+  const reason=err.name==='AbortError'?'Source timed out.':err.code==='SOURCE_BUSY'?'Source busy. Try again shortly.':'Couldn’t load words for “'+candidate.title+'”.';
+  $('lyricsSearchStatus').textContent=reason+' Choose a lyrics-ready version or paste the words. Current slide unchanged.';
+ }
  finally{clearTimeout(timeout);button.disabled=false;finishLyricsProgress(busyRun);}
 });
 $('btnImportLyricsLink').addEventListener('click',async()=>{

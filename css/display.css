@@ -94,49 +94,14 @@ body.overlay #screen { background: transparent !important; }
 
 /* Strong's word card — a tap in the operator console puts the meaning
    of a marked word on screen. Styled with the live theme via JS. */
-#strongsCard {
-  overflow-y: auto;
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  max-width: 78vw;
-  max-height: 88vh;
-  overflow-y: auto;
-  text-shadow: 0 2px 12px rgba(0,0,0,.55);
-  font-family: 'Nunito Sans Expanded', Georgia, serif;
-}
-#strongsCard.on { display: flex; }
-#strongsCard { font-weight: 700; }
-#strongsCard .sc-top {
-  display: flex;
-  align-items: baseline;
-  gap: 1.6vh;
-  margin-bottom: 1vh;
-}
-#strongsCard .sc-num {
-  font-size: 9vh;
-  font-weight: 900;
-  line-height: 1;
-  opacity: .95;
-  letter-spacing: .02em;
-}
-#strongsCard .sc-lang { font-size: 2.6vh; opacity: .75; text-transform: uppercase; letter-spacing: .22em; }
-#strongsCard .sc-word { font-size: 8vh; font-weight: 900; line-height: 1.25; }
-#strongsCard .sc-word.rtl { direction: rtl; unicode-bidi: isolate; }
-#strongsCard .sc-translit { font-size: 3.4vh; font-style: italic; opacity: .95; margin-top: .6vh; }
-#strongsCard .sc-def {
-  font-size: 3.6vh;
-  font-weight: 800;
-  line-height: 1.5;
-  margin-top: 1.6vh;
-  max-width: 66vw;
-}
-#strongsCard .sc-kjv, #strongsCard .sc-deriv { font-size: 2.5vh; opacity: .92; margin-top: 1vh; max-width: 66vw; }
-#strongsCard .sc-kjv b, #strongsCard .sc-deriv b { font-weight: 700; }
-#strongsCard .sc-ref { font-size: 2.6vh; margin-top: 1.8vh; opacity: .9; }
-#strongsCard .sc-verse { display: block; font-size: 2.2vh; opacity: .75; margin-top: .8vh; font-style: italic; max-width: 66vw; }
-#strongsCard .sc-hint { font-size: 1.9vh; opacity: .5; margin-top: 2.4vh; letter-spacing: .04em; }
+#strongsCard{display:none;box-sizing:border-box;overflow:hidden;width:91vw;height:88vh;max-height:96%;padding:2vh 2vw;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+#strongsCard.on{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0}
+#strongsCard>*{width:100%;flex:none;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
+#strongsCard .sc-top{display:flex;align-items:center;justify-content:center;gap:1em;font-weight:780}
+#strongsCard .sc-word{font-size:1.3em;font-weight:900}
+#strongsCard .sc-ref{font-weight:750;opacity:.92}
+#strongsCard .sc-def{line-height:1.16;font-weight:900}
+#strongsCard :empty{display:none}
 
 /* Lower third — animated name/title banner */
 #lowerThird {
@@ -268,11 +233,9 @@ body.output-clear:not(.output-lower-background):not(.broadcast-lower) :is(#slide
 body.output-clear #logoScreen::before{display:none}
 body.output-clear:not(.output-lower-background) #mediaScreen{background:transparent}
 body.output-lower :is(#mediaScreen,#strongsCard){position:fixed;inset:auto auto var(--lower-base) var(--panel-x);width:var(--panel-w);height:var(--lower-panel-height);max-width:none;max-height:var(--lower-panel-height);box-sizing:border-box;border-radius:1vh}
-body.output-lower #strongsCard{padding:1vh 3vw;color:#fff!important}
-body.output-lower #strongsCard .sc-num,body.output-lower #strongsCard .sc-word{font-size:4vh}
-body.output-lower #strongsCard .sc-def{font-size:2.8vh}
-body.output-lower #strongsCard .sc-lang,body.output-lower #strongsCard .sc-translit{font-size:2.3vh}
-body.output-lower #strongsCard .sc-hint{display:none}
+/* A definition needs more vertical room than a one-line lyric. */
+body.output-lower.output-definition{--lower-panel-height:min(max(22vh,calc(34vh * var(--lower-slide-scale,1))),calc(100vh - var(--lower-floor) - var(--top-safe,0px)))}
+body.output-lower #strongsCard{padding:1vh 2vw;color:#fff!important}
 body.output-lower #mediaScreen :is(img,video){object-fit:contain!important;border-radius:inherit}
 body.output-lower-background :is(#mediaScreen,#strongsCard){background:var(--panel-fill);color:var(--panel-ink)!important}
 body.has-notes-alert #scriptureCredit{bottom:calc(var(--notes-alert-height,8vh) + 1vh)}
@@ -290,7 +253,4 @@ body.output-slide:not(.output-lower,.broadcast-lower) #scriptureCredit{position:
 body:is(.output-lower,.broadcast-lower) #scriptureCredit{position:fixed}
 body:is(.output-lower,.broadcast-lower) #slideLabel{font-weight:750;padding-bottom:max(.4vh,calc(1.25vh * var(--lower-slide-scale,1)))}
 body.output-lower:not(.output-slide){--lower-extra:0px}
-#strongsCard.on{overflow:hidden;max-height:min(88vh,100%)}
-#strongsCard .sc-body{display:flex;align-items:center;flex-direction:column;flex:none;max-width:100%;overflow-wrap:anywhere}
-body.output-lower #strongsCard.on{max-height:var(--lower-panel-height);padding-block:min(1vh,calc(var(--lower-panel-height) * .06));justify-content:safe center}
 @media(prefers-reduced-motion:reduce){#lowerThird.lt-animate #ltBox{animation:none}}

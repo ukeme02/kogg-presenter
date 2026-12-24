@@ -70,9 +70,9 @@
   previewFrame=0;
   if(!layoutDialog.open||!monitor.contentWindow?.renderLayoutPreview)return;
   const source=live.mode==='normal'&&live.slides?.[live.index];
-  const sample=!source||source.media||live.strongsShowing;
+  const sample=!source||source.media;
   const slide=sample?{text:'The Lord is my shepherd; I shall not want.',label:'Psalm 23:1'}:source;
-  const view={...live,...edits,mode:'normal',strongsShowing:false,slides:[slide],index:0};
+  const view={...live,...edits,mode:'normal',strongsShowing:!sample&&live.strongsShowing,slides:[slide],index:0};
   if(live.textHighlight)view.textHighlight=live.textHighlight.index===live.index?{...live.textHighlight,index:0}:null;
   if(live.mode==='blank'){view.lowerThird=null;view.alert=null;}
   $('displayPreviewLabel').textContent=sample?'Sample slide':'Room preview';
@@ -202,5 +202,6 @@
   document.querySelectorAll('[data-stream-pane]').forEach(x=>{const selected=x===b;x.setAttribute('aria-pressed',String(selected));$('streamPane-'+x.dataset.streamPane).hidden=!selected;});
  }));
  document.querySelectorAll('[data-tools-page]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.tools-content').scrollTop=0;document.querySelectorAll('[data-tools-page]').forEach(x=>{const selected=x===b;x.setAttribute('aria-pressed',String(selected));$('tools-'+x.dataset.toolsPage).hidden=!selected;});}));
- window.KOGGStreamDeck={load,renderLive};load();
+ function refreshLayout(){if(layoutDialog.open)syncPanel();}
+ window.KOGGStreamDeck={load,renderLive,refreshLayout};load();
 })();

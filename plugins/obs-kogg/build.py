@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'work/obs-build'
 WORK.mkdir(parents=True, exist_ok=True)
 SOURCES = ROOT / 'plugins/obs-kogg/src'
-VERSION = '0.1.11-preview'
+VERSION = '0.1.12-preview'
 parser = argparse.ArgumentParser()
 parser.add_argument('--dist', type=Path, default=ROOT / 'downloads')
 args = parser.parse_args()

@@ -280,3 +280,8 @@ body main .title-slide-row button[data-slide-display]{color:var(--blue-ink)}
 #displayLayoutDialog .display-control-row{column-gap:16px}
 #displayLayoutDialog .display-check{padding-block:4px}
 #displayLayoutDialog .layout-take .hint{max-width:58%}
+
+.definition-preview{margin-block:9px;padding:12px;border:1px solid var(--hairline);border-radius:12px;background:var(--soft);color:var(--text);letter-spacing:normal}
+.definition-preview p{font-weight:800;font-size:clamp(17px,1.35vw,24px);line-height:1.35;margin:7px 0;overflow-wrap:anywhere}
+.definition-preview div{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.definition-preview details{font-weight:550;margin-top:8px;line-height:1.5;cursor:pointer}

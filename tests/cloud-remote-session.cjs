@@ -155,3 +155,16 @@ test('stopping during startup prevents opening a superseded connection',async()=
  let finish,connections=0;const operator=createOperator({canStart:()=>new Promise(r=>finish=r),transport:{createPair(){connections++;return {};},connect(){throw Error('must not connect');}},snapshot:()=>({})});
  const pending=operator.start();operator.stop();finish();await pending;assert.equal(connections,0);
 });
+
+test('layout commands are validated on the paired workspace and survive blanking',async()=>{
+ const x=fixture(true,true),phone=await x.connect();
+ assert.equal(await phone.command('layout','lower-transparent'),true);
+ assert.equal(x.packets.find(p=>p.action==='layout').value,'lower-transparent');
+ assert.equal(await phone.command('layout','invalid'),false);
+ assert.equal(await phone.command('definition','untrusted'),false);
+ await phone.command('blank');
+ assert.equal(await phone.command('layout','full-background'),true);
+ assert.equal(x.live.mode,'blank');await phone.command('resume');
+ assert.equal(await phone.command('layout','auto'),true);
+ phone.disconnect();x.operator.stop();
+});

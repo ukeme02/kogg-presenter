@@ -3,6 +3,29 @@
  'use strict';
  function create({send,canSend,feedback,jumpInput}) {
   const doc=scope.document,$=id=>doc.getElementById(id),jumpForm=$('remoteJump');
+  const layoutBar=doc.createElement('div');
+  layoutBar.id='remoteLayout';layoutBar.hidden=true;
+  layoutBar.setAttribute('role','group');layoutBar.setAttribute('aria-label','Live display layout');
+  layoutBar.innerHTML='<button type="button" data-layout="auto" aria-label="Use slide settings">Auto</button>'+
+   '<button type="button" data-layout="full">Full screen</button>'+
+   '<button type="button" data-layout="lower">Lower third</button>'+
+   '<button type="button" data-layout="transparent">Transparent</button>';
+  $('remoteTools').prepend(layoutBar);
+  const definitionBar=doc.createElement('div');
+  definitionBar.className='remote-nav remote-secondary';definitionBar.hidden=true;
+  definitionBar.innerHTML='<button type="button" data-part="previous">Previous part</button><button type="button" data-part="next">Next part</button><button type="button" data-part="verse">Back to verse</button>';
+  layoutBar.after(definitionBar);
+  const partButtons=[...definitionBar.querySelectorAll('[data-part]')];
+  for(const button of partButtons)button.addEventListener('click',()=>request('definition',button.dataset.part));
+  const layoutButtons=[...layoutBar.querySelectorAll('[data-layout]')];
+  let selectedLayout='auto',effectiveLayout='full-background';
+  for(const button of layoutButtons)button.addEventListener('click',()=>{
+   const choice=button.dataset.layout;
+   const [size,surface]=effectiveLayout.split('-');
+   const value=choice==='auto'?'auto':choice==='transparent'?
+    size+'-'+(surface==='transparent'?'background':'transparent'):choice+'-'+surface;
+   if(selectedLayout!==value)request('layout',value,'Changing layout…').then(ok=>{if(ok)status('');});
+  });
   const workspace=doc.createElement('section');workspace.id='remoteWorkspace';workspace.hidden=true;
   workspace.innerHTML='<div class="remote-workspace-tabs" role="group" aria-label="Content controls">'+
    '<button type="button" data-workspace="quick" aria-pressed="true">Quick Go</button>'+
@@ -325,6 +348,22 @@
   }
   function render(state,active){
    available=state?.workspace===true;workspace.hidden=!available;
+   layoutBar.hidden=!available||!state?.layout;
+   definitionBar.hidden=!available||!state?.definitionParts;
+   for(const b of partButtons){
+    const part=b.dataset.part;
+    b.hidden=part!=='verse'&&!(state?.definitionParts>1);
+    b.disabled=!canSend()||(part==='previous'&&!state?.definitionPage)||(part==='next'&&state?.definitionPage+1>=state?.definitionParts);
+   }
+   selectedLayout=state?.layout||'auto';
+   effectiveLayout=state?.effective||'full-background';
+   for(const button of layoutButtons){
+    const choice=button.dataset.layout;
+    const on=choice==='transparent'?effectiveLayout.endsWith('-transparent'):
+     choice==='auto'?selectedLayout==='auto':selectedLayout.startsWith(choice+'-');
+    button.setAttribute('aria-pressed',String(on));
+    button.disabled=!canSend();
+   }
    searchTools=state?.workspaceSearch===true;
    workspace.querySelector('[data-workspace=bible]').hidden=!searchTools;
    if(edition!==state?.bibleEdition){

@@ -134,7 +134,7 @@
    $('remoteLabel').textContent=state?.label||'Your presentation will appear here';
    $('remoteDeckTitle').textContent=state?.title===state?.label?'':state?.title||'';
    $('remoteText').textContent=({blank:'Screen is blank',logo:'Logo screen',countdown:'Countdown running'})[state?.mode]||state?.text||'';
-   $('remotePosition').textContent=state?.total?(state.index+1)+' / '+state.total:'';
+   $('remotePosition').textContent=state?.definitionParts?'Meaning '+(state.definitionPage+1)+' / '+state.definitionParts:state?.total?(state.index+1)+' / '+state.total:'';
    tools.hidden=!state?.extended;$('remoteLogo').hidden=tools.hidden;$('remoteVideo').hidden=tools.hidden||!state?.video;
    speak.disabled=deckToggle.disabled=$('remoteJumpButton').disabled=deckSearch.disabled=$('remoteDeckSubmit').disabled=!interactive;
    jumpInput.disabled=state?.workspace?!active:!interactive;

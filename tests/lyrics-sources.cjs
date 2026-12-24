@@ -131,3 +131,30 @@ test('browser reuses successful session lyrics without another source request',a
  const pending={title:'Cache fixture',author:'Singer',provider:'lyrics.ovh',pending:true};let calls=0;const options={server:false,fetcher:async url=>{calls++;return response(url.includes('lyrics.ovh')?{lyrics:'Fixture words'}:{id:55,trackName:'Cache fixture',artistName:'Singer',plainLyrics:'Fixture words'});}};
  await browser.KOGGLyricsSources.lookup(pending,options);const before=calls;const again=await browser.KOGGLyricsSources.lookup(pending,options);assert.equal(again.lyrics,'Fixture words');assert.equal(calls,before);
 });
+
+test('ready lyrics outrank suggestions and title-only matches are verified without switching artists',async()=>{
+ const seen=[],updates=[];
+ const pending=title=>({title,author:'Fixture singer',pending:true,provider:'lyrics.ovh'});
+ const result=await S.search('Lyrics for Fixture',{scope:'worship',verify:true,onUpdate:s=>updates.push(s),fetcher:async url=>{
+  const query=new URL(url,'https://app.test/').searchParams;
+  if(query.get('action')==='source-search'){
+   assert.equal(query.get('q'),'Fixture');
+   return response({items:query.get('provider')==='ovh'?[pending('Other'),pending('Fixture'),pending('Third')]:[]});
+  }
+  seen.push(query.get('title'));
+  if(query.get('title')==='Fixture')return response({song:{title:'Fixture',author:'Fixture singer',lyrics:'Fixture words'}});
+  return new Response(JSON.stringify({code:'LYRICS_UNAVAILABLE'}),{status:400,headers:{'Content-Type':'application/json'}});
+ }});
+ assert.deepEqual(seen,['Fixture','Other']);assert.equal(result.items[0].lyrics,'Fixture words');
+ assert.equal(result.items[1].unavailable,true);assert.equal(result.items[2].pending,true);
+ assert.ok(updates.length>=3);
+});
+test('remembered missing IDs recover through the same artist and reject empty or instrumental placeholders',async()=>{
+ const song={title:'Example',author:'Writer',pending:true,provider:'lrclib',source:{url:'https://lrclib.net/api/get/45'}};
+ const result=await S.lookup(song,{server:false,fetcher:async url=>response(url.endsWith('/45')?{}:url.includes('lyrics.ovh')?{lyrics:'Lyrics not found'}:{id:90,trackName:'Example',artistName:'Writer',plainLyrics:'[Instrumental]',syncedLyrics:'[00:01.00]Fixture text'})});
+ assert.equal(result.lyrics,'Fixture text');assert.equal(result.source.id,90);
+});
+test('last matching pass handles search metadata suffixes without selecting a cover',async()=>{
+ const song=await S.lookup({title:'Example (Official Lyric Video)',author:'Singer',provider:'lyrics.ovh',pending:true},{server:false,fetcher:async url=>response(url.includes('search?q=')?[{id:1,trackName:'Example',artistName:'Cover',plainLyrics:'Wrong'},{id:2,trackName:'Example',artistName:'Singer',plainLyrics:'Matched'}]:{})});
+ assert.equal(song.lyrics,'Matched');
+});

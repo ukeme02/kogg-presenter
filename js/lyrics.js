@@ -77,7 +77,20 @@
   if(action==='split'){const lines=a[index].text.split('\n'),mid=Math.ceil(lines.length/2);if(lines.length>1)a.splice(index,1,{...a[index],text:lines.slice(0,mid).join('\n')},{...a[index],text:lines.slice(mid).join('\n')});}
   return a;
  }
- function fromRecord(r){if(!r||!Number.isSafeInteger(r.id)||typeof r.trackName!=='string'||r.instrumental)return null;let text=typeof r.plainLyrics==='string'?r.plainLyrics.trim():'';if(!text&&typeof r.syncedLyrics==='string')text=r.syncedLyrics.replace(/^(?:\[\d{1,3}:\d{2}(?:[.:]\d+)?\])+[ \t]*/gm,'').replace(/^\[(?:ar|ti|al|by|offset):.*\]$/gm,'').trim();if(!text||text.length>100000)return null;return {title:r.trackName,author:typeof r.artistName==='string'?r.artistName:'',lyrics:text,source:{name:'LRCLIB',url:'https://lrclib.net/api/get/'+r.id,id:r.id}};}
+ function usableWords(input){
+  if(typeof input!=='string'||input.length>100000)return '';
+  const text=input.replace(/\r\n?/g,'\n').replace(/^\uFEFF/,'').trim();
+  if(!/[\p{L}\p{N}]/u.test(text)||/^(?:\[?\s*instrumental\s*\]?|(?:no )?lyrics (?:not found|unavailable|not available)|no lyrics(?: found)?|not found|null|undefined)[.!]?$/i.test(text))return '';
+  if(/^(?:<!doctype|<html\b|<script\b)/i.test(text))return '';
+  return text;
+ }
+ function fromRecord(r){
+  if(!r||!Number.isSafeInteger(r.id)||typeof r.trackName!=='string'||!r.trackName.trim()||r.instrumental)return null;
+  const lines=typeof r.syncedLyrics==='string'?r.syncedLyrics.replace(/^(?:\[\d{1,3}:\d{2}(?:[.:]\d+)?\])+[ \t]*/gm,'').replace(/^\[(?:ar|ti|al|by|offset):.*\]$/gm,''):'';
+  const text=usableWords(r.plainLyrics)||usableWords(lines);
+  if(!text)return null;
+  return {title:r.trackName.trim(),author:typeof r.artistName==='string'?r.artistName.trim():'',lyrics:text,source:{name:'LRCLIB',url:'https://lrclib.net/api/get/'+r.id,id:r.id}};
+ }
 
  function importText(raw){let text=String(raw).replace(/\r\n?/g,'\n').trim();const lines=text.split('\n');let title=lines.shift()?.trim()||'Imported song';
   // SongSelect downloads often use an underline below the title.
@@ -87,6 +100,6 @@
   text=lines.join('\n').replace(/^(Verse\s*\d*|Chorus\s*\d*|Bridge\s*\d*|Intro|Outro|Ending|Tag|Pre[- ]Chorus\s*\d*)\s*$/gim,'[$1]').trim();
   return {title,author:'',lyrics:text,source:credits?{name:'Imported text',credits}:null};
  }
- const api={layout,parse,serialize,ordered,slides,splitLines,prepare,key,duplicate,operation,fromRecord,importText};
+ const api={layout,parse,serialize,ordered,slides,splitLines,prepare,key,duplicate,operation,usableWords,fromRecord,importText};
  if(typeof module!=='undefined')module.exports=api;else scope.KOGGLyrics=api;
 })(typeof window!=='undefined'?window:globalThis);

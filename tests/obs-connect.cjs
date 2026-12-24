@@ -85,3 +85,11 @@ test('only the current slide, matching emphasis and no service itinerary are sen
  assert.equal(currentCue({...state,index:0}).textHighlight,null);
  assert.deepEqual(currentCue({...state,mode:'blank'}).slides,[]);
 });
+
+test('Blank strips the background and overlays even for previous OBS plugins without mutating the room',()=>{
+ const {currentCue}=require('../js/obs-connect.js');
+ const live={mode:'blank',outputLayout:'full-background',slides:[{text:'Private'}],index:0,alert:{on:true,text:'Notice'}};
+ assert.deepEqual(currentCue(live),{mode:'blank',outputLayout:'full-transparent',slides:[],index:0});
+ assert.equal(live.outputLayout,'full-background');
+ assert.equal(currentCue({...live,mode:'normal'}).slides[0].text,'Private');
+});

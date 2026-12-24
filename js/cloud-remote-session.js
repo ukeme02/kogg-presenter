@@ -4,7 +4,8 @@
  const actions=['next','previous','blank','resume'];
  const extendedActions=['jump','logo','deck-list','select-deck','play-video','pause-video','restart-video'];
  const workspaceReads=['scripture-books','scripture-verses','quick-find','quick-speech','bible-find','lyrics-find','lyrics-online','lyrics-open'];
- const workspaceWrites=['scripture-display','quick-display','quick-select','lyrics-display','lyrics-apply','lyrics-apply-live'];
+ const layouts=['auto','full-transparent','full-background','lower-transparent','lower-background'];
+ const workspaceWrites=['definition','layout','scripture-display','quick-display','quick-select','lyrics-display','lyrics-apply','lyrics-apply-live'];
  const queryActions=['quick-find','quick-display','lyrics-find','lyrics-online'];
  const selectionActions=['quick-select','lyrics-open','lyrics-display'];
  const editActions=['lyrics-apply','lyrics-apply-live'];
@@ -14,6 +15,8 @@
  function validCommand(action,value,offset,extended,workspace,workspaceSearch){
   if(actions.includes(action))return true;
   if(extended&&workspace&&contentActions.includes(action)){
+   if(action==='definition')return ['previous','next','verse'].includes(value);
+   if(action==='layout')return layouts.includes(value);
    if(action==='bible-find')return !!workspaceSearch&&typeof value==='string'&&value.trim().length>=3&&value.length<=100&&
     Number.isSafeInteger(offset)&&offset>=0&&offset<=40000;
    if(action==='quick-speech')return !!workspaceSearch&&Array.isArray(value)&&value.length>=1&&value.length<=4&&
@@ -38,9 +41,15 @@
  const expired=(pair,now)=>pair?.expiresAt && now()>=pair.expiresAt;
  function snapshot(live){
   const slide=live.slides?.[live.index],title=String(live.title||'').slice(0,200);
-  return {mode:live.mode,index:live.index||0,total:live.slides?.length||0,scripture:!!live.scripture,
+  const layout=layouts.includes(live.outputLayout)?live.outputLayout:'auto';
+  const effective=layout==='auto'?(scope.KOGGStream?.displayLayout(live)||'full-background'):layout;
+  const card=live.mode==='normal'&&live.strongsShowing&&live.strongsCard;
+  const parts=card&&scope.KOGGStream?.strongsPages(card);
+  const part=card?.page||0;
+  return {layout,effective,mode:live.mode,index:live.index||0,total:live.slides?.length||0,scripture:!!live.scripture,
    video:live.mode==='normal'&&slide?.media?.kind==='video'?(live.mediaControl?.playing?'playing':'paused'):'',
-   title,label:String(slide?.label||title||'No slide').slice(0,200),text:String(slide?.text||'').slice(0,2500)};
+   title,label:String(slide?.label||title||'No slide').slice(0,200),text:String(slide?.text||'').slice(0,2500),
+   ...(parts?{definitionParts:parts.length,definitionPage:part,label:card.sn+' · '+(card.word||card.lang),text:parts[part]}:{})};
  }
  // Revoke locally first; network delivery must never prevent transport cleanup.
  function closeAfter(session,packet,set,clear){

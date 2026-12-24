@@ -224,6 +224,8 @@ async function smoke(directory) {
     const onlineFixture={title:'Online review fixture',author:'Fixture Writer',pending:true,provider:'hymnary',source:{name:'Hymnary.org',url:'https://hymnary.org/text/review_fixture'}};
     await context.route('**/api/lyrics?**',route=>{
       const query=new URL(route.request().url()).searchParams;
+      if(query.get('provider')==='ovh')return route.fulfill({json:{items:[{...onlineFixture,provider:'lyrics.ovh',source:{name:'lyrics.ovh',url:'https://api.lyrics.ovh/v1/Fixture%20Writer/Online%20review%20fixture'}}]}});
+      if(query.get('action')==='lookup')return route.fulfill({json:{song:{title:query.get('title'),author:query.get('artist'),lyrics:'Opening online line\n\nNext online slide',source:{name:'Fixture'}}}});
       if(query.get('action')==='import')return route.fulfill({json:{song:{...onlineFixture,pending:false,lyrics:'Opening online line\n\nNext online slide',source:{...onlineFixture.source,credits:'Fixture credit'}}}});
       return route.fulfill({json:{items:query.get('provider')==='hymnary'||query.get('action')==='search'?[onlineFixture]:[],available:true}});
     });
@@ -292,10 +294,30 @@ async function smoke(directory) {
     await operator.locator('#wifiReply').fill(await phone.locator('#wifiReply').inputValue());
     await operator.locator('#wifiUseReply').click();
     await phone.waitForFunction(() => document.querySelector('#remoteConnection').dataset.connected === 'true');
+    const layoutButton=key=>phone.locator('#remoteLayout [data-layout='+key+']');
+    await layoutButton('lower').click();
+    await output.waitForFunction(()=>document.body.classList.contains('output-lower-background'));
+    await layoutButton('transparent').click();
+    await output.waitForFunction(()=>document.body.classList.contains('output-lower-transparent'));
+    await layoutButton('full').click();
+    await output.waitForFunction(()=>document.body.classList.contains('output-clear')&&!document.body.classList.contains('output-lower'));
+    await layoutButton('transparent').click();
+    await output.waitForFunction(()=>!document.body.classList.contains('output-clear'));
     await phone.locator('[data-command=blank]').click();
     await output.waitForFunction(() => document.querySelector('#slideText').style.display === 'none');
     await phone.locator('[data-command=resume]').click();
     await output.waitForFunction(() => document.querySelector('#slideText').style.display !== 'none');
+    await layoutButton('auto').click();
+    await operator.waitForFunction(()=>JSON.parse(localStorage.cp_live).outputLayout===null);
+    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await operator.evaluate(()=>{
+      pushLive({strongsShowing:true,strongsCard:{sn:'H430',word:'אֱלֹהִים',lang:'Hebrew',ref:'Genesis 1:1',def:'First part of the definition. '.repeat(5)+'Second part is also visible without shrinking the whole card.'}});
+    });
+    await phone.locator('[data-part=next]').click();
+    await output.waitForFunction(()=>document.querySelector('.sc-def')?.textContent.includes('whole card.'));
+    await phone.locator('[data-part=verse]').click();
+    await output.waitForFunction(()=>!document.querySelector('#strongsCard').classList.contains('on'));
+    console.log('PASS remote layouts, transparency, blank, resume and Strong’s reading controls');
     await phone.locator('#remoteJumpInput').fill('Jo');
     const john = phone.getByRole('button',{name:'See chapters in John',exact:true});
     await john.waitFor();
@@ -346,6 +368,7 @@ async function smoke(directory) {
     await phone.locator('[data-workspace=lyrics]').click();
     await phone.locator('#remoteLyricsSearch').fill('Online review fixture');
     await phone.locator('#remoteLyricsOnline').click();
+    await phone.locator('#remoteLyricsResults').getByText(/Lyrics ready/).first().waitFor();
     await phone.locator('#remoteLyricsResults').getByRole('button',{name:'Edit Online review fixture'}).click();
     await phone.locator('#remoteLyricsEdit').waitFor();
     assert.match(await phone.locator('#remoteEditText').inputValue(),/Opening online line/);
@@ -434,6 +457,19 @@ async function smoke(directory) {
         assert.deepEqual(sampled.map(p=>p[3]),Array(3).fill(layout==='full-background'?255:0),layout);
       }
     }
+    live={...live,mode:'blank',outputLayout:'full-background',alert:{on:true,text:'Private'},lowerThird:{on:true,l1:'Presenter'}};
+    revision++;
+    await obs.waitForFunction(()=>window.KOGGOBSState?.live.mode==='blank');
+    assert.deepEqual(await pixels(obs,[[10,10],[320,180],[30,315],[320,355]]),Array.from({length:4},()=>[0,0,0,0]));
+    live={...live,mode:'normal',alert:null,lowerThird:null};revision++;
+    await obs.waitForFunction(()=>window.KOGGOBSState?.live.mode==='normal');
+    assert.equal((await pixels(obs,[[10,10]]))[0][3],255);
+    live={...live,strongsShowing:true,strongsCard:{sn:'G26',word:'ἀγάπη',lang:'Greek',translit:'agape',def:'affection or benevolence',ref:'John 3:16',verse:'Extra study notes '.repeat(30)}};
+    revision++;
+    await obs.locator('#strongsCard .sc-def').waitFor({state:'visible'});
+    assert.ok(await obs.locator('.sc-def').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>innerHeight*.07));
+    assert.ok(await obs.locator('#strongsCard').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1));
+    console.log('PASS transparent OBS Blank, background restoration and large Strong’s meaning');
     live=undefined;revision++;
     await obs.waitForFunction(()=>window.KOGGOBSState?.live.mode==='blank');
     assert.deepEqual(await pixels(obs,[[10,10],[320,180],[30,315]]),Array.from({length:3},()=>[0,0,0,0]));

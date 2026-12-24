@@ -5,7 +5,7 @@ test('stream actions preserve content and suppress hidden old passages when unbl
  assert.deepEqual(M.notice({alert:'Welcome'},{mode:'blank'}).slides,[]);assert.equal(M.tag({l1:'Name'},{mode:'blank'}).mode,'normal');assert.throws(()=>M.tag({l1:' '}));assert.throws(()=>M.notice({alert:' '}));
 });
 test('feed URLs isolate transparent graphics from full slide output',()=>{
- assert.equal(M.outputUrl('http://127.0.0.1:8766/index.html','full'),'http://127.0.0.1:8766/display.html');
+ assert.equal(M.outputUrl('http://127.0.0.1:8766/index.html','full'),'http://127.0.0.1:8766/display.html?obs=1');
  assert.equal(M.outputUrl('http://127.0.0.1:8766/','overlays'),'http://127.0.0.1:8766/display.html?overlay=1&layers=overlays');
  assert.equal(M.outputUrl('http://127.0.0.1:8766/','transparent'),'http://127.0.0.1:8766/display.html?overlay=1');
 });
@@ -53,4 +53,11 @@ test('panel placement, contrast, safe values and transparent layers are independ
  const safe=M.lowerThirdSettings({width:120,design:'other',panelColor:'url(bad)',edge:'other',slideScale:-7});
  assert.equal(safe.panelColor,'#050e1e');assert.equal(safe.width,100);assert.equal(safe.slideScale,10);
  assert.equal(safe.design,'classic');assert.equal(safe.edge,'bottom');
+});
+
+test('Strong’s pages preserve the complete meaning and prefer natural breaks',()=>{
+ const card={def:'A longer meaning with several clauses, including examples of usage and interpretation. '.repeat(6).trim()};
+ const pieces=M.strongsPages(card);
+ assert.ok(pieces.length>1);assert.ok(pieces.every(s=>s.length<=166));assert.equal(pieces.join(' '),card.def);
+ assert.deepEqual(M.strongsPages({def:'',kjv:'Kindness'}),['Kindness']);
 });

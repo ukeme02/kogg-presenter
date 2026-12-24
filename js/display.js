@@ -67,7 +67,9 @@ function themeBackground(t){const src=themeBgUrl(t),dim=displayNumber(t.dim,0,0,
  return src?`${shade},url("${src}") center/${t.imageFit==='contain'?'contain':'cover'} no-repeat ${t.bg?.startsWith('#')?t.bg:'#000'}`:`${shade},${t.bg?.startsWith('#')?`linear-gradient(${t.bg},${t.bg})`:t.bg||'#000'}`;
 }
 function outputLayout(state){
-  if(OVERLAYS_ONLY)return 'full-transparent';
+  // An OBS blank removes the entire source. The projector keeps its blackout.
+  if(OVERLAYS_ONLY||state.mode==='blank'&&(OVERLAY||displayOptions.has('obsconnect')||
+      displayOptions.has('obs')||displayOptions.get('capture')==='kogg-audio'||window.obsstudio))return 'full-transparent';
   return window.KOGGStream?.displayLayout(state,{broadcast:BROADCAST,overlay:OVERLAY})
     || (OVERLAY?'full-transparent':'full-background');
 }
@@ -172,6 +174,7 @@ function render(state) {
   if(credit){const licence=state.slides?.[state.index]?.license;credit.hidden=!showSlide||!licence||!!state.strongsShowing;credit.textContent=credit.hidden?'':licence.copyright+' • Scripture via API.Bible';textEl.style.height=credit.hidden?'':'80vh';}
   const card = !OVERLAYS_ONLY && state.mode === 'normal' && state.strongsShowing && state.strongsCard ? state.strongsCard : null;
   if(typeof document!=='undefined')document.body.classList.toggle('output-slide',showSlide&&!card);
+  if(typeof document!=='undefined')document.body.classList.toggle('output-definition',!!card);
   $('strongsCard').classList.toggle('on', !!card);
   textEl.style.display = showSlide && !card ? '' : 'none';
   labelEl.style.display = showSlide && !card ? '' : 'none';
@@ -233,30 +236,30 @@ function renderSlideText(slide, state) {
 
 /* Strong's word card — shown when the operator taps a word number in the
    "On the projector" preview. Styled with the live theme. */
-function renderStrongsCard(card, t) {
-  const box = $('strongsCard');
-  box.style.color = t.textColor;
-  box.style.fontFamily = t.font;
-  box.innerHTML = `
-    <div class="sc-body"><div class="sc-top"><span class="sc-num">${esc(card.sn)}</span><span class="sc-lang">${esc(card.lang)} word</span></div>
-    ${card.word ? `<div class="sc-word${card.lang === 'Hebrew' ? ' rtl' : ''}">${esc(card.word)}</div>` : ''}
-    ${card.translit ? `<div class="sc-translit">${esc(card.translit)}${card.pron ? ' &nbsp;·&nbsp; ' + esc(card.pron) : ''}</div>` : ''}
-    ${card.def ? `<div class="sc-def">${esc(card.def)}</div>` : ''}
-    ${card.kjv ? `<div class="sc-kjv"><b>KJV renders:</b> ${esc(card.kjv)}</div>` : ''}
-    ${card.deriv ? `<div class="sc-deriv"><b>From:</b> ${esc(card.deriv)}</div>` : ''}
-    ${card.ref ? `<div class="sc-ref">${esc(card.ref)}${card.verse ? '<span class="sc-verse">“' + esc(card.verse) + '”</span>' : ''}</div>` : ''}
-    </div>`;
-  // Scale the complete definition together, including pronunciation and verse.
-  const details=box.firstElementChild;
-  if(details&&box.clientHeight&&box.scrollHeight>box.clientHeight){
-    let lo=.01,hi=1;
-    for(let i=0;i<9;i++){
-      const mid=(lo+hi)/2;
-      details.style.zoom=String(mid);
-      if(box.scrollHeight<=box.clientHeight&&box.scrollWidth<=box.clientWidth)lo=mid;else hi=mid;
+function renderStrongsCard(card,t) {
+  const box=$('strongsCard');
+  box.style.color=t.textColor;
+  box.style.fontFamily=t.font;
+  const pages=window.KOGGStream.strongsPages(card);
+  const page=pages[card.page]||pages[0];
+  const heading=[card.sn,card.lang,card.translit].filter(Boolean).join(' · ');
+  const reference=[card.ref,pages.length>1?(pages.indexOf(page)+1)+' / '+pages.length:''].filter(Boolean).join('  ·  ');
+  box.innerHTML='<div class="sc-top"><bdi>'+esc(heading)+'</bdi><bdi class="sc-word">'+esc(card.word||'')+'</bdi></div>'+
+    '<div class="sc-def">'+esc(page)+'</div><div class="sc-ref">'+esc(reference)+'</div>';
+  // Fit each line independently. A long transliteration must not shrink the meaning.
+  const head=box.querySelector('.sc-top'),meaning=box.querySelector('.sc-def'),ref=box.querySelector('.sc-ref');
+  const height=box.clientHeight-parseFloat(getComputedStyle(box).paddingTop)-parseFloat(getComputedStyle(box).paddingBottom);
+  const fit=(el,ceiling,limit)=>{
+    let lo=1,hi=ceiling;
+    for(let i=0;i<10;i++){
+      const mid=(lo+hi)/2;el.style.fontSize=mid+'px';
+      if(el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=limit+.5)lo=mid;else hi=mid;
     }
-    details.style.zoom=String(lo);
-  }
+    el.style.fontSize=lo+'px';
+  };
+  fit(head,window.innerHeight*.056,height*.2);
+  fit(ref,window.innerHeight*.036,height*.13);
+  fit(meaning,Math.min(window.innerHeight*.135,height*.42),height-head.offsetHeight-ref.offsetHeight-2);
 }
 
 /* church logo screen — custom logo image if the operator uploaded one */

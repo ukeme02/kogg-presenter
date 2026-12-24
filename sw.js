@@ -63,7 +63,7 @@ const ASSET_HASHES = {
   "./css/display.css": "ffddda80568ba1fddd6002294cbb4b3ab276286dff1405eac42e5f1f2cdb57f7",
   "./js/app.js": "64b73ce19c79017b1fb84ed149c605fab3d8d3093adf302302294c9c5d8eb5ef",
   "./js/theme-studio.js": "34a167a219d0e9d7aee62293d5c2ce2deb26a839acf4907499a9e8d19244bde9",
-  "./js/display.js": "1845aacd7a014aa3c0128af7d81d2b16c9b9f936e73f30e650bec467b94fc705",
+  "./js/display.js": "78f5550a920a906cf2774ff23fae9735997d60f153f5ecaeb0a84331ae8c1a1a",
   "./try.html": "33ccb506bf3703bab48f05d456b7d6a0e233fa69fedfc3f9b59ef53c9706ce70",
   "./css/landing-story.css": "f2f183992697431d2883b7766cbe872755501cbe7f141043ee62cf9da2f1d929",
   "./js/landing-story.js": "64af1ee61ccdab9941453bccae598880be1108ac8d7a31e965544a403765fee2",

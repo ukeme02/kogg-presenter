@@ -303,9 +303,20 @@ async function smoke(directory) {
     await output.waitForFunction(()=>document.body.classList.contains('output-clear')&&!document.body.classList.contains('output-lower'));
     await layoutButton('transparent').click();
     await output.waitForFunction(()=>!document.body.classList.contains('output-clear'));
+    // An OBS browser source and the room projector may share one operator.
+    const browserSource=await context.newPage();
+    await browserSource.goto(origin+'/display.html?obs=1');
+    await browserSource.locator('#slideText').waitFor({state:'visible'});
     await phone.locator('[data-command=blank]').click();
     await output.waitForFunction(() => document.querySelector('#slideText').style.display === 'none');
+    await browserSource.waitForFunction(()=>document.body.classList.contains('output-clear'));
+    assert.deepEqual((await pixels(output,[[5,5]]))[0],[0,0,0,255]);
+    assert.deepEqual((await pixels(browserSource,[[5,5]]))[0],[0,0,0,0]);
     await phone.locator('[data-command=resume]').click();
+    await browserSource.waitForFunction(()=>!document.body.classList.contains('output-clear'));
+    assert.equal((await pixels(browserSource,[[5,5]]))[0][3],255);
+    await browserSource.close();
+    console.log('PASS phone Blank keeps projector black and clears simultaneous OBS browser output');
     await output.waitForFunction(() => document.querySelector('#slideText').style.display !== 'none');
     await layoutButton('auto').click();
     await operator.waitForFunction(()=>JSON.parse(localStorage.cp_live).outputLayout===null);

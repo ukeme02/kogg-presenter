@@ -17,6 +17,11 @@ if (!EMBEDDED && displayOptions.get('capture') === 'kogg-audio') {
   document.title = 'KOGG Presenter — Transparent output';
 }
 let publishedThemes=null;
+// OBS browser sources may share the operator's origin with a projector.
+// They must never compete for its screen, lock, or fullscreen permission.
+const OBS_OUTPUT = OVERLAY || displayOptions.has('obsconnect') || displayOptions.has('obs') ||
+  displayOptions.get('capture')==='kogg-audio' || !!window.obsstudio;
+const PROJECTOR = !EMBEDDED && !OBS_OUTPUT;
 let licenseExpiryTimer=null;
 const usageReporter=DESIGN_PREVIEW?null:window.KOGGLicensed?.create({storage:localStorage,fetch:window.fetch.bind(window),url:window.KOGGLicensed.endpoint(location),crypto:window.crypto,locks:navigator.locks});
 usageReporter?.flush();
@@ -68,8 +73,7 @@ function themeBackground(t){const src=themeBgUrl(t),dim=displayNumber(t.dim,0,0,
 }
 function outputLayout(state){
   // An OBS blank removes the entire source. The projector keeps its blackout.
-  if(OVERLAYS_ONLY||state.mode==='blank'&&(OVERLAY||displayOptions.has('obsconnect')||
-      displayOptions.has('obs')||displayOptions.get('capture')==='kogg-audio'||window.obsstudio))return 'full-transparent';
+  if(OVERLAYS_ONLY||state.mode==='blank'&&OBS_OUTPUT)return 'full-transparent';
   return window.KOGGStream?.displayLayout(state,{broadcast:BROADCAST,overlay:OVERLAY})
     || (OVERLAY?'full-transparent':'full-background');
 }
@@ -386,7 +390,7 @@ async function placeStandaloneOutput() {
   } catch {}
 }
 async function hookOutputScreens() {
-  if (outputScreensHooked || OVERLAY || managedOutput || !('getScreenDetails' in window)) return;
+  if (outputScreensHooked || !PROJECTOR || managedOutput || !('getScreenDetails' in window)) return;
   try {
     outputScreensDetails = await window.getScreenDetails();
     const current = outputScreensDetails.currentScreen;
@@ -401,7 +405,7 @@ async function hookOutputScreens() {
 }
 let fullscreenRequested=false, fullscreenPending=false;
 async function enterOutputFullscreen() {
-  if (EMBEDDED || OVERLAY || document.fullscreenElement || fullscreenPending) return;
+  if (!PROJECTOR || document.fullscreenElement || fullscreenPending) return;
   if (duplicateOutput) {fullscreenRequested=true;return;}
   fullscreenRequested=false;
   fullscreenPending=true;
@@ -409,7 +413,7 @@ async function enterOutputFullscreen() {
   catch { reportOutputFullscreen(); }
   finally { fullscreenPending=false; }
 }
-if (!OVERLAY && !EMBEDDED) document.addEventListener('click', async () => {
+if (PROJECTOR) document.addEventListener('click', async () => {
   if (document.fullscreenElement || duplicateOutput) return;
   // Calling during a click allows the browser to ask for screen permission.
   if (!managedOutput) await hookOutputScreens();
@@ -418,7 +422,7 @@ if (!OVERLAY && !EMBEDDED) document.addEventListener('click', async () => {
   void requestOutputWakeLock();
 });
 // Reuse an existing grant on a directly opened display, without an unsolicited prompt.
-if (!OVERLAY && !EMBEDDED && !managedOutput && navigator.permissions?.query) {
+if (PROJECTOR && !managedOutput && navigator.permissions?.query) {
   navigator.permissions.query({name:'window-management'}).then(permission => {
     if (permission.state === 'granted') void hookOutputScreens();
   }).catch(() => {});
@@ -455,7 +459,7 @@ document.addEventListener('fullscreenchange', reportOutputFullscreen);
    Chrome/Edge/Android; silently skipped where unsupported). */
 let outputWakeLock = null;
 async function requestOutputWakeLock() {
-  if (EMBEDDED || OVERLAY || outputWakeLock || duplicateOutput || !navigator.wakeLock) return;
+  if (!PROJECTOR || outputWakeLock || duplicateOutput || !navigator.wakeLock) return;
   try {
     outputWakeLock = await navigator.wakeLock.request('screen');
     outputWakeLock.addEventListener?.('release', () => { outputWakeLock = null; });
@@ -466,7 +470,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Web Locks arbitrate across presenter tabs without timer-based leader races.
-if (!OVERLAY && !EMBEDDED && navigator.locks?.request) {
+if (PROJECTOR && navigator.locks?.request) {
   // Extra output windows opened by the operator carry ?out=<n> and claim their own
   // lock, so several screens can mirror the operator without counting as duplicates.
   const outputId = String(new URLSearchParams(location.search).get('out') || '').match(/^[1-9][0-9]{0,3}$/)?.[0] || '';

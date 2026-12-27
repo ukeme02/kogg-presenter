@@ -96,6 +96,7 @@
 
   // A local rehearsal. The demo has no control connection to the operator.
   const demoSlides = [roomContent.scripture, roomContent.lyrics, roomContent.slides];
+  const demoDecks = document.querySelectorAll('[data-demo-deck]');
   const demoLabel = document.getElementById('demo-label');
   const demoWords = document.getElementById('demo-words');
   const blank = document.getElementById('demo-blank');
@@ -104,11 +105,16 @@
   function previewSlide(step) {
     slide = (slide + demoSlides.length + step) % demoSlides.length;
     if (step) blanked = false;
+    setSelection(demoDecks, demoDecks[slide]);
     const [text, label] = demoSlides[slide];
     demoWords.textContent = blanked ? '' : text;
     demoLabel.textContent = blanked ? 'Screen blanked' : label;
     blank.textContent = blanked ? 'Resume' : 'Blank';
   }
+  demoDecks.forEach(button => button.addEventListener('click', () => {
+    blanked = false;
+    previewSlide(Number(button.dataset.demoDeck) - slide);
+  }));
   document.getElementById('demo-prev').addEventListener('click', () => previewSlide(-1));
   document.getElementById('demo-next').addEventListener('click', () => previewSlide(1));
   blank.addEventListener('click', () => { blanked = !blanked; previewSlide(0); });

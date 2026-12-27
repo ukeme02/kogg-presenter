@@ -16,6 +16,7 @@
   <div class="brand">
     <img class="brand-symbol" src="icons/kogg-symbol.svg" alt="">
     <span class="brand-wordmark"><span class="brand-name"><span class="brand-kogg" role="img" aria-label="KOGG"></span></span><span class="brand-sub">Presenter</span></span>
+    <a id="btnAbout" class="mode-chip" href="landing.html" target="_blank" rel="noopener" title="About KOGG Presenter and downloads (opens in a new window)">About<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M4 4h8v8"/></svg></a>
     <button id="modeChip" class="mode-chip" title="Change work mode">…</button><button id="btnRestartBase" class="mode-chip" hidden title="Clear temporary Base work and restart. Saved libraries and offline downloads stay.">Restart Base</button>
   </div>
   <form class="quickgo" id="quickGoForm" role="search" autocomplete="off">
@@ -568,7 +569,7 @@
     <button id="feMode" title="Base / Sync / Local — how this session works">🔀</button>
   </div>
 
-  <a id="feAbout" href="landing.html" target="_blank" title="About / download page">About &amp; download ↗</a>
+  <a id="feAbout" href="landing.html" target="_blank" rel="noopener" title="About / download page">About &amp; download ↗</a>
 </div>
 
 </div>
@@ -606,7 +607,10 @@
         <span class="gate-go">Use Local →</span>
       </button>
     </div>
-    <button id="btnGateLater" class="linklike">Open without choosing</button>
+    <div class="gate-links">
+      <button id="btnGateLater" class="linklike">Open without choosing</button>
+      <a href="landing.html" target="_blank" rel="noopener">About <span aria-hidden="true">↗</span></a>
+    </div>
   </div>
 
   <form class="gate-panel" id="gateSignin" aria-label="Sync sign-in" autocomplete="on" hidden>

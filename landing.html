@@ -40,7 +40,10 @@
         <a href="#downloads">Downloads</a>
         <a href="setup.html">Setup</a>
         <a href="community.html">Community</a>
-        <a href="https://github.com/ukeme02/kogg-presenter" target="_blank" rel="noopener" aria-label="GitHub repository">GitHub<span aria-hidden="true">↗</span></a>
+        <a class="github-button" href="https://github.com/ukeme02/kogg-presenter" target="_blank" rel="noopener" aria-label="GitHub repository">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M6 8v8m12-8v1a4 4 0 0 1-4 4h-4a4 4 0 0 0-4 4"/></svg>
+          GitHub<span aria-hidden="true">↗</span>
+        </a>
       </nav>
       <div class="header-actions">
         <a class="story-button header-action" href="index.html">Open Presenter <span aria-hidden="true">↗</span></a>
@@ -60,11 +63,11 @@
           <div class="room-actions">
             <a class="story-button" href="try.html">Try KOGG-Presenter <span aria-hidden="true">↗</span></a>
             <div class="installer-links" id="downloads" role="group" aria-label="Windows downloads">
-              <a href="https://github.com/ukeme02/kogg-presenter/releases/download/desktop-v0.2.9-preview/kogg-presenter-0.2.9-preview-windows-x64-setup.exe" aria-label="Windows app — Download KOGG Presenter for Windows 10 or 11 x64" title="KOGG Presenter · Windows 10/11 x64 · Unsigned preview">
+              <a href="https://github.com/ukeme02/kogg-presenter/releases/download/desktop-v0.2.10-preview/kogg-presenter-0.2.10-preview-windows-x64-setup.exe" download aria-label="Windows app — Download KOGG Presenter for Windows 10 or 11 x64" title="KOGG Presenter · Windows 10/11 x64 · Unsigned preview">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-                <span>Windows app<small>Download · x64</small></span>
+                <span>Windows app<small>Download · Win x64</small></span>
               </a>
-              <a href="https://github.com/ukeme02/kogg-presenter/releases/download/kogg-connect-v0.1.14-preview/kogg-connect-0.1.14-preview-windows-x64.exe" aria-label="KOGG Connect — Download the OBS 32 plugin for Windows x64" title="KOGG Connect · OBS 32 on Windows x64 · Unsigned preview. Close OBS before installing.">
+              <a href="https://github.com/ukeme02/kogg-presenter/releases/download/kogg-connect-v0.1.15-preview/kogg-connect-0.1.15-preview-windows-x64.exe" download aria-label="KOGG Connect — Download the OBS 32 plugin for Windows x64" title="KOGG Connect · OBS 32 on Windows x64 · Unsigned preview. Close OBS before installing.">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
                 <span>KOGG Connect<small>Download · OBS 32</small></span>
               </a>
@@ -176,6 +179,11 @@
           <div class="preview-phone" aria-label="Phone remote demo">
             <div class="phone-sensor" aria-hidden="true"></div>
             <div class="phone-brand"><img alt="" src="icons/kogg-symbol-white.svg" width="21" height="21">Remote <small>Demo</small></div>
+            <div class="demo-decks" role="group" aria-label="Remote demo deck">
+              <button type="button" data-demo-deck="0" aria-pressed="true">Scripture</button>
+              <button type="button" data-demo-deck="1" aria-pressed="false">Lyrics</button>
+              <button type="button" data-demo-deck="2" aria-pressed="false">Slides</button>
+            </div>
             <div class="phone-screen" aria-live="polite"><small id="demo-label">Psalm 23:1</small><p id="demo-words">The LORD is my shepherd; I shall not want.</p></div>
             <div class="phone-buttons">
               <button type="button" id="demo-prev" aria-label="Previous demo slide">← Back</button>
@@ -243,9 +251,13 @@
 
   <footer class="story-footer">
     <div class="story-shell footer-inner">
-      <span>Built by <strong>KOGG MEDIA AFRICA LABS</strong></span>
+      <a class="footer-download" href="https://github.com/ukeme02/kogg-presenter/releases/download/v190/kogg-presenter-v190-web.zip" download>Download web ZIP <span aria-hidden="true">↓</span></a>
       <nav aria-label="More about KOGG Presenter"><a href="community.html">Community</a><a href="try.html#faq">Help</a><a href="data/bible-sources.txt">Bible credits</a><a href="data/hymnary-sources.txt">Hymn credits</a><a href="https://github.com/ukeme02/kogg-presenter">GitHub repository</a></nav>
     </div>
+    <p class="story-shell site-credits">
+      <span>Developed by <a href="https://www.ukeme02.com/" target="_blank" rel="noopener">Ukeme Emmanuel Inyang-otu</a></span>
+      <span>Managed by <strong>KOGG Media Africa Labs (KMAL)</strong></span>
+    </p>
   </footer>
 </body>
 </html>

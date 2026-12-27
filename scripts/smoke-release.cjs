@@ -43,8 +43,18 @@ async function checkLayouts(browser, origin) {
     };
     await page.goto(origin+'/landing.html');
     await page.evaluate(()=>document.fonts.ready.then(()=>true));
+    assert.equal(await page.locator('.github-button').getAttribute('href'),'https://github.com/ukeme02/kogg-presenter');
+    assert.equal(await page.locator('.site-credits a').getAttribute('href'),'https://www.ukeme02.com/');
+    assert.equal(await page.locator('.site-credits a').innerText(),'Ukeme Emmanuel Inyang-otu');
+    assert.match(await page.locator('.site-credits').innerText(),/KOGG Media Africa Labs \(KMAL\)/);
+    assert.equal(await page.locator('.installer-links a[download][href$=".exe"]').count(),2);
+    assert.equal(await page.locator('.story-footer a[download][href$="-web.zip"]').count(),1);
     for (const width of [320,390,430,520,600,741,760,768,1024,1366]) {
       await page.setViewportSize({width,height:768});
+      assert.ok(await page.locator('.preview-phone').evaluate(el=>{
+        const f=el.getBoundingClientRect(),box=el.parentElement.getBoundingClientRect();
+        return f.height>=1.95*f.width&&f.top>=box.top&&f.bottom<=box.bottom&&f.left>=box.left&&f.right<=box.right;
+      }), 'Keep the entire remote in its frame at '+width);
       await assertFit('.story-brand, .story-nav a, .header-action, .site-theme-toggle, .room-actions a');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'Page overflows at '+width);
       const links=page.locator('.installer-links a');
@@ -72,6 +82,9 @@ async function checkLayouts(browser, origin) {
       await viewer.waitFor({state:'hidden'});
     }
     console.log('PASS real operator and paired phone previews, zoom and Escape');
+    await page.locator('[data-demo-deck="2"]').click();
+    assert.equal(await page.locator('#demo-label').innerText(),'Opening slide');
+    await page.locator('[data-demo-deck="0"]').click();
     await page.locator('#demo-next').click();
     assert.match(await page.locator('#demo-words').innerText(),/Amazing grace/);
     await page.locator('#demo-blank').click();
@@ -87,6 +100,13 @@ async function checkLayouts(browser, origin) {
     await assertFit('.gate-mode');
     await page.locator('[data-mode=base]').click();
     await page.waitForFunction(()=>!!bible);
+    const aboutReady=page.waitForEvent('popup');
+    await page.locator('#btnAbout').click();
+    const about=await aboutReady;
+    await about.locator('.github-button').waitFor();
+    assert.equal(new URL(about.url()).pathname,'/landing.html');
+    await about.close();
+    assert.ok(await page.evaluate(()=>!!bible));
     for (const width of [320,390,768,1280]) {
       await page.setViewportSize({width,height:800});
       await assertFit('.quick-actions .ctrl, .brand .mode-chip, .tabs .tab');

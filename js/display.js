@@ -140,6 +140,7 @@ function render(state) {
   const layout=outputLayout(state),lower=layout.startsWith('lower-'),clear=layout!=='full-background';
   const lowerSettings=typeof window!=='undefined'&&window.KOGGStream?.lowerThirdSettings(state.lowerThirdSettings);
   if(typeof document!=='undefined'){
+    document.body.classList.toggle('reference-above',false);
     document.body.classList.toggle('broadcast-lower',layout==='broadcast-lower');
     document.body.classList.toggle('output-lower',lower);
     document.body.classList.toggle('output-lower-background',layout==='lower-background');
@@ -206,6 +207,11 @@ function render(state) {
       if(lowerSettings){
         const caption=window.KOGGStream.caption(state,slide,t,lowerSettings,band);
         const showCaption=caption.visible||!!edition;
+        const above=caption.above&&showSlide&&showCaption;
+        document.body.classList.toggle('reference-above',above);
+        labelEl.style.color=caption.color||'';
+        labelEl.style.fontWeight=caption.weight?String(caption.weight):'';
+        if(caption.align)labelEl.style.textAlign=caption.align;
         labelEl.textContent=plain(caption.text);
         if(edition){
           const link=document.createElement('a');
@@ -213,7 +219,12 @@ function render(state) {
           link.target='_blank';link.rel='noopener noreferrer';
           link.title=edition+' Bible credits';
           link.textContent=edition;
+          if(caption.versionColor)link.style.color=caption.versionColor;
           labelEl.replaceChildren(caption.visible&&slide.label?plain(slide.label)+' • ':'',link);
+        }else if(caption.scripture&&caption.version&&caption.versionColor){
+          const code=document.createElement('span');
+          code.style.color=caption.versionColor;code.textContent=plain(caption.version);
+          labelEl.replaceChildren(slide.label?plain(slide.label)+' • ':'',code);
         }
         labelEl.classList.toggle('scripture-reference',caption.scripture);
         labelEl.style.display=showSlide&&showCaption?'':'none';
@@ -252,9 +263,10 @@ function render(state) {
       // Aim for the 5% projector safe area. Preserve the verse and any live graphics.
       if(!band&&showSlide&&labelEl.style.display!=='none'&&labelEl.classList.contains?.('scripture-reference')){
         const label=labelEl.getBoundingClientRect();
-        const gap=label.top-contentEl.getBoundingClientRect().bottom;
-        const lift=Math.min(label.bottom-window.innerHeight*.95,gap-window.innerHeight*.008);
-        if(lift>0)labelEl.style.translate='0 -'+lift+'px';
+        const above=document.body.classList.contains('reference-above'),verse=contentEl.getBoundingClientRect();
+        const gap=above?verse.top-label.bottom:label.top-verse.bottom;
+        const lift=Math.min(above?window.innerHeight*.05-label.top:label.bottom-window.innerHeight*.95,gap-window.innerHeight*.008);
+        if(lift>0)labelEl.style.translate='0 '+(above?lift:-lift)+'px';
       }
     }
   } else if (!OVERLAY) {

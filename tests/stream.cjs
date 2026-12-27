@@ -87,3 +87,14 @@ test('reference scale stays independent of lower-third size and ordinary caption
  assert.equal(M.lowerThirdSettings({referenceScale:'300'}).referenceScale,200);
  assert.equal(M.lowerThirdSettings({referenceScale:'bad'}).referenceScale,140);
 });
+
+test('reference styling never changes non-scripture labels and sanitises theme imports',()=>{
+ const s=M.lowerThirdSettings({referenceScale:150}),t={referenceEdge:'top',referenceAlign:'right',referenceWeight:750,referenceSize:4,referenceColor:'#ffd93d',versionColor:'#40eeee'};
+ const a=M.caption({scripture:{versionName:'KJV'}},{label:'John 3:16'},t,s,true);
+ assert.equal(a.above,true);assert.equal(a.align,'right');assert.equal(a.size,6);assert.equal(a.base,3);
+ assert.equal(a.color,t.referenceColor);assert.equal(a.versionColor,t.versionColor);assert.equal(a.weight,750);
+ const b=M.caption({},{label:'Verse 2'},t,s,false);
+ assert.equal(b.above,false);assert.equal(b.align,'');assert.equal(b.color,'');assert.equal(b.versionColor,'');assert.equal(b.size,3);
+ const bad=M.caption({scripture:{}},{label:'Test'},{referenceSize:500,referenceAlign:'bad',versionColor:'bad',referenceColor:'url(test)'},s,false);
+ assert.equal(bad.size,7.5);assert.equal(bad.align,'');assert.equal(bad.versionColor,'');assert.equal(bad.color,'');
+});

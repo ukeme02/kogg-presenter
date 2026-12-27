@@ -8,10 +8,10 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.2.12 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.12-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.2.13 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.13-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/setup#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
-- **[KOGG Presenter v192](https://github.com/ukeme02/kogg-presenter/releases/tag/v192)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
-- **[KOGG Connect 0.1.17 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.17-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
+- **[KOGG Presenter v193](https://github.com/ukeme02/kogg-presenter/releases/tag/v193)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
+- **[KOGG Connect 0.1.18 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.18-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
 The web ZIP needs HTTPS or localhost hosting; it is not a desktop installer. The OBS installer
@@ -293,7 +293,9 @@ Lyrics search checks saved songs first, then automatically searches the connecte
 
 **Scripture reference size** in Display layout adjusts Bible references from 75% to 200% of the theme’s base label size. It starts at 140% and stays independent of the lower-third and verse size. Choose **Preview first** to check it before going live. NLT and NIV link directly to the publisher notices under **Bible credits**. Hiding slide labels leaves the edition code visible for licensed Scripture.
 
-Open **More Bibles → Efik · Complete Bible** to read the Bible Society of Nigeria’s ENA edition on Bible.com. The downloadable Efik Living New Testament covers Matthew to Revelation.
+**Scripture → More Bibles** checks whether our API.Bible account can supply ENA (Efik, both Testaments). The Bible Society of Nigeria has been contacted for access. ELNT covers Matthew through Revelation only. No external reader opens.
+
+**Add a Bible from this device** accepts a KOGG JSON file or a set of USX or USFM text files from one authorised edition, one book per file. Select all 66 books or the 27 New Testament books together. Enter the edition name for USX or USFM. Check the confirmation, then select the edition under **My versions**. Files stay on this device and importing leaves the live passage alone. Check verse numbering, wording and licence requirements before presenting. This importer supports standard chapter numbering and rejects unsupported verse markers.
 
 Use **Display layout** beside **Output** to set the format for room displays and OBS, move the lower-third slide band, and edit a name tag. In **Stream → Feeds**, set the optional theme and layout defaults for a separate broadcast feed. Choose **Separate broadcast** as the source content in OBS to receive that feed. With the advanced bridge, copy the **Browser Source → Separate broadcast** URL and keep the local operator running.
 
@@ -324,7 +326,7 @@ Use Scriptures, Lyrics or Slides to preview a cue, then select **Go live**. **Sh
 
 ## Service controls and Community uploads
 
-Open **Stream → Name tag → Create name tag** (or **Edit name tag** for a draft) or expand **Name tag** in **Display layout**. Choose a style and drag the label or either lower corner. Arrow keys nudge the selection. Use **Save draft** to leave Output untouched or **Show live** to take it on air. Install KOGG Connect 0.1.17 for the same placement in OBS.
+Open **Stream → Name tag → Create name tag** (or **Edit name tag** for a draft) or expand **Name tag** in **Display layout**. Choose a style and drag the label or either lower corner. Arrow keys nudge the selection. Use **Save draft** to leave Output untouched or **Show live** to take it on air. Install KOGG Connect 0.1.18 for the same placement in OBS.
 
 Online, the translation selector lists 15 additional Bible editions. Only the selected edition loads. Check **More Bibles** for offline status. Click the star beside any pinned passage to unpin it without recalling it. Voice control accepts direct commands and complete passages such as “John chapter three verses sixteen through eighteen”. Use phone Speak and review the match before tapping **Go live**.
 
@@ -345,3 +347,7 @@ node scripts/build-release.cjs --iscc path/to/ISCC.exe
 ```
 
 Use `--host-only` to exercise the same check with the Windows host package when Inno Setup is unavailable. The OBS transport check uses OBS Studio 32's runtime. Set `KOGG_OBS_BIN` to its `bin/64bit` folder if OBS is outside the default installation path. Set `KOGG_CHROMIUM_PATH` to use an existing Chromium executable for the smoke tests.
+
+### Scripture references
+
+Open **Themes → Reference** to set the size, weight, position above or below the verse, alignment and colors for the reference and Bible code. The theme preview shows edits before you apply them. **Display layout → Scripture reference size** scales the references across themes. Long labels shrink to fit their safe area. The verse uses its own text scale. To edit a copy of an active theme, use **Manage → Duplicate**.

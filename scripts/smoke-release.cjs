@@ -347,6 +347,32 @@ async function smoke(directory) {
     assert.equal(resizedVerse[0],originalVerse[0]);
     assert.ok(await output.evaluate(()=>document.querySelector('#slideContent').getBoundingClientRect().bottom<=document.querySelector('#slideLabel').getBoundingClientRect().top));
     console.log('PASS Scripture reference resizing preserves the verse and stays private until Apply');
+    const beforeImport=await operator.evaluate(()=>[document.querySelector('#translationSelect').value,localStorage.cp_live]);
+    await operator.route('**/api/scripture?edition=ENA&availability=1',route=>route.fulfill({json:{available:false}}));
+    await operator.locator('#btnMoreBibles').click();
+    await operator.locator('#enaStatus').filter({hasText:'Awaiting publisher access'}).waitFor({timeout:6000});
+    assert.equal(await operator.locator('a[href*="bible.com/versions/2570"]').count(),0);
+    await operator.locator('#openBibleImport').click();
+    const canon=await operator.evaluate(()=>({codes:KOGGBibles.USFM,counts:KOGGBibles.CHAPTERS}));
+    const books=canon.codes.map((code,i)=>({
+      name:code+'.usx',mimeType:'application/xml',
+      buffer:Buffer.from('<usx version="3.0"><book code="'+code+'"/>'+Array.from({length:canon.counts[i]},(_,j)=>
+        '<chapter number="'+(j+1)+'"/><para style="s1">Heading</para><para style="p"><verse number="1"/>Ñwed <char style="it">Abasi</char><note style="f">Footnote</note> '+code+' '+(j+1)+'<verse eid="end"/></para>').join('')+'</usx>')
+    }));
+    await operator.locator('#bibleFile').setInputFiles(books);
+    await operator.locator('#bibleImportName').fill('USX test');
+    await operator.locator('#btnAddBible').click();
+    await operator.locator('#bibleImportStatus').filter({hasText:'USX test added'}).waitFor({timeout:10000});
+    await operator.locator('#closeBibleImport').click();
+    assert.deepEqual(await operator.evaluate(()=>[document.querySelector('#translationSelect').value,localStorage.cp_live]),beforeImport);
+    const savedBible=await operator.evaluate(async()=>{
+      const version=customVersions().find(v=>v.name==='USX test');
+      const pack=JSON.parse(await KOGGAssets.get(version.assetId));
+      return [pack.books[0].chapters[0][0],pack.books[65].chapters[21][0]];
+    });
+    assert.deepEqual(savedBible,['Ñwed Abasi GEN 1','Ñwed Abasi REV 22']);
+    console.log('PASS in-app Bible access and 66-book USX import without changing the live passage');
+
 
     await operator.locator('[data-tab=stream]').click();
     for(const method of ['Capture','Browser','Plugin']){

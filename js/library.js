@@ -11,7 +11,7 @@
         result[key] = clean(item);
       }
       // Library backups and Sync carry managed NLT/NIV references, never reusable licensed text.
-      if(['nlt:NLT','api:NIV'].includes(result.scriptureRef?.translation)){result.text='';delete result.license;}
+      if(['nlt:NLT','api:NIV','api:ENA'].includes(result.scriptureRef?.translation)){result.text='';delete result.license;}
       return result;
     }
     return value;

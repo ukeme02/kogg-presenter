@@ -741,8 +741,8 @@ test('Bible menu inspects cache without fetching optional text and reports clear
  assert.deepEqual(calls,['data/content-catalog.json']);
  assert.match(elements.get('extraBibleButtons').innerHTML,/Not saved on this device/);
  assert.doesNotMatch(elements.get('extraBibleButtons').innerHTML,/Saved offline/);
- assert.ok(elements.get('extraBibleButtons').innerHTML.includes('href="https://www.bible.com/versions/2570"'));
- assert.match(elements.get('extraBibleButtons').innerHTML,/Read ENA on Bible.com.*Reading only/);
+ assert.doesNotMatch(html+elements.get('extraBibleButtons').innerHTML,/bible\.com\/versions\/2570|Read ENA/);
+ assert.match(elements.get('enaStatus').textContent,/Go online/);
  assert.doesNotMatch(elements.get('extraBibleButtons').innerHTML,/Full Bible located/);
 });
 
@@ -946,4 +946,32 @@ test('live microphone requires whole commands and complete references without fa
  for(const phrase of ['John three ninety-nine','That was our next speaker','Welcome back everyone','Please hide the microphone','black and white','the logo looks good','John 3:0']){speak(phrase);assert.equal(storage.get('cp_live'),before);}
  speak('blank');speak('blank');assert.equal(JSON.parse(storage.get('cp_live')).mode,'blank');
  speak('resume');assert.equal(JSON.parse(storage.get('cp_live')).mode,'normal');
+});
+
+test('ENA availability adds a connected option only after a positive response without switching the live edition',async()=>{
+ const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));
+ await vm.runInContext('goLiveScripture({bookIdx:42,ch:3,vFrom:16,vTo:16})',context);
+ const old=storage.get('cp_live'),edition=elements.get('translationSelect').value;
+ context.navigator.onLine=true;
+ for(const available of [false,true]){
+  context.fetch=async url=>{assert.match(url,/edition=ENA&availability=1$/);return {ok:true,json:async()=>({available})};};
+  await vm.runInContext('checkEnaAccess()',context);
+  assert.equal(elements.get('translationSelect').options.some(o=>o.value==='api:ENA'),available);
+  assert.equal(elements.get('translationSelect').value,edition);assert.equal(storage.get('cp_live'),old);
+ }
+});
+test('theme reference edits preview separately, apply, reload, duplicate and revert',async()=>{
+ const {elements,storage,openDeck}=boot();await new Promise(r=>setImmediate(r));openDeck('themes');
+ const set=(id,v)=>{const el=elements.get(id);el.value=v;el.handlers.input.forEach(f=>f());};
+ const old=storage.get('cp_live');
+ set('themeReferenceSize','4');set('themeReferenceEdge','top');set('themeReferenceAlign','right');
+ set('themeReferenceColor','#ffcc00');set('themeVersionColor','#008877');set('themeScale','85');
+ assert.equal(storage.get('cp_live'),old);elements.get('btnApplyTheme').click();
+ const theme=JSON.parse(storage.get('cp_themes')).find(t=>t.id===elements.get('themeSelect').value);
+ assert.equal(theme.referenceSize,4);assert.equal(theme.referenceEdge,'top');assert.equal(theme.referenceAlign,'right');
+ assert.equal(theme.referenceColor,'#ffcc00');assert.equal(theme.versionColor,'#008877');assert.equal(theme.fontScale,.85);
+ const applied=storage.get('cp_live');elements.get('btnDuplicateTheme').click();
+ assert.notEqual(elements.get('themeSelect').value,theme.id);
+ set('themeReferenceAlign','left');elements.get('btnRevertTheme').click();assert.equal(elements.get('themeReferenceAlign').value,'right');
+ assert.equal(storage.get('cp_live'),applied);
 });

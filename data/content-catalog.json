@@ -130,7 +130,8 @@
   "requestedBibles": [
     {
       "name": "NIV",
-      "status": "Licence activation pending — not connected yet"
+      "status": "Available in Connected versions.",
+      "badge": "Online only"
     },
     {
       "name": "NLT",
@@ -139,23 +140,27 @@
     },
     {
       "name": "NKJV",
-      "status": "Licence activation pending — not connected yet"
+      "status": "Check Licensed versions for availability.",
+      "badge": "Your key"
     },
     {
       "name": "Amplified",
-      "status": "Licence activation pending — not connected yet"
+      "status": "Check Licensed versions for availability.",
+      "badge": "Your key"
     },
     {
-      "name": "ASB (edition to confirm)",
-      "status": "Edition unconfirmed"
+      "name": "NASB",
+      "status": "Check Licensed versions for availability.",
+      "badge": "Your key"
     },
     {
       "name": "The Message",
-      "status": "Licence activation pending — not connected yet"
+      "status": "Check Licensed versions for availability.",
+      "badge": "Your key"
     },
     {
       "name": "Efik",
-      "status": "Full Bible located; publisher permission and text files pending. New Testament available above."
+      "status": "ENA access requested from the Bible Society of Nigeria. ELNT covers the New Testament only."
     }
   ]
 }

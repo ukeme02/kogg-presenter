@@ -1,7 +1,7 @@
 /* Managed Scripture metadata and a small anonymous, durable view-report queue. No SDK. */
 (function(scope){'use strict';
  const PREFIX='cp_nlt_view:',LIMIT=500;
- function edition(translation){return translation==='nlt:NLT'?'NLT':translation==='api:NIV'?'NIV':null;}
+ function edition(translation){return translation==='nlt:NLT'?'NLT':translation==='api:NIV'?'NIV':translation==='api:ENA'?'ENA':null;}
  // The same citation works from the hosted app, offline shell, Windows and OBS renderer.
  function creditUrl(abbr,location){
   const root=location?.protocol==='https:'?new URL('landing.html',location.href):new URL('https://kogg-presenter.pages.dev/landing');

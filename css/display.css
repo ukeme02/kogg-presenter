@@ -220,3 +220,19 @@ body.output-slide:is(.broadcast-lower,.output-lower) #slideLabel.scripture-refer
 #slideLabel a{color:inherit;text-decoration:none;cursor:pointer}
 #slideLabel a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.12em}
 body.output-slide:not(.output-lower,.broadcast-lower) #slideLabel.scripture-reference{left:5vw;right:5vw}
+
+/* Move the existing caption slot to the other side of the fitted verse. */
+body.output-slide.reference-above:not(.output-lower,.broadcast-lower) #screen{
+  top:calc(var(--top-safe,0px) + var(--lower-label-space,0px) + 1vh);
+  bottom:calc(var(--footer-floor) + var(--lower-credit-space,0px));
+}
+body.output-slide.reference-above:not(.output-lower,.broadcast-lower) #slideLabel{
+  top:calc(var(--top-safe,0px) + 1vh);bottom:auto;
+}
+body.reference-above:is(.output-lower,.broadcast-lower){
+  --lower-text-bottom:var(--lower-label-bottom);
+}
+body.reference-above:is(.output-lower,.broadcast-lower) #slideLabel{
+  bottom:calc(var(--lower-label-bottom) + var(--lower-panel-height));
+  padding-block:.22em .12em;
+}

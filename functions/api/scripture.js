@@ -28,18 +28,45 @@ function permit(ip, now) {
   let b = budgets.get(ip); if (!b || b.until <= now) { b={until:now+60000,count:0}; budgets.set(ip,b); }
   return ++b.count <= 60;
 }
+// Resolve ENA only from editions licensed to this project. Reject a similarly
+// named NT, a foreign abbreviation or a partial book list.
+async function efikEdition({cache,cacheKey,fetcher,options}) {
+  const cached=await cache?.match(cacheKey);
+  if(cached)return (await cached.json()).id;
+  const root='https://rest.api.bible/v1/bibles';
+  const get=async url=>{
+    const response=await fetcher(url,options);
+    if(!response.ok)throw Error('Catalogue unavailable');
+    const {data}=await response.json();
+    if(!Array.isArray(data))throw Error('Malformed catalogue');
+    return data;
+  };
+  const editions=await get(root+'?language=efi');
+  const candidate=editions.find(row=>row?.language?.id==='efi' &&
+    /^[a-f0-9]{16}-\d\d$/.test(row.id) &&
+    (row.id.startsWith('f8930f5c215d1607-') ||
+      ([row.abbreviation,row.abbreviationLocal].includes('ENA') &&
+       /ed[iı]sana.*abasi.*ibom/i.test(row.name+' '+row.nameLocal))));
+  let id=null;
+  if(candidate){
+    const books=new Set((await get(root+'/'+candidate.id+'/books')).map(b=>b.id));
+    if(codes.every(code=>books.has(code)))id=candidate.id;
+  }
+  if(cache)await cache.put(cacheKey,new Response(JSON.stringify({id}),{headers:{'Cache-Control':'public, max-age=600'}}));
+  return id;
+}
 export async function handle({request, env}, deps = {}) {
   const fetcher = deps.fetch || fetch, now = deps.now || Date.now;
   const url = new URL(request.url), origin = request.headers.get('Origin');
   const edition=url.searchParams.get('edition')||'NLT';
-  const bibleId=Object.hasOwn(EDITIONS,edition)?EDITIONS[edition]:null;
+  let bibleId=Object.hasOwn(EDITIONS,edition)?EDITIONS[edition]:null;
   const headers = {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
   if (!allowed(origin,url.origin)) return new Response('{"error":"Origin not allowed"}',{status:403,headers});
   if (origin) headers['Access-Control-Allow-Origin']=origin;
   const reply=(data,status=200)=>new Response(data === null ? null : JSON.stringify(data),{status,headers});
   if (request.method === 'OPTIONS') return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'3600'}});
   if (!['GET','POST'].includes(request.method)) return reply({error:'Method not allowed'},405);
-  if(request.method==='GET'&&!bibleId)return reply({error:'Choose NLT or NIV.'},400);
+  if(request.method==='GET'&&!bibleId&&edition!=='ENA')return reply({error:'Unknown edition.'},400);
   if (!env.API_BIBLE_KEY) return reply({error:edition+' is being connected. Please choose an offline Bible for now.'},503);
   if (!permit(request.method+':'+(request.headers.get('CF-Connecting-IP') || 'unknown'),now())) return reply({error:'Please wait a minute before requesting more Scripture.'},429);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
@@ -63,15 +90,23 @@ export async function handle({request, env}, deps = {}) {
       reports.set(id,now()+600000);return reply(null,204);
     }
     const chapter=url.searchParams.get('chapter');
-    if(!validChapter(chapter)||[...url.searchParams.keys()].some(k=>!['chapter','edition'].includes(k))||url.searchParams.getAll('chapter').length!==1||url.searchParams.getAll('edition').length>1)return reply({error:'Choose a valid '+edition+' chapter.'},400);
+    const check=edition==='ENA' && url.searchParams.get('availability')==='1' && [...url.searchParams].length===2;
+    if(!check && (!validChapter(chapter)||[...url.searchParams.keys()].some(k=>!['chapter','edition'].includes(k))||url.searchParams.getAll('chapter').length!==1||url.searchParams.getAll('edition').length>1))return reply({error:'Choose a valid '+edition+' chapter.'},400);
     const cache=deps.cache || globalThis.caches?.default;
     // Include a secret-derived namespace so rotation cannot serve a prior licence's content.
     const namespace=(await sign(env.API_BIBLE_KEY,'cache-v1')).slice(0,16);
-    const cacheKey=new Request(url.origin+'/__nlt_cache/'+namespace+'/'+edition+'/'+chapter);
+    const options={headers:{'api-key':env.API_BIBLE_KEY},signal:controller.signal,redirect:'manual'};
+    const prefix=url.origin+'/__nlt_cache/'+namespace+'/'+edition+'/';
+    if(edition==='ENA'){
+      bibleId=await efikEdition({cache,cacheKey:new Request(prefix+'catalogue'),fetcher,options});
+      if(check)return reply({available:!!bibleId});
+      if(!bibleId)return reply({error:'ENA is unavailable. Choose an installed Bible or add an authorised file in More Bibles.'},403);
+    }
+    const cacheKey=new Request(prefix+(edition==='ENA'?bibleId+'/':'')+chapter);
     const cached=await cache?.match(cacheKey);
     if(cached){const data=await cached.json();if(data.expiresAt>now())return reply(data);}
     const target=`https://rest.api.bible/v1/bibles/${bibleId}/chapters/${chapter}?content-type=json&include-notes=false&include-titles=false&include-verse-numbers=false`;
-    const response=await fetcher(target,{headers:{'api-key':env.API_BIBLE_KEY},signal:controller.signal,redirect:'manual'});
+    const response=await fetcher(target,options);
     if(!response.ok)return reply({error:response.status===429?edition+' usage limit reached. Choose an offline Bible or try again later.':[401,403].includes(response.status)?edition+' access needs attention. Choose another Bible for now.':edition+' could not be reached. Please retry while online.'},response.status===429?429:502);
     const raw=await response.text();if(raw.length>600000)throw Error('Oversize');
     const source=JSON.parse(raw),token=source.meta?.fumsToken,copyright=source.data?.copyright;

@@ -417,6 +417,39 @@ body main .stream-methods button[aria-pressed=true],.phone-methods button[aria-p
 #displayReferenceScale:disabled{opacity:.45}
 
 .edition-credit{color:inherit;text-underline-offset:.16em}
-#extraBiblePanel .efik-online{display:grid;gap:4px;padding:12px;margin:6px 0;background:var(--soft);border:1px solid var(--hairline);border-radius:11px;color:var(--accent2);font-size:13px;text-decoration:none}
-#extraBiblePanel .efik-online small{color:var(--muted);line-height:1.4}
-#extraBiblePanel .efik-online:is(:hover,:focus-visible){border-color:var(--accent)}
+#openBibleImport{width:100%;margin-bottom:10px}
+.efik-access{display:flex;align-items:center;gap:10px;padding:12px;background:var(--soft);border:1px solid var(--hairline);border-radius:12px;font-size:13px}
+.efik-access>div{flex:1;min-width:0}
+.efik-access small{display:block;margin-top:4px;color:var(--muted);line-height:1.45}
+.efik-access button{flex:none;font-size:12px;padding:8px}
+#bibleImportDialog label:not([hidden]){display:grid;gap:6px;margin:16px 0;font-weight:600;font-size:13px}
+#bibleImportDialog input{min-width:0;width:100%;box-sizing:border-box}
+#bibleImportDialog p{line-height:1.5;overflow-wrap:anywhere}
+#bibleImportDialog .primary{margin-top:12px}
+@media(max-height:520px){#extraBiblePanel:not([hidden]){overflow-y:auto}#extraBiblePanel #bibleMenuScroll{flex:none;overflow:visible}}
+
+/* Theme controls stay paired, with a stable preview while panels change. */
+#tab-themes .theme-studio-tabs{grid-template-columns:repeat(3,minmax(0,1fr));flex:none}
+#tab-themes .theme-studio-tabs button{padding-inline:3px;min-height:34px;line-height:1.2}
+#tab-themes .theme-field-grid .theme-wide{grid-column:1/-1}
+#tab-themes .theme-value{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#tab-themes .theme-value output{font-variant-numeric:tabular-nums;color:var(--accent2);font-weight:750}
+#tab-themes .theme-field-grid input[type=range]{padding:0;min-height:24px;accent-color:var(--accent)}
+#tab-themes #themePreview{position:relative}
+#tab-themes #themePreviewLabel{position:absolute;left:5%;right:5%;bottom:4%;margin:0;padding:0;opacity:1;overflow-wrap:anywhere}
+#tab-themes .reference-above #themePreviewLabel{top:4%;bottom:auto}
+#tab-themes .reference-above #themePreviewText{position:absolute;bottom:0;left:0}
+@media(max-width:480px){#tab-themes .theme-studio-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.preview-caption.scripture-reference{right:4%;box-sizing:border-box}
+.preview-reference-above:not(.preview-output-lower,.preview-broadcast-lower) .preview-caption{top:4%;bottom:auto}
+.preview-reference-above:is(.preview-output-lower,.preview-broadcast-lower) .preview-content{bottom:var(--preview-caption-bottom)}
+.preview-reference-above:is(.preview-output-lower,.preview-broadcast-lower) .preview-caption{bottom:calc(var(--preview-caption-bottom) + var(--preview-lower-height))}
+
+#tab-themes #theme-page-reference .theme-field-grid{gap:10px 12px}
+#tab-themes #theme-page-reference label:has(input[type=checkbox]){grid-column:span 1;padding:8px;min-height:38px}
+@media(min-width:900px){
+ #tab-themes #theme-page-reference .theme-field-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #tab-themes #theme-page-reference label:has(select){grid-column:span 2}
+ #tab-themes #theme-page-reference label:is(:has(input[type=color]),:has(input[type=checkbox])){grid-column:span 3}
+}

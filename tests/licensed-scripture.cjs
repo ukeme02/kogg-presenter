@@ -97,10 +97,38 @@ test('NIV references survive Sync and rehearsal while licensed text and tokens s
 
 test('connected edition codes link to publisher credits from both the web and the local renderer',()=>{
  const landing=fs.readFileSync('landing.html','utf8');
- for(const abbr of ['NLT','NIV']){
+ for(const abbr of ['NLT','NIV','ENA']){
   const hash='#credit-'+abbr.toLowerCase();
   assert.ok(landing.includes('id="'+hash.slice(1)+'"'));
   assert.equal(L.creditUrl(abbr,new URL('https://example.org/display.html?preview=1')),'https://example.org/landing.html'+hash);
   assert.equal(L.creditUrl(abbr,new URL('http://127.0.0.1:8768/display.html')),'https://kogg-presenter.pages.dev/landing'+hash);
  }
+});
+
+test('ENA checks licensed Efik text and all canonical books before allowing a chapter',async()=>{
+ const {handle}=await backend,c=cache(),calls=[];
+ const id='f8930f5c215d1607-01';
+ const books='GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
+ const access=(query,fetch,cache=c)=>handle({request:req('?edition=ENA&'+query),env},{fetch,cache});
+ const fetch=async(url,opts)=>{
+  calls.push(url);
+  assert.equal(opts.headers['api-key'],env.API_BIBLE_KEY);assert.equal(opts.redirect,'manual');
+  if(url.endsWith('?language=efi'))return json({data:[{id,language:{id:'efi'}}]});
+  if(url.endsWith(id+'/books'))return json({data:books.map(id=>({id}))});
+  assert.ok(url.includes(id+'/chapters/GEN.1?'));return json(source);
+ };
+ const status=await access('availability=1',fetch);
+ assert.deepEqual(await status.json(),{available:true});assert.equal(calls.length,2);
+ const chapter=await access('chapter=GEN.1',fetch);
+ assert.equal((await chapter.json()).data.bibleId,id);assert.equal(calls.length,3);
+ assert.equal((await access('availability=1&chapter=GEN.1',fetch)).status,400);
+ for(const row of [{id,language:{id:'eng'}},{id:'0000000000000000-01',abbreviation:'ELNT',language:{id:'efi'}},{id,language:{id:'efi'}}]){
+  const denied=async u=>u.includes('?language=efi')?json({data:[row]}):json({data:[{id:'MAT'}]});
+  const no=cache();
+  assert.deepEqual(await (await access('availability=1',denied,no)).json(),{available:false});
+  assert.equal((await access('chapter=MAT.1',denied,no)).status,403);
+ }
+ assert.equal(L.edition('api:ENA'),'ENA');
+ const s=slide();s.scriptureRef.translation='api:ENA';
+ assert.equal(L.portable(s).text,'');assert.equal(L.portable(s).license,undefined);
 });

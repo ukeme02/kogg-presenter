@@ -72,11 +72,17 @@
  function caption(state,slide,theme,settings,band){
   const scripture=!!(state.scripture||slide?.scriptureRef||slide?.isScripture);
   const translation=slide?.scriptureRef?.translation;
-  const version=state.scripture?.versionName||(['nlt:NLT','api:NIV'].includes(translation)?translation.split(':')[1]:'');
+  const version=state.scripture?.versionName||(['nlt:NLT','api:NIV','api:ENA'].includes(translation)?translation.split(':')[1]:'');
   const text=[slide?.label,version].filter(Boolean).join(' • ');
   const base=Math.max(1.5,Math.min(5,Number(theme.labelSize)||3));
   const scale=scripture?settings.referenceScale/100:band?Math.max(.3,settings.slideScale/100):1;
-  return {text,scripture,base,size:base*scale,visible:!!text&&(settings.showLabel??(theme.showLabel!==false))};
+  const size=scripture?Math.max(1.5,Math.min(5,Number(theme.referenceSize)||base)):base;
+  const color=v=>scripture&&typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)?v:'';
+  return {text,scripture,version,base,size:size*scale,visible:!!text&&(settings.showLabel??(theme.showLabel!==false)),
+   above:scripture&&theme.referenceEdge==='top',
+   align:scripture&&['left','center','right'].includes(theme.referenceAlign)?theme.referenceAlign:'',
+   weight:scripture?Math.max(500,Math.min(900,Number(theme.referenceWeight)||850)):null,
+   color:color(theme.referenceColor),versionColor:color(theme.versionColor)};
  }
  function displayLayout(state,{broadcast=false,overlay=false}={}){
   if(displayLayouts.includes(state.outputLayout))return state.outputLayout;

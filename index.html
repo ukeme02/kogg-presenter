@@ -82,7 +82,14 @@
         </select>
         <span id="offlineStatus" class="status-note" role="status" aria-live="polite">Preparing offline…</span>
         <button id="btnRetryOffline" hidden>Retry offline setup</button>
-        <div class="more-wrap"><button id="btnMoreBibles">More Bibles</button><div id="extraBiblePanel" class="more-menu" hidden><div id="extraBibleButtons" class="bible-menu-list"></div><progress id="extraBibleProgress" aria-label="Loading Bible" hidden></progress><p id="extraBibleStatus" role="status">Download a version once while online, then it works offline in every work mode.</p></div></div>
+        <div class="more-wrap"><button id="btnMoreBibles">More Bibles</button><div id="extraBiblePanel" class="more-menu" hidden><div id="bibleMenuScroll">
+          <button type="button" class="primary" id="openBibleImport" aria-haspopup="dialog">Add a Bible from this device</button>
+          <section class="efik-access" aria-labelledby="efikTitle">
+            <div><b id="efikTitle">ENA · Efik Bible</b><small id="enaStatus" role="status">Both Testaments · Checking access…</small></div>
+            <button type="button" id="checkEna">Check access</button>
+          </section>
+          <div id="extraBibleButtons" class="bible-menu-list"></div>
+        </div><progress id="extraBibleProgress" aria-label="Loading Bible" hidden></progress><p id="extraBibleStatus" role="status">Download a version once while online, then it works offline in every work mode.</p></div></div>
         <span id="liveRef" class="livedot" hidden></span>
         <div class="more-wrap">
           <button id="btnDocks" title="Choose which docks are on screen"><svg class="line-icon i-grid" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg>Docks</button>
@@ -393,9 +400,9 @@
       <div class="dock themes-studio">
         <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-themes" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 2a10 10 0 1 0 0 20c2 0 3-2 2-4s1-3 3-3c4 0 5-2 5-5 0-4-5-8-10-8ZM7 10v.5M11 7v.5M16 8v.5M7 15v.5"/></svg></i>Theme studio</span><span class="dock-head-hint">Choose a look. Make it yours.</span></div>
         <div class="theme-picker-row"><label>Theme<select id="themeSelect"></select></label><button id="btnNewTheme">+ New</button></div>
-        <nav class="theme-studio-tabs" role="tablist" aria-label="Theme controls"><button id="theme-tab-text" data-theme-page="text" role="tab" aria-controls="theme-page-text" aria-selected="true" tabindex="0">Text</button><button id="theme-tab-background" data-theme-page="background" role="tab" aria-controls="theme-page-background" aria-selected="false" tabindex="-1">Background</button><button id="theme-tab-layout" data-theme-page="layout" role="tab" aria-controls="theme-page-layout" aria-selected="false" tabindex="-1">Layout</button><button id="theme-tab-logo" data-theme-page="logo" role="tab" aria-controls="theme-page-logo" aria-selected="false" tabindex="-1">Logo</button></nav>
+        <nav class="theme-studio-tabs" role="tablist" aria-label="Theme controls"><button id="theme-tab-text" data-theme-page="text" role="tab" aria-controls="theme-page-text" aria-selected="true" tabindex="0">Text</button><button id="theme-tab-layout" data-theme-page="layout" role="tab" aria-controls="theme-page-layout" aria-selected="false" tabindex="-1">Layout</button><button id="theme-tab-reference" data-theme-page="reference" role="tab" aria-controls="theme-page-reference" aria-selected="false" tabindex="-1">Reference</button><button id="theme-tab-background" data-theme-page="background" role="tab" aria-controls="theme-page-background" aria-selected="false" tabindex="-1">Background</button><button id="theme-tab-logo" data-theme-page="logo" role="tab" aria-controls="theme-page-logo" aria-selected="false" tabindex="-1">Logo</button><button id="theme-tab-manage" data-theme-page="manage" role="tab" aria-controls="theme-page-manage" aria-selected="false" tabindex="-1">Manage</button></nav>
         <div class="themes-scroll">
-          <div id="theme-page-text" class="theme-studio-page" role="tabpanel" aria-labelledby="theme-tab-text"><h3>Clear, readable words.</h3><p class="hint">Automatic sizing fills the available space. Changing manual size turns it off.</p><div class="theme-field-grid"><label>Name<input id="themeName" type="text" spellcheck="true" autocorrect="on" autocapitalize="sentences"></label><label>Font
+          <div id="theme-page-text" class="theme-studio-page" role="tabpanel" aria-labelledby="theme-tab-text"><h3>Verse and slide text</h3><p class="hint">Automatic sizing fills the available space. Changing manual size turns it off.</p><div class="theme-field-grid"><label>Font
           <select id="themeFont">
             <option value="'Nunito Sans Expanded', Georgia, serif">Nunito Sans Expanded</option>
             <option value="Georgia, serif">Serif</option>
@@ -411,7 +418,24 @@
             <option value="700">Bold</option>
             <option value="300">Light</option>
           </select>
-        </label><label>Text color<input id="themeTextColor" type="color"></label><label>Highlight colour<input id="themeHlColor" type="color" value="#ffd83d" title="The yellow annotation colour — tap to choose another"></label><label><input id="themeFillScreen" type="checkbox"> Fill screen automatically (recommended)</label><label>Manual size (% of screen)<input id="themeFontSize" type="number" min="3" max="60" step="0.5"></label><label><input id="themeShadow" type="checkbox"> Text shadow</label></div><details class="theme-management"><summary>Manage themes</summary><div><button id="btnDeleteTheme" class="danger">Delete</button><button id="btnResetThemes" title="Restores Black, Sunset, Deep Blue and Emerald and makes Black the output default">Reset to Default Themes</button></div></details></div>
+        </label><label>Manual size (% of screen)<input id="themeFontSize" type="number" min="3" max="60" step="0.5"></label><label>Text color<input id="themeTextColor" type="color"></label><label>Highlight colour<input id="themeHlColor" type="color" value="#ffd83d" title="The yellow annotation colour — tap to choose another"></label><label><input id="themeFillScreen" type="checkbox"> Fit text automatically</label><label class="theme-wide"><span class="theme-value">Text scale <output id="themeScaleValue" for="themeScale"></output></span><input type="range" min="20" max="100" step="5" id="themeScale" value="100"></label><label><input id="themeShadow" type="checkbox"> Text shadow</label></div></div>
+          <div id="theme-page-reference" class="theme-studio-page" role="tabpanel" aria-labelledby="theme-tab-reference" hidden>
+            <h3>Scripture reference</h3>
+            <p class="hint" id="themeReferenceHint">Style the book, chapter and verse separately from the passage.</p>
+            <div class="theme-field-grid">
+              <label class="theme-wide"><span class="theme-value">Reference size <output id="themeReferenceValue" for="themeReferenceSize"></output></span>
+                <input id="themeReferenceSize" type="range" min="1.5" max="5" step="0.25" value="3">
+              </label>
+              <label>Position<select id="themeReferenceEdge"><option value="bottom">Below verse</option><option value="top">Above verse</option></select></label>
+              <label>Alignment<select id="themeReferenceAlign"><option value="auto">Automatic</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+              <label>Weight<select id="themeReferenceWeight"><option value="500">Medium</option><option value="650">Semibold</option><option value="750">Bold</option><option value="850">Extra bold</option><option value="900">Black</option></select></label>
+              <label>Reference color<input id="themeReferenceColor" type="color" value="#ffffff"></label>
+              <label>Version color<input id="themeVersionColor" type="color" value="#ffffff"></label>
+              <label><input id="themeAutoReference" type="checkbox" checked> Match the verse color</label>
+              <label><input id="themeAutoVersion" type="checkbox" checked> Match the reference color</label>
+              <button id="themeReferenceReset" type="button" class="theme-wide">Reset reference</button>
+            </div>
+          </div>
           <div id="theme-page-background" class="theme-studio-page" role="tabpanel" aria-labelledby="theme-tab-background" hidden><h3>Set the backdrop.</h3><p class="hint">Choose a colour blend or upload an image, then darken it for legibility.</p><div class="theme-field-grid"><label>Background<select id="themeBg">
           <option value="linear-gradient(135deg,#1a2a6c,#b21f1f,#fdbb2d)">Sunset</option>
           <option value="linear-gradient(135deg,#0f2027,#203a43,#2c5364)">Deep Blue</option>
@@ -429,20 +453,29 @@
           <option value="linear-gradient(135deg,#870000,#190a05)">Crimson</option>
           <option value="image">Custom image…</option>
         </select></label><label>Upload background<input id="themeBgImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><button id="btnClearThemeImage">Remove image</button><label>Image fit<select id="themeImageFit"><option value="cover">Fill screen (crop edges)</option><option value="contain">Show whole image</option></select></label><label class="theme-dim-control">Darken background · <output id="themeDimValue">0%</output><input id="themeDim" type="range" min="0" max="100" step="1"><small>Original image ← → Darker for clear text</small></label></div></div>
-          <div id="theme-page-layout" class="theme-studio-page" role="tabpanel" aria-labelledby="theme-tab-layout" hidden><h3>Give the message room.</h3><p class="hint">Adjust placement, spacing and the Scripture reference.</p><div class="theme-field-grid"><label>Text alignment
+          <div id="theme-page-layout" class="theme-studio-page" role="tabpanel" aria-labelledby="theme-tab-layout" hidden><h3>Give the message room.</h3><p class="hint">Set text alignment, spacing and slide labels. Use Reference for Scripture.</p><div class="theme-field-grid"><label>Text alignment
           <select id="themeAlign">
             <option value="center">Center</option>
             <option value="left">Left</option><option value="right">Right</option>
           </select>
-        </label><label>Vertical position<select id="themeVertical"><option value="center">Middle</option><option value="top">Top</option><option value="bottom">Bottom</option></select></label><label>Line spacing<input id="themeLineHeight" type="number" min="1" max="2" step="0.05"></label><label>Side margin (%)<input id="themeMargin" type="number" min="2" max="18" step="1"></label><label>Letter spacing (em)<input id="themeSpacing" type="number" min="0" max="0.15" step="0.01"></label><label>Base label size (% of screen)<input id="themeLabelSize" type="number" min="1.5" max="5" step="0.25"></label><label><input id="themeShowLabel" type="checkbox"> Show slide labels by default</label></div></div>
+        </label><label>Vertical position<select id="themeVertical"><option value="center">Middle</option><option value="top">Top</option><option value="bottom">Bottom</option></select></label><label>Line spacing<input id="themeLineHeight" type="number" min="1" max="2" step="0.05"></label><label>Side margin (%)<input id="themeMargin" type="number" min="2" max="18" step="1"></label><label>Letter spacing (em)<input id="themeSpacing" type="number" min="0" max="0.15" step="0.01"></label><label>Other label size (%)<input id="themeLabelSize" type="number" min="1.5" max="5" step="0.25"></label><label><input id="themeShowLabel" type="checkbox"> Show slide labels by default</label></div></div>
+          <div id="theme-page-manage" class="theme-studio-page" role="tabpanel" aria-labelledby="theme-tab-manage" hidden>
+            <h3>Manage theme</h3>
+            <p class="hint">Duplicate this look to try changes on a separate theme.</p>
+            <div class="theme-field-grid"><label>Name<input id="themeName" type="text" spellcheck="true" autocorrect="on" autocapitalize="sentences"></label>
+              <button type="button" id="btnDuplicateTheme">Duplicate</button>
+              <button type="button" id="btnRevertTheme">Revert edits</button>
+            </div>
+            <details class="theme-management"><summary>Delete or restore themes</summary><div><button id="btnDeleteTheme" class="danger">Delete</button><button id="btnResetThemes" title="Restores Black, Sunset, Deep Blue and Emerald and makes Black the output default">Reset to Default Themes</button></div></details>
+          </div>
           <div id="theme-page-logo" class="theme-studio-page" role="tabpanel" aria-labelledby="theme-tab-logo" hidden><h3>Your church on screen.</h3><p class="hint">Choose a KOGG mark or upload yours. Sending the logo replaces the current output.</p><div class="theme-field-grid logo-picker"><label>Logo<select id="logoStyle"><option value="combination">KOGG · Combination</option><option value="wordmark">KOGG · Wordmark</option><option value="mark">KOGG · Mark only</option><option value="custom">My uploaded logo</option></select></label><label>Custom logo<input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><button id="btnPreviewLogo">Send logo to output</button><button id="btnLogoClear">Remove upload</button></div><div hidden><button id="btnLogoCombination">Combination</button><button id="btnLogoWordmark">Wordmark</button><button id="btnLogoMark">Mark</button><button id="btnCycleLogo">Next style</button></div>
 <div id="logoPreview" hidden></div><p id="logoStatus" class="hint" role="status"></p></div>
         </div>
       </div>
       <div class="dock themes-preview">
         <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-screen" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M12 17v4m-4 0h8"/></svg></i>Theme preview</span><span class="dock-head-hint">16:9 sample</span></div>
-        <div class="theme-preview-stage"><div id="themePreview" class="theme-preview"><div id="themePreviewText"><span id="themePreviewContent">For God, who commanded the light to shine out of darkness, hath shined in our hearts.</span></div><small id="themePreviewLabel">2 Corinthians 4:6 · KJV</small></div></div>
-        <div class="theme-actions"><p class="hint">Save keeps this look. Apply sends it to the live output.</p><div><button id="btnSaveTheme" class="primary">Save Theme</button><button id="btnApplyTheme">Apply to Live</button></div><p id="themeStatus" class="hint" role="status">Nunito is available offline. Other fonts depend on this device.</p></div>
+        <div class="theme-preview-stage"><div id="themePreview" class="theme-preview"><div id="themePreviewText"><span id="themePreviewContent">For God, who commanded the light to shine out of darkness, hath shined in our hearts.</span></div><small id="themePreviewLabel">2 Corinthians 4:6 • <span id="themePreviewVersion">KJV</span></small></div></div>
+        <div class="theme-actions"><p class="hint">Saving an active theme updates Output. Use Manage → Duplicate for a separate copy.</p><div><button id="btnSaveTheme" class="primary">Save Theme</button><button id="btnApplyTheme">Apply to Live</button></div><p id="themeStatus" class="hint" role="status">Nunito is available offline. Other fonts depend on this device.</p></div>
       </div>
     </div>
   </section>
@@ -491,11 +524,8 @@
       <details class="group" id="addVersionsGroup">
         <summary>Add a Bible version</summary>
         <p class="hint"><a href="community.html?upload=bible" target="_blank" rel="noopener">Upload a Bible ↗</a> · <a href="community.html?category=bible">Browse Bible packs ↗</a></p>
-        <p class="hint">Import any translation as a JSON file — <code>{ "translation": "Name", "books": [ { "name": "Genesis", "chapters": [ ["verse 1", "verse 2"] ] } ] }</code> (66 books in order). It is stored on this device and appears in the translation list. <b id="addVersionsModeNote"></b></p>
-        <div class="row">
-          <label style="flex:1">Bible JSON file<br><input id="bibleFile" type="file" accept="application/json,.json"></label>
-          <button id="btnAddBible" class="primary">+ Add Version</button>
-        </div>
+        <p class="hint">Import an authorised KOGG JSON, USX or USFM edition. <b id="addVersionsModeNote"></b></p>
+        <button id="toolsBibleImport" type="button" class="primary" aria-haspopup="dialog">Add a Bible from this device</button>
         <div id="bibleList" class="hint"></div>
       </details>
       <details class="group" id="licensedVersionsGroup">
@@ -685,6 +715,14 @@
   <p id="communityInstallStatus" class="hint" role="status"></p>
   <button id="btnInstallCommunityPack" type="button" class="primary" hidden>Add to Presenter</button>
 </dialog>
+<dialog id="bibleImportDialog" class="editor-dialog toolbar-dialog" aria-labelledby="bibleImportTitle">
+  <header><h2 id="bibleImportTitle">Add a Bible</h2><button id="closeBibleImport" type="button">Close</button></header>
+  <p class="hint">Use an edition you have permission to present. Choose one KOGG JSON file or select all the USX or USFM book files together. Unzip archives first.</p>
+  <label>Bible files<input id="bibleFile" type="file" accept=".json,.usx,.usfm,.sfm" multiple></label>
+  <label id="bibleNameRow" hidden>Edition name<input type="text" id="bibleImportName" maxlength="40" placeholder="Name or code from your edition" autocomplete="off"></label>
+  <p id="bibleImportStatus" role="status" class="hint">Saved on this device. Nothing goes live when you import.</p>
+  <button id="btnAddBible" class="primary" type="button">Add to My versions</button>
+</dialog>
 <dialog id="appUpdateDialog" class="editor-dialog toolbar-dialog app-update-dialog" aria-labelledby="appUpdateTitle">
   <header><h2 id="appUpdateTitle">Refresh app</h2><button id="btnCloseAppUpdate" type="button" autofocus>Close</button></header>
   <p id="appUpdateStatus" class="hint" role="status">Check for the latest version and reopen KOGG. Saved work and offline downloads stay.</p>
@@ -748,7 +786,7 @@
     </div>
     <label class="display-check"><input id="displayShowReference" type="checkbox" checked> Show slide labels</label>
     <label class="display-range" for="displayReferenceScale">Scripture reference size <output id="displayReferenceScaleValue" for="displayReferenceScale">140%</output>
-      <input id="displayReferenceScale" type="range" min="75" max="200" step="5" value="140" title="Relative to the theme’s label size. Verse text stays the same size.">
+      <input id="displayReferenceScale" type="range" min="75" max="200" step="5" value="140" title="Adjusts all themes. Edit individual references in Themes → Reference.">
     </label>
   </fieldset>
   <fieldset class="display-controls">
@@ -859,6 +897,7 @@
 <script src="js/scripture-tools.js"></script>
 <script src="js/licensed-scripture.js"></script>
 <script src="js/bible-providers.js"></script>
+<script src="js/bible-import.js"></script>
 <script src="js/bible-downloads.js"></script>
 <script src="js/lyrics.js"></script>
 <script src="js/content.js"></script>

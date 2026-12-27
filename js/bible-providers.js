@@ -31,6 +31,7 @@
   function chapterLicense(bible,bi,ch) { return bible.licenses?.[`${bi}:${ch}`] || null; }
   function managedEdition(bible) {
     if(bible?.provider==='nlt'&&config.managedNlt)return 'NLT';
+    if(bible?.provider==='api-bible'&&bible.translation==='ENA')return 'ENA';
     if(bible?.provider==='api-bible'&&bible.translation==='NIV'&&config.managedNiv)return 'NIV';
     return null;
   }

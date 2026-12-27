@@ -26,16 +26,25 @@ void obs_module_post_load(void)
 {
  if(!ready || live_library || !GetModuleHandleW(L"obs-frontend-api.dll"))return;
  char *path=obs_module_file("KOGG Live.dll");
- wchar_t wide[4096];
+ // OBS portable may supply a relative data path. DLL_LOAD_DIR requires
+ // a fully qualified path, including on machines with non-ASCII usernames.
+ wchar_t wide[4096],absolute[4096];
+ DWORD length=0;
  if(path && MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path,-1,wide,4096))
-  live_library=LoadLibraryExW(wide,NULL,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+  length=GetFullPathNameW(wide,4096,absolute,NULL);
+ if(length && length<4096){
+  live_library=LoadLibraryExW(absolute,NULL,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+  if(!live_library)blog(LOG_WARNING,"[KOGG] KOGG Live.dll load failed (Windows %lu)",GetLastError());
+ }else blog(LOG_WARNING,"[KOGG] KOGG Live.dll missing from plugin data");
  bfree(path);
  if(live_library){
   typedef bool (*register_fn)(bool (*)(char *,unsigned));
   register_fn attach=(register_fn)(void *)GetProcAddress(live_library,"kogg_live_register");
   live_show=(void (*)(void))GetProcAddress(live_library,"kogg_live_show");
   live_refresh=(void (*)(void))GetProcAddress(live_library,"kogg_live_refresh");
-  if(attach && live_show && live_refresh && attach(kogg_live_session)){
+  if(!attach || !live_show || !live_refresh)
+   blog(LOG_WARNING,"[KOGG] KOGG Live.dll missing required entry points");
+  else if(attach(kogg_live_session)){
    kogg_native_available(true);
    return;
   }

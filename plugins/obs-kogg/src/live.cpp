@@ -131,18 +131,29 @@ void frontend(obs_frontend_event event, void *)
 
 extern "C" __declspec(dllexport) bool kogg_live_register(Session session)
 {
-    if (panel || !session || !obs_frontend_get_main_window() || obs_browser_qcef_version() != 3)
+    if (panel || !session || !obs_frontend_get_main_window()) {
+        blog(LOG_WARNING, "[KOGG] OBS frontend unavailable or dock already loaded");
         return false;
+    }
+    int version = obs_browser_qcef_version();
+    if (version != 3) {
+        blog(LOG_WARNING, "[KOGG] Unsupported OBS browser panel version %d", version);
+        return false;
+    }
     auto *browser = obs_browser_init_panel();
-    if (!browser)
+    if (!browser) {
+        blog(LOG_WARNING, "[KOGG] Unable to initialize OBS browser panel");
         return false;
+    }
     auto *widget = new LivePanel(browser, session);
     if (!obs_frontend_add_dock_by_id(id, "KOGG Live", widget)) {
+        blog(LOG_WARNING, "[KOGG] OBS rejected the KOGG Live dock ID");
         delete widget;
         return false;
     }
     dock = qobject_cast<QDockWidget *>(widget->parentWidget());
     if (!dock) {
+        blog(LOG_WARNING, "[KOGG] OBS did not return a dock widget");
         obs_frontend_remove_dock(id);
         return false;
     }

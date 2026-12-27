@@ -2,7 +2,7 @@
 (function(scope){'use strict';
  // The remote has its own guest client. Never reuse Sync credentials or library storage.
  let guestClient=null,guestReady=null;
- const unavailable='Online pairing is unavailable. Try again or use Connect without internet.';
+ const unavailable='Online pairing is unavailable. Try again or use Local Wi-Fi.';
  async function getGuestClient(){
   if(guestClient)return guestClient;
   const cfg=scope.KOGG_SUPABASE||{};

@@ -94,3 +94,23 @@ test('the offline phone cache identifier follows the bytes of its own files',()=
  }
  assert.equal(vm.runInContext('CACHE',ctx),'kogg-wifi-remote-'+hash.digest('hex').slice(0,16),'Run node scripts/update-asset-manifest.cjs');
 });
+
+test('a blocked network returns a retry message promptly after the reply',async()=>{
+ const x=fixture(),offer=await transport.decode(await x.peer.offer(),'offer');
+ await x.peer.accept(await transport.encode({...offer,kind:'answer'}));
+ const timeout=x.timers.find(timer=>!timer.cancelled);
+ assert.ok(timeout.ms<=30000);
+ timeout.fn();
+ await assert.rejects(x.peer.ready,/device isolation/);
+ assert.equal(x.pc.connectionState,'closed');
+});
+test('phone accepts a data channel that is already open when delivered',async()=>{
+ const x=fixture();
+ await x.peer.answer(await transport.encode(pair()));
+ const channel={label:'kogg-remote',readyState:'open',close(){},send(){}};
+ x.pc.ondatachannel({channel});
+ assert.deepEqual(x.statuses,['SUBSCRIBED']);
+ channel.onopen();
+ assert.deepEqual(x.statuses,['SUBSCRIBED']);
+ (await x.peer.ready).close();
+});

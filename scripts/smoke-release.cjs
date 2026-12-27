@@ -334,8 +334,16 @@ async function smoke(directory) {
     await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('John 3:16'));
     console.log('PASS full lyrics editor, physical keyboard, phone-size controls, and private edits');
 
-    await operator.locator('#btnStreamPhone').evaluate(button => button.click());
-    await operator.locator('#wifiStart').evaluate(button => { button.closest('details').open = true; });
+    await operator.locator('[data-tab=stream]').click();
+    for(const method of ['Capture','Browser','Plugin']){
+      await operator.locator('#method'+method).click();
+      assert.equal(await operator.locator('#method'+method).getAttribute('aria-pressed'),'true');
+      assert.equal(await operator.locator('.stream-connect-panel:visible').count(),1);
+      assert.ok(await operator.locator('#stream'+method).isVisible());
+    }
+    await operator.locator('[data-tab=scripture]').click();
+    await operator.evaluate(()=>openPhoneDialog());
+    await operator.locator('#phoneLocal').click();
     await operator.locator('#wifiStart').click();
     await operator.waitForFunction(() => document.querySelector('#wifiOffer').value.length > 0);
     const offer = new URL(await operator.locator('#wifiOffer').inputValue());
@@ -504,10 +512,13 @@ async function smoke(directory) {
     await output.waitForFunction(()=>getComputedStyle(document.querySelector('#slideContent')).textWrapStyle==='auto');
     assert.equal(await output.locator('#slideContent').textContent(),'Phone edit stays private');
     await operator.locator('#displayLayoutDialog .display-graphics summary').click();
-    await operator.locator('#displayTagLine1').fill('Sunday reader');
-    await operator.locator('#displayTagSize').selectOption('tiny');
     await operator.locator('#displayTagOpacity').fill('30');
-    await operator.locator('#btnDisplayShowTag').click();
+    await operator.locator('#displayDesignTag').click();
+    await operator.locator('#streamPreset').selectOption('minister');
+    assert.equal(await operator.locator('#tagRole').inputValue(),'Now ministering');
+    await operator.locator('#tagName').fill('Sunday reader');
+    await operator.locator('#tagSizePreset').selectOption('tiny');
+    await operator.locator('#tagTake').click();
     await output.waitForFunction(() => document.querySelector('#lowerThird').dataset.size==='tiny'
       && getComputedStyle(document.querySelector('#ltBox')).backgroundImage.includes('rgba(0, 0, 0, 0.3)'));
     await operator.locator('#displayDesignTag').click();

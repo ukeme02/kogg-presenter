@@ -2,10 +2,10 @@
 (function(scope){'use strict';
  const presets={minister:{title:'Now ministering',l1:'Minister name',l2:'Now ministering',style:'banner'},speaker:{title:'Speaker',l1:'Speaker name',l2:'Message title',style:'minimal'},welcome:{title:'Welcome',l1:'Welcome to worship',l2:'Worship without limits',style:'centered'},notice:{title:'Announcement',l1:'Church announcement',l2:'Add the date, time and place',style:'banner'}};
  const tagSizes={tiny:28,compact:40,small:73,medium:100,large:127};
- const tagStyles=['banner','minimal','centered','keyline','type','studio','glass','ribbon','pill','ledger','bracket'];
+ const tagStyles={banner:'Banner',studio:'Studio',glass:'Glass',ribbon:'Ribbon',pill:'Capsule',ledger:'Editorial',bracket:'Frame',minimal:'Minimal',centered:'Spotlight',keyline:'Keyline',type:'Text only'};
  function look(raw={}){
   const result={
-   style:tagStyles.includes(raw.style)?raw.style:'banner',
+   style:typeof raw.style==='string'&&Object.hasOwn(tagStyles,raw.style)?raw.style:'banner',
    position:['left','center','right'].includes(raw.position)?raw.position:'center',
    size:Object.hasOwn(tagSizes,raw.size)?raw.size:'medium',
    accent:/^#[0-9a-f]{6}$/i.test(raw.accent||'')?raw.accent:'#4f8cff'
@@ -44,7 +44,7 @@
   const clearance=(atTop?y+box.offsetHeight:height-y)+height*.025;
   return {x,y,dx,dy,scale,atTop,clearance};
  }
- function normalise(raw={}){return {...look(raw),layout:raw.layout==='lower'?'lower':'full',broadcastTheme:typeof raw.broadcastTheme==='string'?raw.broadcastTheme.slice(0,100):'',graphicsTarget:['room','stream','both'].includes(raw.graphicsTarget)?raw.graphicsTarget:'both',l1:typeof raw.l1==='string'?raw.l1.slice(0,160):'',l2:typeof raw.l2==='string'?raw.l2.slice(0,180):'',alert:typeof raw.alert==='string'?raw.alert.slice(0,2000):'',duration:[18,30,45].includes(Number(raw.duration))?Number(raw.duration):30,motion:raw.motion==='static'?'static':'scroll',method:['browser','plugin'].includes(raw.method)?raw.method:'capture',feed:['full','transparent','overlays','broadcast'].includes(raw.feed)?raw.feed:'transparent',platform:['obs','youtube','facebook','streamyard','other'].includes(raw.platform)?raw.platform:'obs'};}
+ function normalise(raw={}){return {...look(raw),layout:raw.layout==='lower'?'lower':'full',broadcastTheme:typeof raw.broadcastTheme==='string'?raw.broadcastTheme.slice(0,100):'',graphicsTarget:['room','stream','both'].includes(raw.graphicsTarget)?raw.graphicsTarget:'both',l1:typeof raw.l1==='string'?raw.l1.slice(0,160):'',l2:typeof raw.l2==='string'?raw.l2.slice(0,180):'',alert:typeof raw.alert==='string'?raw.alert.slice(0,2000):'',duration:[18,30,45].includes(Number(raw.duration))?Number(raw.duration):30,motion:raw.motion==='static'?'static':'scroll',method:['browser','capture'].includes(raw.method)?raw.method:'plugin',feed:['full','transparent','overlays','broadcast'].includes(raw.feed)?raw.feed:'transparent'};}
  function outputUrl(base,feed){const u=new URL('display.html',base);if(feed==='full')u.searchParams.set('obs','1');else u.searchParams.set('overlay','1');if(feed==='overlays')u.searchParams.set('layers','overlays');if(feed==='broadcast')u.searchParams.set('feed','broadcast');return u.href;}
  function tag(raw,live={}){const n=normalise(raw);if(!n.l1.trim()&&!n.l2.trim())throw new Error('Type a name or message before showing the graphic.');return {...(live.mode==='blank'?{mode:'normal',slides:[],index:0}:{}),lowerThird:{on:true,l1:n.l1.trim(),l2:n.l2.trim(),...look(n),notesKey:'stream-tag'}};}
  function notice(raw,live={}){const n=normalise(raw);if(!n.alert.trim())throw new Error('Type a notice before showing it.');return {...(live.mode==='blank'?{mode:'normal',slides:[],index:0}:{}),alert:{on:true,text:n.alert.trim(),duration:n.duration,motion:n.motion,notesKey:'stream-alert'}};}
@@ -98,5 +98,5 @@
   }
   return pages.concat(text);
  }
- const api={tagSizes,placeTag,strongsPages,panel,route,look,normalise,tag,notice,presets,outputUrl,displayLayouts,displayLayout,lowerThirdSettings};if(typeof module!=='undefined')module.exports=api;else scope.KOGGStream=api;
+ const api={tagStyles,tagSizes,placeTag,strongsPages,panel,route,look,normalise,tag,notice,presets,outputUrl,displayLayouts,displayLayout,lowerThirdSettings};if(typeof module!=='undefined')module.exports=api;else scope.KOGGStream=api;
 })(typeof window!=='undefined'?window:globalThis);

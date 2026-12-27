@@ -26,7 +26,7 @@ test('known offline devices skip the SDK and a Realtime failure can be retried d
  await assert.rejects(transport.connect(pair,()=>{}),/pair over Wi-Fi/);
  assert.equal(clients,0);
  win.navigator.onLine=true;
- await assert.rejects(transport.connect(pair,()=>{}),/Connect without internet/);
+ await assert.rejects(transport.connect(pair,()=>{}),/Local Wi-Fi/);
  assert.equal(removed,1);
  joinStatus='SUBSCRIBED';
  const session=await transport.connect(pair,()=>{});

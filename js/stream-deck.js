@@ -1,32 +1,41 @@
 /* Stream is a lightweight control surface for the shared presentation output. */
 (()=>{'use strict';
  const M=window.KOGGStream;let state;
- const fields={layout:'streamLayout',broadcastTheme:'streamTheme',graphicsTarget:'streamGraphicsTarget',l1:'ltLine1',l2:'ltLine2',style:'streamStyle',position:'streamPosition',size:'streamSize',accent:'streamAccent',alert:'streamAlert',duration:'streamDuration',motion:'streamMotion',method:'streamMethod',feed:'streamFeed',platform:'streamPlatform'};
+ const fields={layout:'streamLayout',broadcastTheme:'streamTheme',graphicsTarget:'streamGraphicsTarget',alert:'streamAlert',duration:'streamDuration',motion:'streamMotion',feed:'streamFeed'};
+ const methods={plugin:['methodPlugin','streamPlugin'],capture:['methodCapture','streamCapture'],browser:['methodBrowser','streamBrowser']};
+ for(const [method,[id]] of Object.entries(methods))$(id).addEventListener('click',()=>{
+  state.method=method;save();connection();
+ });
  function store(){return baseLyrics()?sessionStorage:localStorage;}
  function key(){return baseLyrics()?'cp_stream_session':'cp_stream_device';}
- function save(){try{store().setItem(key(),JSON.stringify(state));}catch{$('streamStatus').textContent='Draft could not be saved. Keep this tab open.';}}
- function read(event){
-  if(event?.target===$('streamPosition')){delete state.x;delete state.y;}
-  if(event?.target===$('streamSize'))delete state.scale;
+ function save(){
+  try{store().setItem(key(),JSON.stringify(state));return true;}
+  catch{$('streamStatus').textContent='Draft could not be saved. Keep this tab open.';return false;}
+ }
+ function read(){
   for(const [k,id] of Object.entries(fields))state[k]=$(id).value;state=M.normalise(state);save();connection();describeDesign();}
  function load(){themeChoices();let raw={};try{raw=JSON.parse(store().getItem(key()))||{};}catch{}state=M.normalise(raw);for(const [k,id] of Object.entries(fields))$(id).value=state[k];$('streamDraftStatus').textContent=baseLyrics()?'Base · drafts kept for this tab session':'Drafts saved on this device';connection();renderLive();}
  function themeChoices(){const select=$('streamTheme'),value=select.value;select.innerHTML='<option value="">Use room theme</option>'+themes.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');select.value=themes.some(t=>t.id===value)?value:'';}
  function connection(){
-  const browser=state.method==='browser';$('streamBrowser').hidden=!browser;$('streamPlugin').hidden=state.method!=='plugin';
+  for(const [method,[button,panel]] of Object.entries(methods)){
+   $(button).setAttribute('aria-pressed',String(state.method===method));
+   $(panel).hidden=state.method!==method;
+  }
+  if(state.method!=='browser')return;
   const local=location.hostname==='127.0.0.1'&&location.protocol==='http:'&&location.port!=='8768';
   $('obsUrl').value=M.outputUrl(local?location.href:'http://127.0.0.1:8766/',state.feed);
-  const instructions={obs:'Open Output, then add Window Capture in OBS and select that window. On macOS, use macOS Screen Capture. Keep the output visible and check the scene preview.',youtube:'Use OBS or another encoder to send your broadcast to YouTube. Capture the KOGG Output window in the encoder, then start streaming there.',facebook:'Use your streaming software to broadcast to Facebook Live. Capture KOGG Output as a source and check your scene before going live.',streamyard:'Open Output, then choose Present → Share screen in StreamYard. Select the Output window and add the shared screen to your broadcast.',other:'Share or capture the KOGG Output window using your platform’s screen-sharing controls. Browser Sources require a compatible broadcasting application.'};
-  $('streamInstructions').textContent=state.method==='plugin'?'Click Output to send to the KOGG Presenter source in OBS. Approve the connection in OBS the first time.':browser?'For software that accepts a Browser Source: start the optional local bridge, open its KOGG operator, then add the URL below.':instructions[state.platform];
-  const status=window.KOGGRelay?.status?.();$('streamConnection').textContent=status?.message||(local?'Bridge not checked yet.':'Open KOGG through the local bridge to check its connection. Window Capture works directly from this website.');
+  const status=window.KOGGRelay?.status?.();$('streamConnection').textContent=status?.message||(local?'Bridge not checked yet.':'Bridge unavailable here. Try Window capture.');
  }
  function renderLive(){if(!state)return;describeDesign();preview();themeChoices();connection();const broadcast=$('streamMonitorFeed').value==='broadcast',routed=M.route(live,broadcast),slide=routed.mode==='normal'?routed.slides?.[routed.index]:null,box=$('streamPreview'),theme=themeById(routed.themeId);applyOutputLook(box,theme);projectorPreview(box,slide?esc(stripStrongs(slide.text)):'',slide,routed,theme,{broadcast,overlay:broadcast});$('streamLiveStatus').textContent=(broadcast?'Broadcast':'Room')+': '+routed.mode+' · tag '+(routed.lowerThird?.on?'on':'off')+' · notice '+(routed.alert?.on?'on':'off');}
- $('streamApplyLayout').addEventListener('click',()=>{read();pushLive({broadcast:{layout:state.layout,broadcastTheme:state.broadcastTheme,graphicsTarget:state.graphicsTarget}});$('streamStatus').textContent='Output layouts applied. Use the Separate broadcast Browser Source for the stream.';});
+ $('streamApplyLayout').addEventListener('click',()=>{read();pushLive({broadcast:{layout:state.layout,broadcastTheme:state.broadcastTheme,graphicsTarget:state.graphicsTarget}});$('streamStatus').textContent='Feed settings applied.';});
  $('streamMonitorFeed').addEventListener('change',renderLive);
  function act(fn,message){try{read();pushLive(fn(state,live));$('streamStatus').textContent=message;}catch(err){$('streamStatus').textContent=err.message;}}
  Object.values(fields).forEach(id=>$(id).addEventListener('input',read));
- $('streamUsePreset').addEventListener('click',()=>{const preset=M.presets[$('streamPreset').value];if(!preset)return;state=M.normalise({...state,...preset});for(const [k,id] of Object.entries(fields))$(id).value=state[k];save();$('streamStatus').textContent='Template loaded. Edit the name and press Show.';});
  $('btnLtShow').addEventListener('click',()=>act(M.tag,'Name tag is live.'));
- $('btnLtHide').addEventListener('click',()=>pushLive({lowerThird:{on:false}}));
+ for(const id of ['btnLtHide','btnDisplayHideTag'])$(id).addEventListener('click',()=>{
+  pushLive({lowerThird:{...live.lowerThird,on:false}});
+  describeDesign();$(id==='btnLtHide'?'streamStatus':'displayTagStatus').textContent='Name tag hidden.';
+ });
  $('streamShowNotice').addEventListener('click',()=>act(M.notice,'Notice is live.'));
  $('streamHideNotice').addEventListener('click',()=>pushLive({alert:{on:false}}));
  $('streamClear').addEventListener('click',()=>pushLive({lowerThird:{on:false},alert:{on:false}}));
@@ -113,7 +122,7 @@
  }
  function changeSetting(key,value,commit){
   if(commit&&(key==='tagEdge'||key==='tagInset')){
-   delete displayLook.y;delete state.y;save();describeDesign();
+   delete state.y;save();describeDesign();
    if(live.lowerThird?.on)edits.lowerThird={...live.lowerThird,y:undefined};
   }
   const settings=edits.lowerThirdSettings||live.lowerThirdSettings;
@@ -153,54 +162,25 @@
   changeLayout({outputLayout:M.displayLayouts.includes(look.outputLayout)?look.outputLayout:null,lowerThirdSettings:M.lowerThirdSettings(look.lowerThirdSettings)});
  });
  $('resetDisplayLook').addEventListener('click',()=>changeLayout({lowerThirdSettings:M.lowerThirdSettings()}));
- let displayLook={};
  function describeDesign(){
-  const label=tag=>'Design & position ↗'+(tag.scale!=null?' · '+Math.round(tag.scale)+'%':'')+(tag.x!=null||tag.y!=null?' · Placed':'');
-  $('streamDesignTag').textContent=label(state);
-  $('displayDesignTag').textContent=label(displayLook);
+  const tag=live.lowerThird?.on?live.lowerThird:null;
+  const filled=!!(state.l1.trim()||state.l2.trim());
+  const current=tag&&tag.l1===state.l1.trim()&&tag.l2===state.l2.trim()&&JSON.stringify(M.look(tag))===JSON.stringify(M.look(state));
+  $('streamClear').hidden=!(tag&&live.alert?.on);
+  $('streamTagSummary').hidden=!filled;
+  $('tagDraftLabel').textContent=(current?'Live':'Draft')+' · '+M.tagStyles[state.style];
+  $('tagDraftName').textContent=state.l1;
+  $('tagDraftRole').textContent=state.l2;
+  $('streamTagSummary').style.borderInlineStartColor=state.accent;
+  $('streamDesignTag').textContent=filled?'Edit name tag':'Create name tag';
+  $('displayDesignTag').textContent=tag?'Edit live tag':filled?'Edit name tag':'Create name tag';
+  $('btnLtShow').hidden=!filled||!!current;
+  $('btnLtShow').textContent=tag?'Replace live tag':'Show live';
+  $('btnLtHide').hidden=$('btnDisplayHideTag').hidden=!tag;
  }
- function tagFields(){
-  return {...displayLook,position:$('displayTagPosition').value,size:$('displayTagSize').value,style:$('displayTagStyle').value,accent:$('displayTagAccent').value};
- }
- function syncTag(){
-  state={...state,x:undefined,y:undefined,scale:undefined,...tagFields()};
-  for(const key of ['position','size','style','accent'])$(fields[key]).value=state[key];
-  read();
- }
- $('displayGraphicsTarget').addEventListener('change',()=>{
-  $('streamGraphicsTarget').value=$('displayGraphicsTarget').value;
-  read();
-  pushLive({broadcast:{...live.broadcast,graphicsTarget:state.graphicsTarget}});
- });
- for(const id of ['displayTagPosition','displayTagSize','displayTagStyle','displayTagAccent']){
-  $(id).addEventListener('change',()=>{
-   if(id==='displayTagPosition'){delete displayLook.x;delete displayLook.y;}
-   if(id==='displayTagSize')delete displayLook.scale;
-   syncTag();
-   if(live.lowerThird?.on)pushLive({lowerThird:{...live.lowerThird,x:undefined,y:undefined,scale:undefined,...tagFields()}});
-  });
- }
- $('btnDisplayShowTag').addEventListener('click',()=>{
-  try{
-   const patch=M.tag({...tagFields(),l1:$('displayTagLine1').value,l2:$('displayTagLine2').value},live);
-   $('ltLine1').value=patch.lowerThird.l1;
-   $('ltLine2').value=patch.lowerThird.l2;
-   syncTag();pushLive(patch);
-   $('displayTagStatus').textContent='Name tag is live.';
-  }catch(error){$('displayTagStatus').textContent=error.message;}
- });
- $('btnDisplayHideTag').addEventListener('click',()=>{
-  pushLive({lowerThird:{...live.lowerThird,on:false}});
-  $('displayTagStatus').textContent='Name tag hidden.';
- });
  $('btnDisplayLayout').addEventListener('click',()=>{
   edits={};draft.checked=false;
-  const tag=live.lowerThird?.on?live.lowerThird:state;
-  $('displayTagLine1').value=tag.l1||'';
-  $('displayTagLine2').value=tag.l2||'';
-  displayLook=M.look(tag);
-  syncDesignFields();
-  $('displayGraphicsTarget').value=M.normalise(live.broadcast).graphicsTarget;
+  describeDesign();
   $('displayTagStatus').textContent='';
   layoutDialog.showModal();
   if(!monitor.src)monitor.src='display.html?preview=1';
@@ -215,14 +195,11 @@
   });
  }
  document.querySelectorAll('[data-stream-pane]').forEach(b=>b.addEventListener('click',()=>{
+  $('streamStatus').textContent='';
   if(b.dataset.streamPane==='layout')syncBandOpacity();
   document.querySelectorAll('[data-stream-pane]').forEach(x=>{const selected=x===b;x.setAttribute('aria-pressed',String(selected));$('streamPane-'+x.dataset.streamPane).hidden=!selected;});
  }));
  document.querySelectorAll('[data-tools-page]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.tools-content').scrollTop=0;document.querySelectorAll('[data-tools-page]').forEach(x=>{const selected=x===b;x.setAttribute('aria-pressed',String(selected));$('tools-'+x.dataset.toolsPage).hidden=!selected;});}));
- function syncDesignFields(){
-  for(const key of ['position','size','style','accent'])$('displayTag'+key[0].toUpperCase()+key.slice(1)).value=displayLook[key];
-  describeDesign();
- }
  const designer=$('tagDesigner'),stage=$('tagStage'),art=$('tagArt'),grip=$('tagDrag');
  let design,geometry,drag,fromLayout;
  const axes={scale:'tagScale',x:'tagX',y:'tagY'};
@@ -236,6 +213,7 @@
   $('tagMessage').textContent=empty?'Sample text · enter a name to go live.':'Save draft keeps the current output unchanged.';
   geometry=M.placeTag(art,design,M.lowerThirdSettings(live.lowerThirdSettings),stage.clientWidth,stage.clientHeight);
   const {x,y,dx,dy,scale}=geometry;
+  $('tagSizePreset').value=design.scale==null?design.size:'';
   Object.assign(grip.style,{left:x+'px',top:y+'px',width:art.offsetWidth+'px',height:art.offsetHeight+'px'});
   const values={scale,x:design.x??pct(x,dx),y:design.y??pct(y,dy)};
   for(const [key,id] of Object.entries(axes)){
@@ -245,10 +223,14 @@
   for(const b of $('tagSnap').children)b.setAttribute('aria-pressed',String(+b.dataset.x===values.x&&+b.dataset.y===values.y));
  }
  function buildChoices(){
-  for(const option of $('streamStyle').options){
-   const b=document.createElement('button');b.type='button';b.dataset.style=option.value;
-   b.innerHTML='<div class="tag-sample" aria-hidden="true"><div class="air-tag" data-style="'+option.value+'"><b>Name</b><small>Speaker</small></div></div>'+esc(option.text);
-   b.addEventListener('click',()=>{design.style=option.value;paintTag();});
+  for(const [key,preset] of Object.entries(M.presets)){
+   const option=document.createElement('option');option.value=key;option.textContent=preset.title;
+   $('streamPreset').appendChild(option);
+  }
+  for(const [style,label] of Object.entries(M.tagStyles)){
+   const b=document.createElement('button');b.type='button';b.dataset.style=style;
+   b.innerHTML='<div class="tag-sample" aria-hidden="true"><div class="air-tag" data-style="'+style+'"><b>Name</b><small>Speaker</small></div></div>'+esc(label);
+   b.addEventListener('click',()=>{design.style=style;paintTag();});
    $('tagStyles').appendChild(b);
   }
   for(const [row,y] of [['Top',5],['Middle',50],['Bottom',95]]){
@@ -262,8 +244,9 @@
  function openDesigner(layout){
   if(!$('tagStyles').children.length)buildChoices();
   fromLayout=layout;drag=null;
-  design=layout?{...tagFields(),l1:$('displayTagLine1').value,l2:$('displayTagLine2').value}:
-   {...M.look(state),l1:$('ltLine1').value,l2:$('ltLine2').value};
+  const source=layout&&live.lowerThird?.on?live.lowerThird:state;
+  design={...M.look(source),l1:source.l1||'',l2:source.l2||''};
+  $('streamPreset').value='';
   $('tagName').value=design.l1;$('tagRole').value=design.l2;$('tagColor').value=design.accent;
   designer.showModal();designer.scrollTop=0;paintTag();
  }
@@ -272,6 +255,15 @@
  for(const [key,id] of Object.entries({l1:'tagName',l2:'tagRole',accent:'tagColor',...axes})){
   $(id).addEventListener('input',()=>{design[key]=axes[key]?Number($(id).value):$(id).value;paintTag();});
  }
+ $('streamPreset').addEventListener('change',()=>{
+  const preset=M.presets[$('streamPreset').value];if(!preset)return;
+  Object.assign(design,{l1:preset.l1,l2:preset.l2,style:preset.style});
+  $('tagName').value=design.l1;$('tagRole').value=design.l2;
+  $('streamPreset').value='';paintTag();$('tagName').select();
+ });
+ $('tagSizePreset').addEventListener('change',()=>{
+  design.size=$('tagSizePreset').value;delete design.scale;paintTag();
+ });
  $('tagReset').addEventListener('click',()=>{
   Object.assign(design,{position:'center',size:'medium',scale:undefined,x:undefined,y:undefined});paintTag();
  });
@@ -281,12 +273,12 @@
   let patch;
   if(show)try{patch=M.tag(next,live);}catch(e){$('tagMessage').textContent=e.message;return;}
   state=next;
-  for(const key of ['l1','l2','position','size','style','accent'])$(fields[key]).value=state[key];
-  displayLook=M.look(state);
-  $('displayTagLine1').value=state.l1;$('displayTagLine2').value=state.l2;
-  syncDesignFields();save();designer.close();
+  const saved=save();
+  designer.close();
   if(show)pushLive(patch);
-  $(fromLayout?'displayTagStatus':'streamStatus').textContent=show?'Name tag is live.':'Draft saved. Show to put it on screen.';
+  describeDesign();
+  const status=$(fromLayout?'displayTagStatus':'streamStatus');
+  status.textContent=saved?(show?'Name tag is live.':'Draft saved.'):$('streamStatus').textContent;
  }
  $('tagSave').addEventListener('click',()=>finishDesign(false));
  $('tagTake').addEventListener('click',()=>finishDesign(true));

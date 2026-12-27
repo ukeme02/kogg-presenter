@@ -2923,7 +2923,6 @@ $('btnGateSkip').addEventListener('click', () => {
 });
 $('btnGateLater').addEventListener('click', closeGate);
 $('modeChip').addEventListener('click', showGate);
-$('feMode').addEventListener('click', () => showGate());
 /* Human wording for the auth errors real users actually hit. */
 function friendlyAuthError(raw) {
   const msg = String(raw || '');
@@ -3099,15 +3098,30 @@ function controlLiveVideo(action) {
   return true;
 }
 
-for (const [id, action] of [['obsConnect', 'connect'], ['obsDisconnect', 'disconnect']]) {
+const obsCode = $('obsPairCode');
+obsCode.addEventListener('input', () => {
+  obsCode.value = obsCode.value.replace(/\s/g,'');
+  $('obsPair').disabled = obsCode.value.length !== 8;
+});
+obsCode.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !$('obsPair').disabled) {
+    event.preventDefault();
+    $('obsPair').click();
+  }
+});
+for (const id of ['obsConnect', 'obsPair', 'obsDisconnect']) {
   $(id).addEventListener('click', async () => {
-    $(id).disabled = true;
+    const code = id === 'obsPair' ? obsCode.value : '';
+    $('obsConnect').disabled = $('obsPair').disabled = $('obsDisconnect').disabled = true;
     try {
       const obs = await loadObsTools();
-      await obs[action]($('obsPairCode').value);
-      if (action === 'connect') $('obsPairCode').value = '';
+      if (id === 'obsDisconnect') await obs.disconnect();
+      else await obs.connect(code);
     } catch { $('obsConnectStatus').textContent = 'OBS controls could not load. Try again.'; }
-    finally { $(id).disabled = false; }
+    finally {
+      $('obsConnect').disabled = $('obsDisconnect').disabled = false;
+      $('obsPair').disabled = obsCode.value.length !== 8;
+    }
   });
 }
 const rememberedObs = LS.get('cp_obs_connection', null);
@@ -3127,12 +3141,23 @@ async function startOnlinePhone() {
       await Promise.all(['cloud-transport','cloud-remote-session'].map(loadOperatorScript));
       await loadOperatorScript('cloud-remote-operator');
     }
-    if (phoneDialog.open && $('wifiStop').hidden) await window.KOGGCloudRemote.start();
+    if (phoneDialog.open && !$('onlineRemoteOptions').hidden && $('wifiStop').hidden) await window.KOGGCloudRemote.start();
   } catch { $('cloudRemoteStatus').textContent = 'Phone controls could not load. Select Connect phone to retry.'; }
   finally { button.disabled = false; }
 }
-$('btnConnectPhone').addEventListener('click', () => { openPhoneDialog(); return startOnlinePhone(); });
-$('btnStreamPhone').addEventListener('click', openPhoneDialog);
+function selectPhoneMethod(local) {
+  $('onlineRemoteOptions').hidden = local;
+  $('wifiRemoteOptions').hidden = !local;
+  $('phoneOnline').setAttribute('aria-pressed', String(!local));
+  $('phoneLocal').setAttribute('aria-pressed', String(local));
+  if (!local) return startOnlinePhone();
+}
+$('btnConnectPhone').addEventListener('click', () => {
+  openPhoneDialog();
+  return selectPhoneMethod(!$('wifiStop').hidden || navigator.onLine === false || !$('wifiRemoteOptions').hidden);
+});
+$('phoneLocal').addEventListener('click', () => selectPhoneMethod(true));
+$('phoneOnline').addEventListener('click', () => selectPhoneMethod(false));
 $('btnClosePhoneRemote').addEventListener('click', () => phoneDialog.close());
 $('cloudRemoteStart').addEventListener('click', startOnlinePhone);
 
@@ -3150,7 +3175,10 @@ for (const [id, action] of [['wifiStart', 'start'], ['wifiPrepare', 'prepare']])
         await loadOperatorScript('wifi-remote-operator');
         $('wifiStatus').textContent = '';
       }
-      if (phoneDialog.open) await window.KOGGWiFiRemote[action]();
+      if (phoneDialog.open && !$('wifiRemoteOptions').hidden) {
+        if (action === 'start') window.KOGGCloudRemote?.stop();
+        await window.KOGGWiFiRemote[action]();
+      }
     } catch { $('wifiStatus').textContent = 'Wi-Fi controls could not load. Try again.'; }
     finally { $(id).disabled = false; }
   });
@@ -3709,7 +3737,6 @@ function toggleExplorer(force){const settings=LS.get(K.settings,{});settings.sho
 /* Light / dark operator mode */
 function applyOperatorTheme(light) {
   document.body.classList.toggle('light', light);
-  $('feTheme').textContent = light ? '☀' : '🌙';
   const themeButton = $('studioTheme');
   if (themeButton) {
     themeButton.title = light ? 'Switch to dark mode' : 'Switch to light mode';
@@ -3734,8 +3761,7 @@ if (studioSurface) {
     LS.set('cp_operator_surface', studioSurface.value);
   });
 }
-$('studioTheme')?.addEventListener('click', () => $('feTheme').click());
-$('feTheme').addEventListener('click', () => {
+$('studioTheme').addEventListener('click', () => {
   const light = !document.body.classList.contains('light');
   applyOperatorTheme(light);
   LS.set(K.settings, { ...LS.get(K.settings, {}), light });

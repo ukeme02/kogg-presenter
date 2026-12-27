@@ -1,5 +1,6 @@
 /* Direct Wi-Fi data only. QR codes carry signaling; no network signaling servers. */
 (function(scope){'use strict';
+ const blocked='Could not reach the other device. Allow local network access, check for guest Wi-Fi or device isolation, then pair again. With internet, try Online.';
  const MAX_SDP=14000,MAX_TOKEN=6500,TTL=5*60*1000;
  const fail=message=>{throw Error(message);};
  function supported(){if(!scope.RTCPeerConnection||!scope.CompressionStream||!scope.DecompressionStream)fail('Use an up-to-date Chrome, Edge, Firefox or Safari browser for direct Wi-Fi pairing.');}
@@ -20,15 +21,16 @@
   supported();const pc=new scope.RTCPeerConnection({iceServers:[],bundlePolicy:'max-bundle'});
   let channel=null,closed=false,opened=false,answerApplied=false,pair=null,expiryTimer=null,gatherCancel=null;
   let resolveReady,rejectReady;const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});ready.catch(()=>{});
-  const status=value=>options.onStatus?.(value);
-  function close(reason='Wi-Fi remote stopped.') {if(closed)return;closed=true;clearTimeout(expiryTimer);gatherCancel?.(Error(reason));channel?.close();pc.close();rejectReady(Error(reason));status('closed');}
+  const status=(value,reason)=>options.onStatus?.(value,reason);
+  function close(reason='Wi-Fi remote stopped.') {if(closed)return;closed=true;clearTimeout(expiryTimer);gatherCancel?.(Error(reason));channel?.close();pc.close();rejectReady(Error(reason));status('closed',reason);}
   function attach(dc){if(channel||dc.label!=='kogg-remote'){dc.close();return;}channel=dc;
-   dc.onopen=()=>{if(closed)return;opened=true;clearTimeout(expiryTimer);expiryTimer=setTimeout(()=>close('Wi-Fi session expired. Pair again.'),12*60*60*1000);status('SUBSCRIBED');resolveReady(session);};
+   dc.onopen=()=>{if(closed||opened)return;opened=true;clearTimeout(expiryTimer);expiryTimer=setTimeout(()=>close('Wi-Fi session expired. Pair again.'),12*60*60*1000);status('SUBSCRIBED');resolveReady(session);};
+   if(dc.readyState==='open')dc.onopen();
    dc.onmessage=event=>{if(closed||typeof event.data!=='string'||event.data.length>16000)return;try{const packet=JSON.parse(event.data);if(packet&&typeof packet==='object')Promise.resolve(options.onPacket?.(packet)).catch(()=>{});}catch{}};
    dc.onclose=()=>close('Wi-Fi connection closed. Pair again.');dc.onerror=()=>close('Wi-Fi connection failed. Pair again.');
   }
   pc.ondatachannel=event=>attach(event.channel);
-  pc.onconnectionstatechange=()=>{if(closed)return;if(['failed','closed'].includes(pc.connectionState))close('Could not connect. Check both devices use the same Wi-Fi; guest networks may block devices.');else if(pc.connectionState==='disconnected')status('CHANNEL_ERROR');else if(pc.connectionState==='connected'&&opened)status('SUBSCRIBED');};
+  pc.onconnectionstatechange=()=>{if(closed)return;if(['failed','closed'].includes(pc.connectionState))close(blocked);else if(pc.connectionState==='disconnected')status('CHANNEL_ERROR');else if(pc.connectionState==='connected'&&opened)status('SUBSCRIBED');};
   async function gather(description){
    await pc.setLocalDescription(description);if(closed)fail('Pairing stopped.');
    if(pc.iceGatheringState!=='complete')await new Promise((resolve,reject)=>{
@@ -44,7 +46,12 @@
   return {ready,close,
    async offer(){try{pair={v:1,kind:'offer',id:crypto.randomUUID(),expires:Date.now()+TTL};arm(pair.expires);attach(pc.createDataChannel('kogg-remote',{ordered:true}));pair.sdp=await gather(await pc.createOffer());return await encode(pair);}catch(error){close(error.message);throw error;}},
    async answer(token){try{pair=await decode(token,'offer');arm(pair.expires);await pc.setRemoteDescription({type:'offer',sdp:pair.sdp});const sdp=await gather(await pc.createAnswer());return await encode({...pair,kind:'answer',sdp});}catch(error){close(error.message);throw error;}},
-   async accept(token){if(closed||!pair||pair.kind!=='offer')fail('Start a new Wi-Fi pairing first.');if(answerApplied)fail('Reply already received. Wait for the connection or start again.');const reply=await decode(token,'answer');if(reply.id!==pair.id||reply.expires!==pair.expires)fail('That reply belongs to another laptop code. Scan the current code.');await pc.setRemoteDescription({type:'answer',sdp:reply.sdp});answerApplied=true;},
+   async accept(token){if(closed||!pair||pair.kind!=='offer')fail('Start a new Wi-Fi pairing first.');if(answerApplied)fail('Reply already received. Wait for the connection or start again.');const reply=await decode(token,'answer');if(reply.id!==pair.id||reply.expires!==pair.expires)fail('That reply belongs to another laptop code. Scan the current code.');await pc.setRemoteDescription({type:'answer',sdp:reply.sdp});answerApplied=true;
+    if(!opened&&!closed){
+     clearTimeout(expiryTimer);
+     expiryTimer=setTimeout(()=>close(blocked),25000);
+    }
+   },
   };
  }
  const api={create,encode,decode,supported};if(typeof module!=='undefined')module.exports=api;else scope.KOGGWiFiTransport=api;

@@ -8,10 +8,10 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.2.10 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.10-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.2.11 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.11-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/setup#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
-- **[KOGG Presenter v190](https://github.com/ukeme02/kogg-presenter/releases/tag/v190)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
-- **[KOGG Connect 0.1.15 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.15-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
+- **[KOGG Presenter v191](https://github.com/ukeme02/kogg-presenter/releases/tag/v191)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
+- **[KOGG Connect 0.1.16 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.16-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
 The web ZIP needs HTTPS or localhost hosting; it is not a desktop installer. The OBS installer
@@ -119,7 +119,7 @@ Everything else in the app works without any of this — sync is purely optional
 
 ## Pair with OBS Studio
 
-**Simplest existing option:** open KOGG Output and add Window Capture in OBS. No bridge is needed.
+In **Stream**, choose **KOGG Connect** for the Windows plugin, **Window capture** to share Output, or **Local bridge** for an OBS Browser Source. Only the plugin needs OBS pairing. Use **Connect to OBS** for approval or expand **Use a pairing code**.
 
 **KOGG Connect for Windows.** Install the plugin, restart OBS, and add **KOGG Presenter** from Sources. Click **Output** in KOGG and approve the first connection in OBS. Allow local-network access if your browser asks. KOGG remembers the pairing on that browser. The plugin starts with OBS and bundles its offline renderer. It supports full presentation, transparent text, separate broadcast/lower thirds and graphics-only output. The preview supports Windows x64 and OBS 32. [Setup, build and acceptance notes](plugins/obs-kogg/README.md)
 
@@ -295,7 +295,7 @@ Use **Display layout** beside **Output** to set the format for room displays and
 
 ### Phone remote
 
-1. On the laptop, choose **Connect phone** in the top toolbar, then **Connect phone** in the dialog.
+1. Choose **Connect phone** in the top toolbar. Select **Online** if you were using local Wi-Fi.
 2. Scan the QR code with the phone camera or open the copied pairing link. Both devices need internet. No account or installation is required.
 3. Tap **Choose deck** to browse the laptop’s current service, saved plans, slides, songs and hymns. Selecting a deck sends it live. Use **Previous**, **Next**, **Show logo**, **Blank screen**, and **Resume slides**. The jump field accepts a Scripture reference or a slide number. Video controls appear when a video is live.
 4. Tap **Speak** in a supported phone browser to say one command, such as “Next”, “Find deck Amazing Grace”, “Slide three” or “John three sixteen”. Your browser may need internet to recognise speech. You can type a reference or use the buttons whenever speech is unavailable.
@@ -303,7 +303,7 @@ Use **Display layout** beside **Output** to set the format for room displays and
 
 The online remote uses Supabase Realtime Broadcast. Each session has a random channel and AES-GCM key. Commands and current-slide snapshots travel encrypted between the devices without being saved to your library. The phone waits for the laptop to confirm each command.
 
-For direct Wi-Fi, expand **Connect without internet**. Open the console and phone setup page online once and wait for both offline-ready messages. With both devices on the same Wi-Fi, start pairing and scan the laptop's code with the phone, then scan the phone's reply with the laptop. You can also copy and paste the reply code. Keep both pages open. Deck selection, typing and presentation buttons work offline. Guest networks with client isolation can prevent pairing.
+For direct Wi-Fi, choose **Connect phone → Local Wi-Fi**. Open the console and phone setup page online once and wait for both offline-ready messages. With both devices on the same Wi-Fi, start pairing and scan the laptop's code with the phone, then scan the phone's reply with the laptop. You can also copy and paste the reply code. Keep both pages open. Deck selection, typing and presentation buttons work offline. Guest networks with client isolation can prevent pairing.
 
 To use the optional local bridge, run `node tools/obs-relay.cjs --remote` on the laptop and open `http://127.0.0.1:8766/`. Open **Connect phone → Local bridge**, create a pairing link, and open it on a phone on the same trusted network. **Disconnect phones** or stopping the bridge revokes access. The bridge uses local HTTP and may need firewall permission on the private network.
 
@@ -320,7 +320,7 @@ Use Scriptures, Lyrics or Slides to preview a cue, then select **Go live**. **Sh
 
 ## Service controls and Community uploads
 
-Open **Stream → Name tag → Design & position** or expand **Name tag** in **Display layout**. Choose a style and drag the label or either lower corner. Arrow keys nudge the selection. Use **Save draft** to leave Output untouched or **Show live** to take it on air. Install KOGG Connect 0.1.15 for the same placement in OBS.
+Open **Stream → Name tag → Create name tag** (or **Edit name tag** for a draft) or expand **Name tag** in **Display layout**. Choose a style and drag the label or either lower corner. Arrow keys nudge the selection. Use **Save draft** to leave Output untouched or **Show live** to take it on air. Install KOGG Connect 0.1.16 for the same placement in OBS.
 
 Online, the translation selector lists 15 additional Bible editions. Only the selected edition loads. Check **More Bibles** for offline status. Click the star beside any pinned passage to unpin it without recalling it. Voice control accepts direct commands and complete passages such as “John chapter three verses sixteen through eighteen”. Use phone Speak and review the match before tapping **Go live**.
 

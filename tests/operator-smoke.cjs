@@ -4,13 +4,13 @@ const html=fs.readFileSync('index.html','utf8'),app=fs.readFileSync('js/app.js',
 test('the operator defaults to light and reopens with the chosen mode',()=>{
  const {context,elements,storage}=boot();
  assert.equal(context.document.body.classList.contains('light'),true);
- assert.equal(elements.get('feTheme').textContent,'☀');
- elements.get('feTheme').click();
+ assert.equal(elements.get('studioTheme').title,'Switch to dark mode');
+ elements.get('studioTheme').click();
  assert.equal(JSON.parse(storage.get('cp_settings')).light,false);
  const reopened=boot({saved:new Map([['cp_settings',storage.get('cp_settings')]])});
  assert.equal(reopened.context.document.body.classList.contains('light'),false);
- assert.equal(reopened.elements.get('feTheme').textContent,'🌙');
- reopened.elements.get('feTheme').click();
+ assert.equal(reopened.elements.get('studioTheme').title,'Switch to light mode');
+ reopened.elements.get('studioTheme').click();
  assert.equal(JSON.parse(reopened.storage.get('cp_settings')).light,true);
 });
 
@@ -113,6 +113,7 @@ test('a remembered source becomes visible when its words arrive instead of stayi
  await elements.get('btnSearchLyricsOnline').handlers.click[0]();const ready=elements.get('lyricsOnlineResults').children[0];assert.equal(ready.children.length,1);assert.match(ready.children[0].innerHTML,/lyrics ready/);assert.equal(ready.children[0].children[0].dataset.importLyric,'0');
 });
 class Element {
+ showModal(){this.open=true;} close(){this.open=false;} select(){}
  constructor(id=''){this.id=id;this.handlers={};this.style={};this.dataset={};this.options=[];this.children=[];this.hidden=false;this.textContent='';this._value='';this.parentNode={insertBefore(){}};this.classList={toggle(){},add(){},remove(){},contains(){return false;}};}
  addEventListener(t,fn){(this.handlers[t] ||= []).push(fn);} removeEventListener(){} dispatchEvent(e){for(const fn of this.handlers[e.type]||[])fn(e);} click(){this.dispatchEvent({type:'click',target:this,stopPropagation(){}});} focus(){} scrollIntoView(){} setAttribute(){} getBoundingClientRect(){return {left:0,top:0,width:500,height:300,bottom:300};} querySelector(){return new Element();} querySelectorAll(){return [];} appendChild(v){this.children.push(v);return v;} replaceChildren(...values){this.children=values;this._html="";this.textContent="";}
  set innerHTML(value){this._html=value;const opts=[...value.matchAll(/<option(?:\s+value="([^"]*)")?[^>]*>(.*?)<\/option>/g)];if(opts.length){this.options=opts.map(m=>({value:m[1]??m[2],text:m[2]}));this._value=this.options[0].value;}}
@@ -190,8 +191,11 @@ test('display layout controls move lower thirds and edit a tag across feeds with
  elements.get('displaySlideInset').value='1';elements.get('displaySlideInset').handlers.change[0]();
  elements.get('displayShowReference').checked=false;elements.get('displayShowReference').handlers.change[0]();
  elements.get('displayTagEdge').value='bottom';elements.get('displayTagEdge').handlers.change[0]();
- elements.get('displayTagLine1').value='Speaker';elements.get('displayTagLine2').value='Topic';
- elements.get('btnDisplayShowTag').click();
+ elements.get('displayDesignTag').click();
+ for(const [key,value] of [['tagName','Speaker'],['tagRole','Topic']]){
+  elements.get(key).value=value;elements.get(key).dispatchEvent({type:'input'});
+ }
+ elements.get('tagTake').click();
  const live=JSON.parse(storage.get('cp_live'));
  assert.equal(live.slides[0].text,'Live verse');
  assert.equal(live.lowerThirdSettings.slideInset,1);
@@ -531,11 +535,17 @@ test('typing on Scripture starts Quick Jump without blanking B books or stealing
 });
 test('Stream drafts do not go live until Show, preserve passage and survive mode round trip',async()=>{
  const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));vm.runInContext('goLiveScripture({bookIdx:42,ch:3,vFrom:16,vTo:16})',context);const before=storage.get('cp_live');
- elements.get('ltLine1').value='Pastor Example';elements.get('ltLine1').dispatchEvent({type:'input'});assert.equal(storage.get('cp_live'),before);
+ elements.get('streamDesignTag').click();
+ elements.get('streamPreset').value='speaker';elements.get('streamPreset').dispatchEvent({type:'change'});
+ elements.get('tagCancel').click();assert.equal(context.window.KOGGStreamDeck.draft().l1,'');
+ elements.get('streamDesignTag').click();
+ elements.get('tagName').value='Pastor Example';elements.get('tagName').dispatchEvent({type:'input'});
+ elements.get('tagSave').click();elements.get('streamMotion').dispatchEvent({type:'input'});
+ assert.equal(storage.get('cp_live'),before);assert.equal(elements.get('tagDraftName').textContent,'Pastor Example');
  elements.get('btnLtShow').click();let live=JSON.parse(storage.get('cp_live'));assert.equal(live.lowerThird.l1,'Pastor Example');assert.equal(live.slides[0].label,'John 3:16');
  elements.get('streamAlert').value='Welcome to worship';elements.get('streamShowNotice').click();live=JSON.parse(storage.get('cp_live'));assert.equal(live.alert.text,'Welcome to worship');assert.equal(live.lowerThird.on,true);
  elements.get('streamClear').click();live=JSON.parse(storage.get('cp_live'));assert.equal(live.alert.on,false);assert.equal(live.lowerThird.on,false);assert.equal(live.slides[0].label,'John 3:16');
- vm.runInContext('setWorkMode("base")',context);assert.equal(elements.get('ltLine1').value,'');vm.runInContext('setWorkMode("local")',context);assert.equal(elements.get('ltLine1').value,'Pastor Example');
+ vm.runInContext('setWorkMode("base")',context);assert.equal(context.window.KOGGStreamDeck.draft().l1,'');vm.runInContext('setWorkMode("local")',context);assert.equal(context.window.KOGGStreamDeck.draft().l1,'Pastor Example');
 });
 
 test('paired phone actions use existing navigation and explicit blank/resume without toggling twice',async()=>{const {context,storage}=boot();await new Promise(r=>setImmediate(r));let command;context.window.KOGGRelay={setCommandHandler:fn=>command=fn,publish(){}};vm.runInContext(fs.readFileSync('js/remote-operator.js','utf8'),context);vm.runInContext("pushLive({mode:'normal',slides:[{text:'One'},{text:'Two'}],index:0})",context);await command('next');assert.equal(JSON.parse(storage.get('cp_live')).index,1);await command('blank');await command('blank');assert.equal(JSON.parse(storage.get('cp_live')).mode,'blank');await assert.rejects(command('next'),/Resume/);await command('resume');await command('previous');assert.equal(JSON.parse(storage.get('cp_live')).index,0);await assert.rejects(command('delete'),/Unsupported/);});
@@ -693,9 +703,9 @@ test('paired remote browses and presents decks, jumps to a slide or spoken refer
 test('Windows presenter never advertises its private host as an OBS bridge',async()=>{
  const {context,elements}=boot();await new Promise(resolve=>setImmediate(resolve));
  Object.assign(context.location,{hostname:'127.0.0.1',protocol:'http:',port:'8768',href:'http://127.0.0.1:8768/index.html'});
- context.window.KOGGStreamDeck.load();assert.match(elements.get('obsUrl').value,/^http:\/\/127\.0\.0\.1:8766\//);
+ context.window.KOGGStreamDeck.load();elements.get('methodBrowser').click();assert.match(elements.get('obsUrl').value,/^http:\/\/127\.0\.0\.1:8766\//);
  Object.assign(context.location,{port:'8766',href:'http://127.0.0.1:8766/index.html'});
- context.window.KOGGStreamDeck.load();assert.match(elements.get('obsUrl').value,/^http:\/\/127\.0\.0\.1:8766\//);
+ context.window.KOGGStreamDeck.load();elements.get('methodBrowser').click();assert.match(elements.get('obsUrl').value,/^http:\/\/127\.0\.0\.1:8766\//);
 });
 
 

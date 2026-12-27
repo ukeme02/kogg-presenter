@@ -150,6 +150,14 @@
  const api=create({fetch:window.fetch.bind(window),storage:localStorage,crypto:window.crypto,onStatus:s=>{
   statusEl.textContent=s.connection?`${s.message} ${s.connection}.`:s.message;
   statusEl.dataset.connected=String(s.connected);
+  document.getElementById('obsConnect').hidden=s.connected;
+  document.getElementById('obsDisconnect').hidden=!s.connected&&!api.status().enabled;
+  const manual=document.getElementById('obsManual');
+  manual.hidden=s.connected;
+  if(s.connected){
+   manual.open=false;document.getElementById('obsPairCode').value='';
+   document.getElementById('obsPair').disabled=true;
+  }
   if(showOutputStatus)setObsOutputStatus(s.connected?`OBS connected · ${s.connection}`:s.message);
  },getDesk:async()=>{
   if(!window.KOGGOBSDock)await loadOperatorScript('obs-desk');

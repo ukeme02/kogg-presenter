@@ -349,3 +349,5 @@ body main .title-slide-row button[data-slide-display]{color:var(--blue-ink)}
  #tagDesigner footer{position:sticky;bottom:-14px;background:var(--panel);padding:10px;flex-wrap:wrap;gap:6px}
  #tagMessage{flex-basis:100%}
 }
+
+#btnObsRejoin:not([hidden]){display:block;margin:5px auto;padding:6px 15px;background:#ffd08b;color:#302007;border:1px solid #d79d52;border-radius:20px;font-size:12px;font-weight:850}

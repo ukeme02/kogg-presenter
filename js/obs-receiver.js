@@ -8,7 +8,13 @@
   window.KOGGOBSState={live:data.live||idle,settings:data.settings||{}};
   publishedThemes=Array.isArray(data.themes)&&data.themes.length?data.themes:null;
   bgCache.clear();for(const [id,image]of Object.entries(data.assets||{})){if(typeof image==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(image))bgCache.set(id,image);}
-  window.KOGGAssets={get:async id=>bgCache.get(id)};
+  const media=data.live?.slides?.[0]?.media;
+  let blob=null;
+  if(media&&typeof data.mediaData==='string'&&/^data:(image\/(png|jpeg|webp|gif)|video\/(mp4|webm|ogg));base64,/.test(data.mediaData)){
+   const [meta,raw]=data.mediaData.split(',');
+   blob=new Blob([Uint8Array.from(atob(raw),c=>c.charCodeAt(0))],{type:meta.slice(5,-7)});
+  }
+  window.KOGGAssets={get:async id=>media?.id===id?blob:bgCache.get(id)};
   render(window.KOGGOBSState.live);
  }
  async function poll(){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4000);try{

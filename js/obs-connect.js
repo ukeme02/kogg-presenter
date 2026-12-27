@@ -1,7 +1,7 @@
 /* Native OBS connection, loaded on demand or when a saved pairing resumes. */
 (function(scope){'use strict';
  const BASE='http://127.0.0.1:8767',KEY='cp_obs_connection';
- function create({fetch,storage,crypto,onStatus=()=>{},snapshot,setTimer=setTimeout,clearTimer=clearTimeout}){
+ function create({fetch,storage,crypto,onStatus=()=>{},snapshot,getDesk,setTimer=setTimeout,clearTimer=clearTimeout}){
   let saved={};try{saved=JSON.parse(storage.getItem(KEY))||{};}catch{}
   let token=/^[a-f0-9]{64}$/.test(saved.token||'')?saved.token:'',enabled=false,timer=null,pending=null,connecting=null,latest=0,ready=false,stopped=0;
   let pairedWith=['code','approval'].includes(saved.pairedWith)?saved.pairedWith:'',reused=false;
@@ -24,7 +24,46 @@
   async function publish(){if(!enabled||!token)return;latest++;if(pending)return pending;const epoch=stopped;
    pending=(async()=>{let sent=-1;while(enabled&&epoch===stopped&&sent!==latest){sent=latest;const packet=await snapshot();if(!enabled||epoch!==stopped)return;if(sent!==latest)continue;await request('state',packet);if(epoch===stopped)status('Connected to OBS · latest presentation sent.',true);}})().catch(e=>{if(epoch===stopped)failure(e);}).finally(()=>{pending=null;});return pending;
   }
-  async function heartbeat(alreadyClaimed=false){if(!enabled)return;const epoch=stopped;try{if(!alreadyClaimed)await request('claim',{});if(epoch!==stopped)return;const info=await request('status',undefined,false);if(!ready||info.hasState===false)await publish();if(epoch===stopped&&ready)status(info.sources?'Connected to OBS · '+info.sources+' source(s). Check the OBS preview.':'Connected · add a KOGG Presenter source in OBS.',true);}catch(e){if(epoch===stopped)failure(e);}finally{if(enabled&&epoch===stopped)timer=setTimer(heartbeat,2500);}}
+  // A command is consumed once by the active lease. Keep publishing state while
+  // a slow Bible or song lookup is running. Blank can supersede any lookup.
+  let deskEpoch=-1,deskTimer,serial=0;
+  function beginDesk(epoch){
+   if(!getDesk||deskEpoch===epoch)return;
+   clearTimer(deskTimer);deskEpoch=epoch;
+   let result,until=0,active=false,desk;
+   const current=()=>enabled&&ready&&epoch===stopped;
+   async function tick(){
+    if(!current()){if(deskEpoch===epoch)deskEpoch=-1;return;}
+    let delay=900;
+    try{
+     const job=await request('desk',{state:desk?.status(),result:Date.now()<until?result:undefined},true,2300);
+     if(!current())return;
+     active=job.active===true||!!job.id;
+     if(active){
+      if(result&&result.id===job.received)result=null;
+      delay=145;
+      desk=desk||await getDesk();
+      if(!current())return;
+      if(/^[0-9a-f]{32}$/.test(job.id)){
+       const ticket=++serial,id=job.id;
+       const valid=()=>current()&&active&&serial===ticket;
+       const finish=reply=>{
+        if(!valid())return;
+        result={id,...reply};
+        if(new TextEncoder().encode(JSON.stringify(result)).length>450000)result={id,ok:false,error:'Too many slides. Split this deck in Presenter.'};
+        until=Date.now()+4000;
+       };
+       result=null;
+       Promise.resolve().then(()=>desk.execute(job,valid)).then(data=>finish({ok:true,data}),e=>finish({ok:false,error:e.message||'Action unavailable.'}));
+      }
+     }else{serial++;result=null;}
+    }catch{active=false;serial++;result=null;}
+    if(current())deskTimer=setTimer(tick,delay);
+    else if(deskEpoch===epoch)deskEpoch=-1;
+   }
+   tick();
+  }
+  async function heartbeat(alreadyClaimed=false){if(!enabled)return;const epoch=stopped;try{if(!alreadyClaimed)await request('claim',{});if(epoch!==stopped)return;const info=await request('status',undefined,false);if(!ready||info.hasState===false)await publish();if(epoch===stopped&&ready&&info.controlDock&&info.sources)beginDesk(epoch);if(epoch===stopped&&ready)status(info.sources?'Connected to OBS · '+info.sources+' source(s). Check the OBS preview.':'Connected · add a KOGG Presenter source in OBS.',true);}catch(e){if(epoch===stopped)failure(e);}finally{if(enabled&&epoch===stopped)timer=setTimer(heartbeat,2500);}}
   async function requestApproval(epoch){
    const body={id:randomId()};
    await request('approve',body,false);
@@ -91,8 +130,8 @@
    })().finally(()=>{connecting=null;});
    return connecting;
   }
-  async function disconnect(){enabled=false;stopped++;clearTimer(timer);await pending;try{if(token)await request('disconnect',{});}catch{}save();status('Disconnected from OBS. Your pairing is remembered on this device.');}
-  function stop(){enabled=false;stopped++;clearTimer(timer);}
+  async function disconnect(){enabled=false;stopped++;clearTimer(timer);clearTimer(deskTimer);scope.KOGGOBSDock?.reset();await pending;try{if(token)await request('disconnect',{});}catch{}save();status('Disconnected from OBS. Your pairing is remembered on this device.');}
+  function stop(){enabled=false;stopped++;clearTimer(timer);clearTimer(deskTimer);scope.KOGGOBSDock?.reset();}
   function resume(){if(saved.enabled&&token){ready=false;enabled=true;reused=true;heartbeat();}}
   return {connect,output:()=>connect('',true),disconnect,publish,resume,stop,status:()=>({connected:ready,enabled})};
  }
@@ -112,12 +151,24 @@
   statusEl.textContent=s.connection?`${s.message} ${s.connection}.`:s.message;
   statusEl.dataset.connected=String(s.connected);
   if(showOutputStatus)setObsOutputStatus(s.connected?`OBS connected · ${s.connection}`:s.message);
+ },getDesk:async()=>{
+  if(!window.KOGGOBSDock)await loadOperatorScript('obs-desk');
+  return window.KOGGOBSDock;
  },snapshot:async()=>{
-  const current=read('cp_live',{mode:'blank',slides:[],index:0}),themes=read('cp_themes',[]),ids=new Set([current.themeId,current.broadcast?.broadcastTheme,themes[0]?.id]);
+  const current=window.KOGGOBSDock?.output()||read('cp_live',{mode:'blank',slides:[],index:0}),themes=read('cp_themes',[]),ids=new Set([current.themeId,current.broadcast?.broadcastTheme,themes[0]?.id]);
   const packet={live:currentCue(current),themes:themes.filter(t=>ids.has(t.id)),settings:window.KOGGLibrary.portableSettings(read('cp_settings',{})),assets:{}};
   for(const id of window.KOGGLibrary.assetIds(packet,false)){
    try{const image=await window.KOGGAssets?.get(id);if(image)packet.assets[id]=image;}
    catch{ /* Keep slides live if a stored image cannot be read. */ }
+  }
+  const media=packet.live.slides[0]?.media;
+  if(media){
+   const blob=await window.KOGGAssets?.get(media.id);
+   if(blob instanceof Blob&&blob.size<=10*1024*1024){
+    packet.mediaData=await new Promise((resolve,reject)=>{
+     const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);
+    });
+   }
   }
   return packet;
  }});

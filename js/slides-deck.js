@@ -97,5 +97,7 @@
  document.fonts?.ready?.then(()=>{preview();renderLive();});
  $('slidesViewDesign').addEventListener('click',()=>view(false));$('slidesViewLive').addEventListener('click',()=>view(true));
  const firstSlide=()=>state.items.find(item=>item.title.trim());
- window.KOGGSlideDeck={load,renderLive,addTemplate,hasContent:()=>!!firstSlide(),present:()=>{const item=firstSlide();if(item)display(item.id);}};load();
+ window.KOGGSlideDeck={load,renderLive,addTemplate,
+  dockSlides:()=>state.items.filter(x=>x.title.trim()).map(x=>({title:x.title,theme:M.theme(state,x)})),
+  dockItems:()=>itemsForOutput(state.items),hasContent:()=>!!firstSlide(),present:()=>{const item=firstSlide();if(item)display(item.id);}};load();
 })();

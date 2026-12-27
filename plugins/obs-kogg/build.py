@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'work/obs-build'
 WORK.mkdir(parents=True, exist_ok=True)
 SOURCES = ROOT / 'plugins/obs-kogg/src'
-VERSION = '0.1.13-preview'
+VERSION = '0.1.14-preview'
 parser = argparse.ArgumentParser()
 parser.add_argument('--dist', type=Path, default=ROOT / 'downloads')
 args = parser.parse_args()
@@ -35,7 +35,7 @@ if not include.exists():
             if '/libobs/' in name and not name.endswith('/'):
                 z.extract(name, WORK)
 (WORK / 'obsconfig.h').write_text('#pragma once\n#define OBS_RELEASE_CANDIDATE 0\n#define OBS_BETA 0\n')
-text = '\n'.join((SOURCES / f).read_text() for f in ['plugin.c', 'server.c', 'test-module.c'])
+text = '\n'.join((SOURCES / f).read_text() for f in ['plugin.c', 'server.c', 'assist.c', 'test-module.c'])
 imports = set(re.findall(r'\b(obs_[a-z_]+|bfree|blog)\(', text))
 imports -= set(re.findall(r'\b(obs_module_[a-z_]+)\(', text))
 imports -= {'obs_register_source'}
@@ -47,8 +47,8 @@ run('dlltool', '-d', WORK/'obs.def', '-l', WORK/'obs.lib', '-m', 'i386:x86-64')
 target_flags = ['-target', 'x86_64-windows-gnu', '-mcpu=baseline']
 desktop = ROOT / 'desktop/windows'
 common = [*target_flags, '-O2', '-Wall', '-Wextra', f'-DKOGG_RELEASE="{VERSION}"', '-I', WORK, '-I', include, '-I', desktop]
-run('cc', '-shared', *common, SOURCES/'plugin.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-luser32', '-lshell32', '-luuid', '-o', WORK/'kogg-connect.dll')
-run('cc', *common, '-DKOGG_PORT=18767', SOURCES/'test-server.c', SOURCES/'server.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-o', WORK/'kogg-test-server.exe')
+run('cc', '-shared', *common, SOURCES/'plugin.c', SOURCES/'server.c', SOURCES/'assist.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-luser32', '-lshell32', '-luuid', '-o', WORK/'kogg-connect.dll')
+run('cc', *common, '-DKOGG_PORT=18767', SOURCES/'test-server.c', SOURCES/'server.c', SOURCES/'assist.c', WORK/'obs.lib', '-lws2_32', '-lbcrypt', '-o', WORK/'kogg-test-server.exe')
 run('cc', *common, SOURCES/'test-module.c', WORK/'obs.lib', '-o', WORK/'kogg-test-module.exe')
 
 package = WORK / ('package-' + VERSION)
@@ -63,6 +63,14 @@ for name in files:
     shutil.copy2(ROOT / name, target)
 shutil.copy2(SOURCES.parent / 'dock.html', renderer / 'dock.html')
 files.append('dock.html')
+for name in ['dock.css', 'dock.js']:
+    shutil.copy2(SOURCES.parent / name, renderer / name)
+    files.append(name)
+import os
+framework = Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319'
+subprocess.run([str(framework/'csc.exe'),'/nologo','/target:exe','/platform:x64','/optimize+',
+                '/reference:'+str(framework/'WPF/System.Speech.dll'),'/out:'+str(plugin/'data/KOGG Assist.exe'),
+                str(SOURCES/'ScriptureAssist.cs')],cwd=ROOT,check=True)
 # Isolate the renderer: no service worker, cloud, database, bridge or external fetch.
 html = (renderer/'display.html').read_text(encoding='utf-8')
 html = re.sub(r'<link rel="manifest"[^>]*>\s*', '', html)

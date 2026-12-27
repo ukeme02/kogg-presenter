@@ -323,5 +323,5 @@
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(paintTag).observe(stage);
  document.fonts?.addEventListener?.('loadingdone',paintTag);
  function refreshLayout(){if(layoutDialog.open)syncPanel();}
- window.KOGGStreamDeck={load,renderLive,refreshLayout};load();
+ window.KOGGStreamDeck={load,renderLive,refreshLayout,draft:()=>({...state})};load();
 })();

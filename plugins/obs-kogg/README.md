@@ -15,7 +15,16 @@ Adjust **Space below** in **Display layout** to move the slide band. The **Name 
 
 The paired browser remembers the connection and retries after OBS restarts. Only one presenter tab can hold the ten-second renewable connection lease. Reusing the source in other scenes does not create another presenter window. Multiple source types can intentionally receive the same presentation.
 
-Choose **Canvas resolution** in the source properties for Full HD, HD, vertical or 4K. Adjust the scene transform to fit your canvas. To monitor Presenter in OBS, click **Copy monitor dock URL**. Open **Docks → Custom Browser Docks**, name it KOGG Connect, paste the local URL and click Apply. The read-only dock displays source count and the last observed presentation change. Check the actual scene in Preview before going live.
+Choose **Canvas resolution** in the source properties for Full HD, HD, vertical or 4K. Adjust the scene transform to fit your canvas.
+
+## KOGG Live Dock
+
+Click **Copy control dock URL** in source Properties. Open **Docks → Custom Browser Docks**, name it KOGG Live, paste the URL and click Apply. Replace old monitor URLs. Keep the private link off camera. Revoking pairing invalidates it. Only one control dock can be active per OBS instance. Keep Presenter open on the same PC with Output connected.
+
+- Pick a deck and cue. Click **Go live** after reviewing, or double-click a cue. **Blank** clears the source. Layout changes take effect immediately.
+- **Shared** follows the projector. **Broadcast only** holds an independent cue on all native KOGG sources. **Rejoin** immediately restores the room cue. Browser Source links follow the Presenter room output. Bible version and library selection use Presenter. Song edits last for the staged cue only. Local images and video are limited to 10 MB each. For larger files use OBS Media Source.
+- Select the microphone icon and an unmuted OBS speech source. Sound is processed locally by the bundled Windows speech helper. An installed Windows English speech recognizer is required. Listen once or keep suggesting, then review each reference. Try “John chapter three verse sixteen”. Experimental Auto live requires explicit confirmation and both chapter and verse at 92% confidence or higher. Recognition can still be wrong. Test off air. Stop listening before leaving the console.
+- Test the camera underneath the source, Preview, Go live, Blank and Resume before service. If the controls disconnect, use Presenter. The dock URL without a private key provides connection status only.
 
 If Presenter loses its connection for ten seconds, the source clears the last slide. Click Output to reconnect if needed.
 

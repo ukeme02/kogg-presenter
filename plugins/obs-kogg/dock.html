@@ -3,60 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<title>KOGG Connect</title>
-<style>
-@font-face{font-family:Nunito;src:url('fonts/NunitoSans-Variable.woff2') format('woff2');font-weight:200 1000}
-*{box-sizing:border-box}
-body{margin:0;padding:14px;color:#eff4ff;background:radial-gradient(ellipse at 25% 0%,#1f304c,transparent 75%),#131824;font:14px/1.4 Nunito,system-ui,sans-serif;--led:#f3bd66}
-header,dl,dt,dd{display:flex;align-items:center;gap:8px;margin:0}
-header{font-weight:850;letter-spacing:.02em}
-small{margin-left:auto;font-size:11px;color:#9cafd2}
-section{padding:14px;background:#ffffff09;border:1px solid #ffffff14;border-radius:14px;margin:14px 0}
-strong{display:flex;align-items:center;gap:9px;font-size:17px;line-height:1.18}
-strong:before{content:"";width:10px;height:10px;flex:none;border-radius:100%;background:var(--led);box-shadow:0 0 13px var(--led)}
-p{color:#becce5;font-size:13px;margin:7px 0 0}
-dl{display:grid;grid-template-columns:1fr auto;font-size:13px;font-variant-numeric:tabular-nums}
-dt{color:#9cafd2}dd{justify-content:end;font-weight:700}
-body[data-state=ok]{--led:#58edb5}
-body[data-state=offline]{--led:#ff869e}
-</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>KOGG • Live Dock</title>
+<link rel="stylesheet" href="dock.css">
+<script defer src="dock.js"></script>
 </head>
 <body>
-<header><img alt="" width="24" height="24" src="icons/kogg-symbol-white.svg">KOGG Connect<small id="version"></small></header>
-<section role="status"><strong id="status">Checking OBS…</strong><p id="detail">Waiting for the local plugin.</p></section>
-<dl><dt>Sources</dt><dd id="sources">—</dd><dt>Last signal</dt><dd id="signal">—</dd></dl>
-<script>
-const el=id=>document.getElementById(id);
-let lastRevision;
-function show(state,status,detail){
- document.body.dataset.state=state;
- if(el('status').textContent!==status)el('status').textContent=status;
- if(el('detail').textContent!==detail)el('detail').textContent=detail;
-}
-async function check(){
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3000);
- try{
-  const response=await fetch('/v1/status',{cache:'no-store',signal:controller.signal});
-  if(!response.ok)throw Error();
-  const info=await response.json();
-  el('version').textContent=info.release.replace('-preview','');
-  el('sources').textContent=info.sources;
-  if(!info.connected||!info.hasState){lastRevision=undefined;el('signal').textContent='—';}
-  else if(info.revision!==lastRevision){
-   el('signal').textContent=new Date().toLocaleTimeString();
-   lastRevision=info.revision;
-  }
-  if(!info.sources)show('wait','Add a source','In Sources, choose + and add KOGG Presenter.');
-  else if(!info.connected)show('wait','Waiting for Presenter','Click Output in Presenter. Approve the first connection in OBS.');
-  else if(!info.hasState)show('wait','Connected','Waiting for the first slide.');
-  else show('ok','Receiving output','Check the selected scene in OBS Preview.');
- }catch{
-  show('offline','Plugin offline','Check that KOGG Connect is installed and restart OBS.');
-  el('sources').textContent=el('signal').textContent='—';lastRevision=undefined;
- }finally{clearTimeout(timeout);setTimeout(check,1200);}
-}
-check();
-</script>
+<section id="monitor">
+ <img width="36" src="icons/kogg-symbol-white.svg" alt="KOGG">
+ <h1 id="status">Connecting…</h1>
+ <p id="hint">Start Presenter and select Output.</p>
+ <dl><dt>Sources</dt><dd id="sources">—</dd><dt>Last signal</dt><dd id="signal">—</dd></dl>
+</section>
+<main hidden id="desk">
+ <header>
+  <div class="row">
+   <img width="21" src="icons/kogg-symbol-white.svg" alt="KOGG">
+   <button id="route" title="Select which screens you control">Shared</button>
+   <button id="graphics" title="Name tags, notices and logo">Graphics</button>
+   <button id="mic" title="Listen to an OBS source" aria-label="Scripture Assist"><svg viewBox="0 0 24 24" width="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg></button>
+  </div>
+  <nav class="row group"><button data-tab="songs">Lyrics</button><button data-tab="bible">Scriptures</button><button data-tab="slides">Slides</button></nav>
+  <div class="row" id="look">
+   <button id="full">Full screen</button><button id="lower">Lower third</button>
+   <select id="surface" aria-label="Background"><option value="background">Solid</option><option value="transparent">Clear</option><option value="auto">Auto</option></select>
+  </div>
+ </header>
+ <section id="body">
+  <div id="target" class="panel" hidden>
+   <b>Control output</b>
+   <button id="shared" class="item">Shared<small>Send the room’s current cue to OBS and follow Presenter.</small></button>
+   <button id="separate" class="item">Broadcast only<small>Keep all KOGG Connect sources separate from the projector.</small></button>
+  </div>
+  <div id="overlays" class="panel" hidden>
+   <b>Name tag</b><input id="name" placeholder="Speaker’s name" maxlength="160"><input id="role" placeholder="Role or title" maxlength="180">
+   <div class="row"><button id="tag">Show tag</button><button id="hideTag">Hide tag</button></div>
+   <b>Notice</b><input id="noticeText" placeholder="Message" maxlength="400">
+   <div class="row"><button id="notice">Show notice</button><button id="hideNotice">Hide notice</button></div>
+   <button id="logo">Show logo</button>
+  </div>
+  <div id="voice" class="panel" hidden>
+   <b>Scripture Assist</b>
+   <div class="row"><select id="source" aria-label="OBS audio source"></select><button id="refresh" title="Refresh audio sources">↻</button></div>
+   <select id="style" aria-label="Listening mode"><option value="once">Listen once</option><option value="assist">Keep suggesting</option><option value="auto">Auto live · experimental</option></select>
+   <label hidden id="consent"><input type="checkbox" id="allow"> Allow explicit high-confidence references to go live without review. Speech can be wrong.</label>
+   <div class="row"><button id="listen">Start listening</button><meter id="level" min="0" max="100" value="0"></meter></div>
+   <small id="heard">Local Windows English speech. Say “John chapter three verse sixteen”.</small>
+  </div>
+  <div id="bible">
+   <div class="row"><input type="search" id="query" placeholder="John 3:16 or words" autocomplete="off" spellcheck="false" aria-label="Reference or Bible search"><button id="find">Find</button></div>
+   <div class="row"><select id="edition" aria-label="Presenter Bible edition"></select><button id="history">Recent</button><button id="pins">Pinned</button></div>
+  </div>
+  <div id="songs" hidden>
+   <div class="row"><input type="search" id="song" placeholder="Song title or words" aria-label="Search songs"><button id="local">Find</button></div>
+   <div class="row"><button id="setlist">Setlist</button><button id="online">Online</button><button id="edit" disabled>Quick edit</button></div>
+   <div id="editor" hidden><textarea id="words" aria-label="Lyrics" rows="8"></textarea><small>Blank lines split slides. Changes apply to this dock cue only.</small>
+    <div class="row"><button id="apply">Apply edit</button><button id="cancel">Cancel</button></div>
+   </div>
+  </div>
+  <div id="slides" hidden><div class="row"><select id="plan" aria-label="Slide deck"></select><button id="reload" title="Refresh decks">↻</button></div></div>
+  <div id="crumb" class="row"></div>
+  <div id="list"></div>
+ </section>
+ <footer>
+  <div id="error" role="status" hidden></div>
+  <div class="row" id="player" hidden><button id="play">Play</button><button id="restart">Restart</button></div>
+  <div class="row"><span id="signalLabel">LIVE</span><strong id="live"></strong><span id="count"></span></div>
+  <div class="row actions"><button id="prev" aria-label="Previous" title="Previous">‹</button><button id="next" aria-label="Next" title="Next">›</button><button id="blank">Blank</button><button id="take" disabled>Go live</button></div>
+ </footer>
+</main>
 </body>
 </html>

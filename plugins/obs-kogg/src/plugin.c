@@ -115,8 +115,10 @@ static bool copy_text(const char *code) {
 }
 static bool copy_dock(obs_properties_t *props,obs_property_t *p,void *unused) {
  (void)props;(void)unused;
- bool copied=copy_text("http://127.0.0.1:8767/dock.html");
- obs_property_set_description(p,copied?"URL copied - paste in Docks > Custom Browser Docks":"Copy monitor dock URL (try again)");
+ char key[65],url[150];kogg_dock_key(key,sizeof(key));
+ snprintf(url,sizeof(url),"http://127.0.0.1:8767/dock.html#%s",key);
+ bool copied=key[0]&&copy_text(url);
+ obs_property_set_description(p,copied?"Private URL copied - paste in Docks > Custom Browser Docks":"Copy control dock URL (try again)");
  return true;
 }
 static bool copy_code(obs_properties_t *props,obs_property_t *p,void *unused) {
@@ -148,7 +150,7 @@ static obs_properties_t *properties(void *data) {
  obs_property_list_add_string(canvas,"HD (1280 x 720)","hd");
  obs_property_list_add_string(canvas,"Vertical (1080 x 1920)","portrait");
  obs_property_list_add_string(canvas,"4K (3840 x 2160)","uhd");
- obs_properties_add_button(p,"copydock","Copy monitor dock URL",copy_dock);
+ obs_properties_add_button(p,"copydock","Copy control dock URL",copy_dock);
  if(updater[0])obs_properties_add_button(p,"update","Check for updates",install_update);
  obs_properties_add_text(p,"hint","Set background, transparency and lower-third position in KOGG Presenter under Display layout. Reuse this source in other scenes with Add existing.",OBS_TEXT_INFO);return p;
 }

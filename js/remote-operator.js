@@ -293,7 +293,7 @@
   if(result===false)throw Error('The passage could not be applied. Check the current laptop output.');
   if(live===before)throw Error('No further slide is ready.');
  }
- window.KOGGRemoteOperator={execute};window.KOGGRelay?.setCommandHandler(execute);
+ window.KOGGRemoteOperator={execute,selectedSong,prepareChapter};window.KOGGRelay?.setCommandHandler(execute);
  const bridge=$('bridgePhoneOptions');
  if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'||location.port==='8768')return;
  if(bridge)bridge.hidden=false;

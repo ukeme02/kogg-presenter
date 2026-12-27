@@ -459,7 +459,7 @@ async function smoke(directory) {
     await output.waitForFunction(() => document.querySelector('#lowerThird').dataset.size==='tiny'
       && getComputedStyle(document.querySelector('#ltBox')).backgroundImage.includes('rgba(0, 0, 0, 0.3)'));
     await operator.locator('#displayDesignTag').click();
-    await operator.locator('#tagStyles [data-style="studio"]').click();
+    await operator.locator('#tagStyles button[data-style="studio"]').click();
     await operator.locator('#tagScale').fill('128');
     await operator.locator('#tagSnap [aria-label="Top right"]').click();
     assert.equal(await output.locator('#lowerThird').getAttribute('data-size'),'tiny');

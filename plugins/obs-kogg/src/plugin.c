@@ -15,6 +15,44 @@ static bool ready;
 static bool manual_install;
 static wchar_t updater[4096];
 
+
+// The source also runs in libobs-only hosts. Load the optional UI separately,
+// after OBS has finished loading obs-browser and before it restores layout.
+static HMODULE live_library;
+static void (*live_show)(void);
+static void (*live_refresh)(void);
+
+void obs_module_post_load(void)
+{
+ if(!ready || live_library || !GetModuleHandleW(L"obs-frontend-api.dll"))return;
+ char *path=obs_module_file("KOGG Live.dll");
+ wchar_t wide[4096];
+ if(path && MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path,-1,wide,4096))
+  live_library=LoadLibraryExW(wide,NULL,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+ bfree(path);
+ if(live_library){
+  typedef bool (*register_fn)(bool (*)(char *,unsigned));
+  register_fn attach=(register_fn)(void *)GetProcAddress(live_library,"kogg_live_register");
+  live_show=(void (*)(void))GetProcAddress(live_library,"kogg_live_show");
+  live_refresh=(void (*)(void))GetProcAddress(live_library,"kogg_live_refresh");
+  if(attach && live_show && live_refresh && attach(kogg_live_session)){
+   kogg_native_available(true);
+   return;
+  }
+  live_show=NULL;
+  live_refresh=NULL;
+  FreeLibrary(live_library);
+  live_library=NULL;
+ }
+ blog(LOG_WARNING,"[KOGG] Native dock unavailable. Use the control dock URL in source properties.");
+}
+static bool open_live(obs_properties_t *props,obs_property_t *p,void *unused)
+{
+ (void)props;(void)p;(void)unused;
+ if(live_show)live_show();
+ return false;
+}
+
 static void find_updater(void)
 {
  char *file=obs_module_file("KOGG Update.exe");
@@ -136,6 +174,7 @@ static bool copy_code(obs_properties_t *props,obs_property_t *p,void *unused) {
 static bool revoke(obs_properties_t *props,obs_property_t *p,void *unused) {
  (void)p;(void)unused;
  kogg_revoke();
+ if(live_refresh)live_refresh();
  show_code(props);
  obs_property_set_description(obs_properties_get(props,"copycode"),"Copy pairing code");
  return true;
@@ -150,7 +189,8 @@ static obs_properties_t *properties(void *data) {
  obs_property_list_add_string(canvas,"HD (1280 x 720)","hd");
  obs_property_list_add_string(canvas,"Vertical (1080 x 1920)","portrait");
  obs_property_list_add_string(canvas,"4K (3840 x 2160)","uhd");
- obs_properties_add_button(p,"copydock","Copy control dock URL",copy_dock);
+ if(live_show)obs_properties_add_button(p,"opendock","Open KOGG Live",open_live);
+ else obs_properties_add_button(p,"copydock","Copy control dock URL",copy_dock);
  if(updater[0])obs_properties_add_button(p,"update","Check for updates",install_update);
  obs_properties_add_text(p,"hint","Set background, transparency and lower-third position in KOGG Presenter under Display layout. Reuse this source in other scenes with Add existing.",OBS_TEXT_INFO);return p;
 }
@@ -165,4 +205,9 @@ bool obs_module_load(void) {
  if(updater[0])kogg_run_updater(updater,manual_install?L"--notify --manual":L"--notify",0);
  return true;
 }
-void obs_module_unload(void) { if(ready)kogg_server_stop();ready=false; }
+void obs_module_unload(void) {
+ if(ready)kogg_server_stop();
+ ready=false;
+ if(live_library)FreeLibrary(live_library);
+ live_library=NULL;live_show=NULL;live_refresh=NULL;
+}

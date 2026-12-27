@@ -6,6 +6,8 @@ bool kogg_approval_pending(void);
 bool kogg_pair_code(char *out, unsigned size);
 void kogg_new_code(void);
 void kogg_revoke(void);
+void kogg_native_available(bool available);
+bool kogg_live_session(char *url,unsigned size);
 void kogg_dock_key(char *out,unsigned size);
 void kogg_reader_key(char *out, unsigned size);
 void kogg_reader_count(int delta);

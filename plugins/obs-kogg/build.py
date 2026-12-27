@@ -3,13 +3,16 @@ Run from the repository: python plugins/obs-kogg/build.py
 OBS is needed for native integration tests, not for building the distributable.
 """
 from pathlib import Path
+import sys
+sys.dont_write_bytecode = True
+import build_live
 import argparse, hashlib, json, shutil, subprocess, urllib.request, zipfile, re
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'work/obs-build'
 WORK.mkdir(parents=True, exist_ok=True)
 SOURCES = ROOT / 'plugins/obs-kogg/src'
-VERSION = '0.1.18-preview'
+VERSION = '0.1.19-preview'
 parser = argparse.ArgumentParser()
 parser.add_argument('--dist', type=Path, default=ROOT / 'downloads')
 args = parser.parse_args()
@@ -55,6 +58,7 @@ package = WORK / ('package-' + VERSION)
 plugin = package / 'kogg-connect'
 renderer = plugin / 'data/renderer'
 renderer.mkdir(parents=True, exist_ok=True)
+build_live.build(WORK, headers, SOURCES, download, run, plugin/'data/KOGG Live.dll')
 files = ['display.html', 'css/display.css', 'css/name-tags.css', 'js/display.js', 'js/licensed-scripture.js', 'js/obs-receiver.js', 'js/stream.js', 'js/media.js', 'js/media-display.js', 'fonts/NunitoSans-Variable.woff2']
 files += [p.relative_to(ROOT).as_posix() for p in (ROOT/'icons').glob('*.svg')]
 for name in files:
@@ -117,6 +121,6 @@ archive=dist/('kogg-connect-'+VERSION+'-windows-x64.zip')
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
     for p in package.rglob('*'):
         if p.is_file():z.write(p,p.relative_to(package))
-manifest={'version':VERSION,'platform':'Windows x64','obs':'32.x','status':'preview; hardware acceptance pending','files':{p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in [dist/installer.name,archive]}}
+manifest={'version':VERSION,'platform':'Windows x64','obs':'32.x / 33.x','status':'preview; hardware acceptance pending','files':{p.name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in [dist/installer.name,archive]}}
 (dist/'kogg-connect-release.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print(json.dumps(manifest,indent=2))

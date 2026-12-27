@@ -70,9 +70,10 @@
     text('sources',s.sources);
     if(!s.connected||!s.hasState){revision=null;text('signal','—');}
     else if(s.revision!==revision){revision=s.revision;text('signal',new Date().toLocaleTimeString());}
-    if(!s.sources||!s.connected||!s.hasState){text('hint','Start Presenter and select Output.');lost(!s.sources?'Add a source':'Waiting for Presenter');return;}
+    if(!s.sources){text('hint','In OBS, choose Sources → + → KOGG Presenter. Then click Output in Presenter.');lost('Add KOGG Presenter');return;}
+    if(!s.connected||!s.hasState){text('hint','Open KOGG Presenter on this computer and click Output. Approve the first connection in OBS.');lost('Waiting for Presenter');return;}
     if(!/^[0-9a-f]{64}$/.test(key)){
-     lost('Receiving output');text('hint','For controls, copy the control dock URL in KOGG Presenter source Properties and replace this URL.');return;
+     lost('Receiving output');text('hint','Open Docks → KOGG Live in OBS for controls.');return;
     }
    }
    const task=pending;
@@ -96,7 +97,7 @@
      else{pending.reject(e);pending=null;error(e.message);}
     }
    }
-   else{lost('Waiting for connection');text('hint',e.message);}
+   else{lost('Waiting for connection');text('hint',e.message.includes('Another control dock')?'Use the active KOGG Live panel. You can close this duplicate.':e.message);}
   }finally{polling=false;timer=setTimeout(poll,pending&&!pending.sent&&!submitted?0:delay);}
  }
  function report(e){if(e.message!=='Cancelled')error(e.message);}

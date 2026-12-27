@@ -25,11 +25,13 @@ static bool update_required;
 static char root_path[2048], config_path[2048], writer_key[65], reader_key[65], pair_code[9];
 static char owner[65], *snapshot;
 static unsigned long revision;
-static char dock_key[65], dock_client[65], dock_seen[33], *pending_job, *desk_packet;
+static volatile LONG native_available;
+static bool native_owner;
+static char live_key[65], dock_key[65], dock_client[65], dock_seen[33], *pending_job, *desk_packet;
 static ULONGLONG dock_at, desk_at, job_at;
 static void clear_desk(void) {
  free(pending_job);pending_job=NULL;free(desk_packet);desk_packet=NULL;
- dock_at=desk_at=0;dock_client[0]=dock_seen[0]=0;
+ native_owner=false;dock_at=desk_at=0;dock_client[0]=dock_seen[0]=0;
  kogg_assist_stop();
 }
 void kogg_dock_key(char *out,unsigned size) {
@@ -47,6 +49,18 @@ static bool random_hex(char *out, unsigned bytes) {
  unsigned char b[32]; if(bytes>32 || BCryptGenRandom(NULL,b,bytes,BCRYPT_USE_SYSTEM_PREFERRED_RNG))return false;
  for(unsigned i=0;i<bytes;i++)sprintf(out+i*2,"%02x",b[i]);out[bytes*2]=0;return true;
 }
+// Each native panel gets a fresh, memory-only capability. A closed panel
+// cannot submit stale commands or keep an audio capture running.
+void kogg_native_available(bool available) { InterlockedExchange(&native_available,available); }
+bool kogg_live_session(char *url,unsigned size) {
+ AcquireSRWLockExclusive(&lock);
+ live_key[0]=0;
+ if(native_owner){clear_desk();native_owner=false;}
+ bool ok=url && size>=128 && random_hex(live_key,32);
+ if(ok)snprintf(url,size,"http://127.0.0.1:%d/dock.html#%s",KOGG_PORT,live_key);
+ ReleaseSRWLockExclusive(&lock);
+ return ok;
+}
 static bool equal(const char *a,const char *b) { size_t n=strlen(a);if(n!=strlen(b))return false;unsigned d=0;for(size_t i=0;i<n;i++)d|=(unsigned char)a[i]^(unsigned char)b[i];return !d; }
 static void save_key(void) { obs_data_t *d=obs_data_create();obs_data_set_string(d,"token",writer_key);obs_data_set_string(d,"dockKey",dock_key);obs_data_save_json_safe(d,config_path,"tmp","bak");obs_data_release(d); }
 void kogg_new_code(void) { AcquireSRWLockExclusive(&lock);if(!random_hex(pair_code,4))pair_code[0]=0;pair_until=GetTickCount64()+600000;attempts=0;ReleaseSRWLockExclusive(&lock); }
@@ -60,7 +74,7 @@ bool kogg_pair_code(char *out,unsigned size) {
 void kogg_reader_key(char *out,unsigned size) { snprintf(out,size,"%s",reader_key); }
 void kogg_reader_count(int delta) { InterlockedExchangeAdd(&readers,delta); }
 void kogg_set_update_required(bool required) { update_required=required; } /* Set before starting the listener. */
-void kogg_revoke(void) { AcquireSRWLockExclusive(&lock);if(!random_hex(writer_key,32))writer_key[0]=0;if(!random_hex(dock_key,32))dock_key[0]=0;clear_desk();owner[0]=0;approval=APPROVAL_NONE;free(snapshot);snapshot=NULL;revision++;save_key();ReleaseSRWLockExclusive(&lock);kogg_new_code(); }
+void kogg_revoke(void) { AcquireSRWLockExclusive(&lock);live_key[0]=0;if(!random_hex(writer_key,32))writer_key[0]=0;if(!random_hex(dock_key,32))dock_key[0]=0;clear_desk();owner[0]=0;approval=APPROVAL_NONE;free(snapshot);snapshot=NULL;revision++;save_key();ReleaseSRWLockExclusive(&lock);kogg_new_code(); }
 static bool send_all(SOCKET s,const char *p,size_t n) { while(n){int count=send(s,p,(int)n,0);if(count<=0)return false;p+=count;n-=count;}return true; }
 static void reply(SOCKET s,int status,const char *type,const char *body,size_t size,const char *origin) {
  char h[1600];int n=snprintf(h,sizeof(h),"HTTP/1.1 %d Response\r\nContent-Type: %s\r\nContent-Length: %zu\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: frame-ancestors 'none'\r\nReferrer-Policy: no-referrer\r\n%s%s%sAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-Kogg-Client\r\nAccess-Control-Allow-Private-Network: true\r\nVary: Origin\r\n\r\n",status,type,size,origin[0]?"Access-Control-Allow-Origin: ":"",origin,origin[0]?"\r\n":"");
@@ -144,7 +158,7 @@ static void static_file(SOCKET s,const char *path,const char *origin) {
 }
 // Limit the control lane to one authenticated dock and the active Presenter lease.
 // Commands are removed when delivered. Never replay navigation on a lost response.
-static void control(SOCKET s,const char *origin,const char *client,const char *body,bool desk) {
+static void control(SOCKET s,const char *origin,const char *client,const char *body,bool desk,bool native) {
  const ULONGLONG now=GetTickCount64();
  if(!has_source()||!owner[0]||!snapshot){json(s,409,"{\"message\":\"Open Output in Presenter and add a source in OBS.\"}",origin);return;}
  if(!body[0]||strlen(body)>(desk?480000:60000)){json(s,413,"{\"message\":\"Selection is too large.\"}",origin);return;}
@@ -169,13 +183,13 @@ static void control(SOCKET s,const char *origin,const char *client,const char *b
     free(pending_job);pending_job=NULL;
    }
   }
- }else if(dock_client[0]&&strcmp(client,dock_client)&&now-dock_at<4500){
+ }else if(dock_client[0]&&(native!=native_owner||strcmp(client,dock_client))&&now-dock_at<4500&&(!native||native_owner)){
   json(s,409,"{\"message\":\"Another control dock is connected.\"}",origin);
  }else{
-  if(strcmp(client,dock_client)||now-dock_at>4500){
+  if(native!=native_owner||strcmp(client,dock_client)||now-dock_at>4500){
    clear_desk();snprintf(dock_client,sizeof(dock_client),"%s",client);
   }
-  dock_at=now;
+  native_owner=native;dock_at=now;
   const char *seen=obs_data_get_string(data,"received");
   if(hex_id(seen,32,32))snprintf(dock_seen,sizeof(dock_seen),"%s",seen);
   const char *id=obs_data_get_string(data,"id");
@@ -220,15 +234,17 @@ static void handle(SOCKET s) {
   free(snapshot);snapshot=NULL;revision++;
  }
  bool writer=writer_key[0]&&!strncmp(auth,"Bearer ",7)&&equal(auth+7,writer_key),reader=!strncmp(auth,"Bearer ",7)&&equal(auth+7,reader_key);
- if(get&&!strcmp(path,"/v1/status")){char b[320];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"controlDock\":true,\"release\":\"" KOGG_RELEASE "\",\"sources\":%ld,\"revision\":%lu,\"hasState\":%s,\"connected\":%s,\"approval\":%s,\"updateRequired\":%s}",InterlockedCompareExchange(&readers,0,0),revision,snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false",approve_output?"true":"false",update_required?"true":"false");json(s,200,b,origin);}
+ bool native=live_key[0]&&!strncmp(auth,"Bearer ",7)&&equal(auth+7,live_key);
+ bool dock=native||(dock_key[0]&&!strncmp(auth,"Bearer ",7)&&equal(auth+7,dock_key));
+ if(get&&!strcmp(path,"/v1/status")){char b[320];snprintf(b,sizeof(b),"{\"plugin\":\"kogg-connect\",\"version\":1,\"controlDock\":true,\"nativeDock\":%s,\"release\":\"" KOGG_RELEASE "\",\"sources\":%ld,\"revision\":%lu,\"hasState\":%s,\"connected\":%s,\"approval\":%s,\"updateRequired\":%s}",InterlockedCompareExchange(&native_available,0,0)?"true":"false",InterlockedCompareExchange(&readers,0,0),revision,snapshot?"true":"false",owner[0]&&GetTickCount64()-owner_at<10000?"true":"false",approve_output?"true":"false",update_required?"true":"false");json(s,200,b,origin);}
  else if(post&&update_required&&!strncmp(path,"/v1/",4))
   json(s,426,"{\"message\":\"Update KOGG Connect in OBS to resume output.\"}",origin);
- else if(post&&writer&&owner[0]&&!strcmp(client,owner)&&!strcmp(path,"/v1/desk"))control(s,origin,client,body,true);
- else if(post&&dock_key[0]&&!strncmp(auth,"Bearer ",7)&&equal(auth+7,dock_key)&&hex_id(client,32,64)&&
-         !strcmp(origin,"http://127.0.0.1:" STR(KOGG_PORT))&&!strcmp(path,"/v1/dock"))control(s,origin,client,body,false);
- else if(post&&dock_key[0]&&!strncmp(auth,"Bearer ",7)&&equal(auth+7,dock_key)&&
+ else if(post&&writer&&owner[0]&&!strcmp(client,owner)&&!strcmp(path,"/v1/desk"))control(s,origin,client,body,true,false);
+ else if(post&&dock&&hex_id(client,32,64)&&
+         !strcmp(origin,"http://127.0.0.1:" STR(KOGG_PORT))&&!strcmp(path,"/v1/dock"))control(s,origin,client,body,false,native);
+ else if(post&&dock&&
          !strcmp(origin,"http://127.0.0.1:" STR(KOGG_PORT))&&!strcmp(path,"/v1/assist")&&
-         owner[0]&&has_source()&&desk_at&&GetTickCount64()-desk_at<3200&&dock_client[0]&&!strcmp(client,dock_client)&&count<=512){
+         owner[0]&&has_source()&&desk_at&&GetTickCount64()-desk_at<3200&&dock_client[0]&&!strcmp(client,dock_client)&&native==native_owner&&count<=512){
   ReleaseSRWLockExclusive(&lock);
   char *result=kogg_assist_handle(body,root_path);
   json(s,result?200:503,result?result:"{}",origin);free(result);free(body);return;
@@ -279,5 +295,5 @@ void kogg_server_stop(void) {
  if(worker){WaitForSingleObject(worker,INFINITE);CloseHandle(worker);worker=NULL;}
  if(approval_worker){WaitForSingleObject(approval_worker,INFINITE);CloseHandle(approval_worker);approval_worker=NULL;}
  approval=APPROVAL_NONE;
- clear_desk();kogg_assist_shutdown();free(snapshot);snapshot=NULL;WSACleanup();
+ live_key[0]=0;kogg_native_available(false);clear_desk();kogg_assist_shutdown();free(snapshot);snapshot=NULL;WSACleanup();
 }

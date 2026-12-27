@@ -19,7 +19,9 @@ Choose **Canvas resolution** in the source properties for Full HD, HD, vertical 
 
 ## KOGG Live Dock
 
-Click **Copy control dock URL** in source Properties. Open **Docks → Custom Browser Docks**, name it KOGG Live, paste the URL and click Apply. Replace old monitor URLs. Keep the private link off camera. Revoking pairing invalidates it. Only one control dock can be active per OBS instance. Keep Presenter open on the same PC with Output connected.
+Choose **Docks → KOGG Live** in OBS or **Open KOGG Live** in KOGG Presenter source properties. On a fresh installation the dock opens once. Drag its title bar to place it and resize the panel. OBS remembers the layout. Keep Presenter open on the same PC with Output connected.
+
+The built-in dock uses a temporary connection. If you already have a custom KOGG browser dock, it is preserved. Use only one panel. Opening the built-in panel gives it priority. If OBS cannot load the built-in panel, source Properties offers **Copy control dock URL** as a fallback for **Docks → Custom Browser Docks**. Keep that URL private. Revoking pairing invalidates it.
 
 - Pick a deck and cue. Click **Go live** after reviewing, or double-click a cue. **Blank** clears the source. Layout changes take effect immediately.
 - **Shared** follows the projector. **Broadcast only** holds an independent cue on all native KOGG sources. **Rejoin** immediately restores the room cue. Browser Source links follow the Presenter room output. Bible version and library selection use Presenter. Song edits last for the staged cue only. Local images and video are limited to 10 MB each. For larger files use OBS Media Source.
@@ -34,11 +36,11 @@ KOGG Connect checks for a newer published version when OBS starts. You can keep 
 
 The plugin serves its bundled HTML, JavaScript, fonts and logos exclusively on `127.0.0.1:8767`. Presentation data and referenced uploaded images are sent from KOGG; Bibles, libraries and account credentials are not copied. Load KOGG's offline essentials before disconnecting from the internet. OBS and the presenter must run on the same computer. The plugin does not implement the separate Wi-Fi phone server; online phone remote works without a Sync account but requires internet on both devices. Direct browser Wi-Fi pairing is experimental and needs a return exchange; this plugin is not a phone-remote server.
 
-Windows x64 and OBS 32 are the first build target. macOS, Linux, Windows ARM and older OBS versions are not yet supported. The browser's permission/security policy must allow the loopback connection; Window Capture remains the fallback. No claim of hardware acceptance until the manual checklist passes.
+The preview targets Windows x64 with OBS 32 and 33. macOS, Linux, Windows ARM and older OBS versions are not yet supported. The browser's permission/security policy must allow the loopback connection; Window Capture remains the fallback. No claim of hardware acceptance until the manual checklist passes.
 
 ## Validation checklist
 
-- [ ] Native source renders in OBS 32 on Windows (Chrome and Edge).
+- [ ] Native source renders in OBS 32 and 33 on Windows (Chrome and Edge).
 - [ ] Clicking Output from the hosted app connects after browser permission and first approval in OBS.
 - [ ] Restart OBS and confirm saved pairing reconnects.
 - [ ] Disconnect internet after offline readiness; text and uploaded backgrounds still render.
@@ -51,6 +53,6 @@ Build/package instructions and validation evidence are maintained with the proje
 
 ## Build and remove
 
-In a checkout of https://github.com/ukeme02/kogg-presenter, run `python plugins/obs-kogg/build.py` on Windows. It downloads SHA-256-pinned OBS headers and the portable Zig compiler into ignored `work/obs-build`, compiles the plugin and native harnesses, and creates the installer, manual/source ZIP and checksum manifest in `downloads/`. These are build tools only; church operators do not need them.
+In a checkout of https://github.com/ukeme02/kogg-presenter, run `python plugins/obs-kogg/build.py` on Windows. Install Visual Studio C++ Build Tools with the x64 Windows SDK first. The build downloads SHA-256-pinned OBS and browser headers, Qt development files and the portable Zig compiler into ignored `work/obs-build`, compiles the plugin and native harnesses, and creates the installer, manual/source ZIP and checksum manifest in `downloads/`. These are build tools only; church operators do not need them.
 
-This preview installer is unsigned and installs the OBS 32 layout at `C:\ProgramData\obs-studio\plugins\kogg-connect`. Windows asks for administrator permission. Portable OBS is not supported by this installer; use the manual ZIP and your OBS version's plugin directory. To remove the preview, close OBS and delete only that `kogg-connect` plugin folder. Saved browser libraries are unaffected.
+This preview installer is unsigned and installs the OBS plugin layout at `C:\ProgramData\obs-studio\plugins\kogg-connect`. Windows asks for administrator permission. Portable OBS is not supported by this installer; use the manual ZIP and your OBS version's plugin directory. To remove the preview, close OBS and delete only that `kogg-connect` plugin folder. Saved browser libraries are unaffected.

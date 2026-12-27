@@ -63,7 +63,7 @@
    }
    tick();
   }
-  async function heartbeat(alreadyClaimed=false){if(!enabled)return;const epoch=stopped;try{if(!alreadyClaimed)await request('claim',{});if(epoch!==stopped)return;const info=await request('status',undefined,false);if(!ready||info.hasState===false)await publish();if(epoch===stopped&&ready&&info.controlDock&&info.sources)beginDesk(epoch);if(epoch===stopped&&ready)status(info.sources?'Connected to OBS · '+info.sources+' source(s). Check the OBS preview.':'Connected · add a KOGG Presenter source in OBS.',true);}catch(e){if(epoch===stopped)failure(e);}finally{if(enabled&&epoch===stopped)timer=setTimer(heartbeat,2500);}}
+  async function heartbeat(alreadyClaimed=false){if(!enabled)return;const epoch=stopped;try{if(!alreadyClaimed)await request('claim',{});if(epoch!==stopped)return;const info=await request('status',undefined,false);if(!ready||info.hasState===false)await publish();if(epoch===stopped&&ready&&info.controlDock&&info.sources)beginDesk(epoch);if(epoch===stopped&&ready)status(info.sources?(info.nativeDock?'Connected to OBS · Open Docks → KOGG Live.':'Connected to OBS · '+info.sources+' source(s). Check the OBS preview.'):'Connected · add a KOGG Presenter source in OBS.',true);}catch(e){if(epoch===stopped)failure(e);}finally{if(enabled&&epoch===stopped)timer=setTimer(heartbeat,2500);}}
   async function requestApproval(epoch){
    const body={id:randomId()};
    await request('approve',body,false);

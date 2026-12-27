@@ -8,10 +8,10 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.2.14 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.14-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.2.15 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.15-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/setup#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
-- **[KOGG Presenter v194](https://github.com/ukeme02/kogg-presenter/releases/tag/v194)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
-- **[KOGG Connect 0.1.18 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.18-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
+- **[KOGG Presenter v195](https://github.com/ukeme02/kogg-presenter/releases/tag/v195)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
+- **[KOGG Connect 0.1.19 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.19-preview)** — optional OBS 32–33 plugin, installer and manual/source ZIP. Unsigned preview.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
 The web ZIP needs HTTPS or localhost hosting; it is not a desktop installer. The OBS installer
@@ -320,13 +320,13 @@ Use **Service → Rehearse & check**. It takes a private snapshot of the current
 
 ## Live Dock for OBS
 
-With the Windows x64 OBS 32 plugin installed, select **Output** in Presenter. In the KOGG Presenter source properties select **Copy control dock URL**. Paste the private link into **Docks → Custom Browser Docks**, name it KOGG Live and select Apply. Replace the old monitor link if upgrading. Keep Presenter running on this computer.
+Install KOGG Connect for Windows x64, add the **KOGG Presenter** source if needed, and select **Output** in Presenter. Choose **Docks → KOGG Live** in OBS. You can also select **Open KOGG Live** in the source properties. Keep Presenter running on this computer.
 
 Use Scriptures, Lyrics or Slides to preview a cue, then select **Go live**. **Shared** controls the room and OBS. **Broadcast only** leaves the room cue alone. Select **Rejoin** in Presenter to return to the room. For microphone setup, limitations and preflight checks see the [Live Dock guide](plugins/obs-kogg/README.md#kogg-live-dock).
 
 ## Service controls and Community uploads
 
-Open **Stream → Name tag → Create name tag** (or **Edit name tag** for a draft) or expand **Name tag** in **Display layout**. Choose a style and drag the label or either lower corner. Arrow keys nudge the selection. Use **Save draft** to leave Output untouched or **Show live** to take it on air. Install KOGG Connect 0.1.18 for the same placement in OBS.
+Open **Stream → Name tag → Create name tag** (or **Edit name tag** for a draft) or expand **Name tag** in **Display layout**. Choose a style and drag the label or either lower corner. Arrow keys nudge the selection. Use **Save draft** to leave Output untouched or **Show live** to take it on air. Install KOGG Connect 0.1.19 for the same placement in OBS.
 
 Online, the translation selector lists 15 additional Bible editions. Only the selected edition loads. Check **More Bibles** for offline status. Click the star beside any pinned passage to unpin it without recalling it. Voice control accepts direct commands and complete passages such as “John chapter three verses sixteen through eighteen”. Use phone Speak and review the match before tapping **Go live**.
 

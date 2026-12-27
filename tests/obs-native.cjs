@@ -68,6 +68,34 @@ test('native OBS transport: pairing, assets, leases, revocation and restart',{sk
   assert.deepEqual(await (await desk({state:{title:'First'}})).json(),action);
   assert.deepEqual(await (await desk({state:{title:'Next'}})).json(),{active:true});
   assert.equal((await request('/v1/dock',{site:base,client:'2'.repeat(32),token:initial.dock,body:{}})).status,409);
+  assert.equal(monitor.nativeDock,false);
+  async function openLive(){
+   child.stdin.write('l\n');
+   const url=new URL(JSON.parse((await lines.next()).value).url);
+   assert.equal(url.origin,base);assert.equal(url.pathname,'/dock.html');assert.equal(url.search,'');
+   const key=url.hash.slice(1);
+   assert.match(key,/^[0-9a-f]{64}$/);
+   assert.ok(![initial.dock,initial.reader,token].includes(key));
+   assert.equal(fs.readFileSync(config,'utf8').includes(key),false);
+   const status=await (await request('/v1/status')).json();
+   assert.equal(status.nativeDock,true);
+   assert.equal(JSON.stringify(status).includes(key),false);
+   return key;
+  }
+  const live=await openLive(),fromPanel=(key,body={},site=base)=>request('/v1/dock',{site,client:'3'.repeat(32),token:key,body});
+  assert.notEqual((await fromPanel(live,{},origin)).status,200);
+  assert.equal((await request('/v1/claim',{token:live,body:{}})).status,401);
+  assert.equal((await (await fromPanel(live)).json()).waiting,true);
+  assert.equal((await control({})).status,409);
+  await desk({state:{title:'Native'}});
+  assert.equal((await (await fromPanel(live,action)).json()).state.title,'Native');
+  child.stdin.write('c\n');await lines.next();
+  assert.equal((await fromPanel(live)).status,401);
+  assert.deepEqual(await (await desk({state:{title:'Closed'}})).json(),{active:false});
+  const fresh=await openLive();
+  assert.ok(fresh!==live);
+  assert.equal((await fromPanel(live)).status,401);
+  assert.equal((await fromPanel(fresh)).status,200);
   assert.equal(monitor.connected,true);assert.equal(monitor.revision,output.revision);
   assert.doesNotMatch(JSON.stringify(monitor),/Light|token|snapshot/);
   await new Promise(resolve=>setTimeout(resolve,10250));
@@ -89,6 +117,7 @@ test('native OBS transport: pairing, assets, leases, revocation and restart',{sk
    assert.deepEqual((await (await request('/v1/state',{token:initial.reader})).json()).snapshot,snapshot);
   }finally{await operator.disconnect();}
   await lines.next();
-  await stop();initial=await start();assert.equal((await request('/v1/claim',{token,body:{}})).status,200,'saved pairing survives OBS restart');child.stdin.write('r\n');await lines.next();assert.equal((await request('/v1/claim',{token,body:{}})).status,401,'revocation invalidates saved browser');
+  assert.equal((await fromPanel(fresh)).status,409);
+  await stop();initial=await start();assert.equal((await request('/v1/claim',{token,body:{}})).status,200,'saved pairing survives OBS restart');const beforeRevoke=await openLive();child.stdin.write('r\n');await lines.next();assert.equal((await fromPanel(beforeRevoke)).status,401);assert.equal((await request('/v1/claim',{token,body:{}})).status,401,'revocation invalidates saved browser');
  }finally{if(child&&child.exitCode===null)await stop();fs.rmSync(tmp,{recursive:true,force:true});}
 });

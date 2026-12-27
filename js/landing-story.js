@@ -78,10 +78,10 @@
     const [text, reference] = roomContent[button.dataset.roomCue];
     roomWord.textContent = text;
     roomReference.textContent = reference;
-    broadcastWord.textContent = text.replace('\n', ' ');
-    broadcastReference.textContent = reference;
-    roomAnnouncement.textContent = `${broadcastWord.textContent} ${reference}`;
+    roomAnnouncement.textContent = text.replace('\n', ' ') + ' ' + reference;
     setSelection(roomCues, button);
+    stageCue(button.dataset.roomCue);
+    takeCue();
     roomTransition?.cancel();
     if (!reducedMotion.matches && projectionContent.animate) {
       roomTransition = projectionContent.animate([
@@ -120,42 +120,131 @@
   blank.addEventListener('click', () => { blanked = !blanked; previewSlide(0); });
   previewSlide(0);
 
-  const broadcastLayouts = document.querySelectorAll('[data-broadcast-layout]');
-  const broadcastFrame = document.getElementById('broadcast-frame');
-  const broadcastCaption = document.getElementById('broadcast-caption');
-  const formatStatus = document.getElementById('format-status');
-  const layoutDescriptions = {
-    lower: 'The words sit over the camera feed.',
-    full: 'The words fill the broadcast frame.',
-    camera: 'The camera feed appears on its own.'
+  // Keep the staged cue separate from the stream. Blank conceals the last
+  // take and Resume restores it, even if a different cue is being prepared.
+  const byId = id => document.getElementById(id);
+  const dockDecks = document.querySelectorAll('[data-dock-deck]');
+  const dockSamples = {
+    scripture: [roomContent.scripture,
+      ['Let every thing that hath breath praise the LORD. Praise ye the LORD.', 'Psalm 150:6 · KJV'],
+      ['We love him, because he first loved us.', '1 John 4:19 · KJV']],
+    lyrics: [roomContent.lyrics,
+      ['That saved a wretch like me', 'Amazing Grace · Verse 1'],
+      ['I once was lost, but now am found', 'Amazing Grace · Verse 1']],
+    slides: [roomContent.slides,
+      ['Prayer meeting · Wednesday, 6 pm', 'This week'],
+      ['See you next Sunday.', 'Closing slide']]
   };
-
+  const broadcastLayouts = document.querySelectorAll('[data-broadcast-layout]');
+  const broadcastFrame = byId('broadcast-frame');
+  const broadcastCaption = byId('broadcast-caption');
+  const camera = document.querySelector('[data-broadcast-layout="camera"]');
+  let previewDeck = 'scripture';
+  let position = 0;
+  let shape = 'lower';
+  let cameraOnly = false;
   let broadcastTransition;
-  broadcastLayouts.forEach(button => button.addEventListener('click', () => {
-    const layout = button.dataset.broadcastLayout;
-    const previousLayout = broadcastFrame.dataset.layout;
-    if (layout === previousLayout) return;
-    const animate = !reducedMotion.matches && broadcastCaption.animate;
-    const before = animate ? broadcastCaption.getBoundingClientRect() : null;
+
+  function cue() { return dockSamples[previewDeck][position]; }
+  function stageCue(deck, index = 0) {
+    previewDeck = deck;
+    const count = dockSamples[deck].length;
+    position = (index + count) % count;
+    setSelection(dockDecks, document.querySelector('[data-dock-deck="' + deck + '"]'));
+    const [words, title] = cue();
+    byId('dock-words').textContent = words.replace('\n', ' ');
+    byId('dock-title').textContent = title;
+    byId('dock-count').textContent = (position + 1) + ' / ' + count;
+  }
+  function showBroadcast(animate = true) {
+    const previous = broadcastFrame.dataset.layout;
+    const layout = cameraOnly ? 'camera' : shape;
+    const clear = byId('dock-surface').value === 'clear';
     broadcastTransition?.cancel();
     broadcastFrame.dataset.layout = layout;
-    broadcastCaption.setAttribute('aria-hidden', String(layout === 'camera'));
-    formatStatus.textContent = layoutDescriptions[layout];
-    setSelection(broadcastLayouts, button);
-    if (!animate || layout === 'camera') return;
-
-    const after = broadcastCaption.getBoundingClientRect();
-    const start = previousLayout === 'camera'
-      ? { opacity: .15, transform: 'translateY(12px)' }
-      : {
-          opacity: .55,
-          transform: `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${before.width / after.width}, ${before.height / after.height})`
-        };
-    broadcastTransition = broadcastCaption.animate([start, { opacity: 1, transform: 'none' }], {
-      duration: 420,
-      easing: 'cubic-bezier(.22, .72, .22, 1)'
-    });
+    broadcastFrame.dataset.surface = clear ? 'clear' : 'solid';
+    broadcastCaption.setAttribute('aria-hidden', String(cameraOnly));
+    camera.textContent = cameraOnly ? 'Resume' : 'Blank';
+    for (const button of broadcastLayouts) {
+      const selected = button === camera ? cameraOnly : button.dataset.broadcastLayout === shape;
+      button.setAttribute('aria-pressed', String(selected));
+    }
+    byId('format-status').textContent = cameraOnly ? 'Camera only · Resume to restore the last cue' :
+      [broadcastReference.textContent, shape === 'full' ? 'Full screen' : 'Lower third', clear ? 'Clear' : 'Solid'].join(' · ');
+    if (!animate || cameraOnly || reducedMotion.matches) return;
+    broadcastTransition = broadcastCaption.animate?.([
+      { opacity: .25, transform: previous === 'full' ? 'scale(.97)' : 'translateY(10px)' },
+      { opacity: 1, transform: 'none' }
+    ], { duration: 330, easing: 'cubic-bezier(.22,.72,.22,1)' });
+  }
+  function takeCue() {
+    const [words, title] = cue();
+    broadcastWord.textContent = words.replace('\n', ' ');
+    broadcastReference.textContent = title;
+    cameraOnly = false;
+    showBroadcast();
+  }
+  dockDecks.forEach(button => button.addEventListener('click', () => stageCue(button.dataset.dockDeck)));
+  byId('dock-back').addEventListener('click', () => stageCue(previewDeck, position - 1));
+  byId('dock-next').addEventListener('click', () => stageCue(previewDeck, position + 1));
+  byId('dock-take').addEventListener('click', takeCue);
+  byId('dock-surface').addEventListener('change', () => showBroadcast());
+  broadcastLayouts.forEach(button => button.addEventListener('click', () => {
+    if (button === camera) cameraOnly = !cameraOnly;
+    else shape = button.dataset.broadcastLayout;
+    showBroadcast();
   }));
+  stageCue('scripture');
+  showBroadcast(false);
+
+  // These are short, fixed examples. No operator state, media or permissions.
+  const examples = document.querySelectorAll('[data-studio]');
+  const studio = document.querySelector('.studio-stage');
+  examples.forEach(button => button.addEventListener('click', () => {
+    const selected = button.dataset.studio;
+    studio.dataset.feature = selected;
+    setSelection(examples, button);
+    for (const item of examples) {
+      const feature = item.dataset.studio;
+      byId(feature + '-tools').hidden = byId(feature + '-sample').hidden = selected !== feature;
+    }
+  }));
+
+  function updateReference() {
+    const sample = byId('reference-sample');
+    const size = byId('ref-size').value;
+    byId('ref-size-value').value = size + '%';
+    sample.style.setProperty('--ref-height', size);
+    sample.dataset.position = byId('ref-place').value;
+    sample.style.setProperty('--ref-color', byId('ref-ink').value);
+    sample.style.setProperty('--version-color', byId('ref-version').value);
+  }
+  function updateTag() {
+    const size = byId('tag-size').value;
+    byId('tag-size-value').value = size + '%';
+    byId('tag-sample').style.setProperty('--tag-factor', Number(size) / 100);
+    byId('tag-sample').dataset.position = byId('tag-place').value;
+  }
+  byId('reference-tools').addEventListener('input', updateReference);
+  byId('tag-tools').addEventListener('input', updateTag);
+  updateReference();
+  updateTag();
+
+  const verse = ['Amazing grace, how sweet the sound', 'That saved a wretch like me',
+    'I once was lost, but now am found', 'Was blind, but now I see.'];
+  let songPage = 0;
+  function renderSong(page) {
+    const limit = Number(byId('song-lines').value);
+    const total = Math.ceil(verse.length / limit);
+    songPage = page % total;
+    byId('song-sample').querySelector('strong').textContent =
+      verse.slice(songPage * limit, (songPage + 1) * limit).join('\n');
+    byId('song-page').textContent = 'Slide ' + (songPage + 1) + ' of ' + total;
+    byId('song-next').disabled = total === 1;
+  }
+  byId('song-lines').addEventListener('change', () => renderSong(0));
+  byId('song-next').addEventListener('click', () => renderSong(songPage + 1));
+  renderSong(0);
 
   const chapterElements = document.querySelectorAll('[data-chapter-reveal]');
   if ('IntersectionObserver' in window) {
@@ -246,7 +335,7 @@
 /* A reference on Output can open the exact edition without taking over the projection. */
 (()=>{
   function revealCredit(){
-    if(!['#bible-credits','#credit-nlt','#credit-niv'].includes(location.hash))return;
+    if(!['#bible-credits','#credit-nlt','#credit-niv','#credit-ena'].includes(location.hash))return;
     document.getElementById('bible-credits').open=true;
     document.getElementById(location.hash.slice(1)).scrollIntoView({behavior:'instant'});
   }

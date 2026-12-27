@@ -64,8 +64,19 @@
    wrap:pick(raw.wrap,['flow','lines'],'balance'),
    edge:raw.edge==='top'?'top':'bottom',
    slideInset:measure(raw.slideInset,2,0,24),slideScale:measure(raw.slideScale,100,10,100),
+   referenceScale:measure(raw.referenceScale,140,75,200),
    slideOpacity:measure(raw.slideOpacity,90,0,100),showLabel:typeof raw.showLabel==='boolean'?raw.showLabel:null,
    tagInset:measure(raw.tagInset,3,0,24),tagOpacity:measure(raw.tagOpacity,85,0,100),tagEdge:raw.tagEdge==='top'?'top':'bottom'};
+ }
+ // Bible references follow the theme's base label size, independent of verse and panel scaling.
+ function caption(state,slide,theme,settings,band){
+  const scripture=!!(state.scripture||slide?.scriptureRef||slide?.isScripture);
+  const translation=slide?.scriptureRef?.translation;
+  const version=state.scripture?.versionName||(['nlt:NLT','api:NIV'].includes(translation)?translation.split(':')[1]:'');
+  const text=[slide?.label,version].filter(Boolean).join(' • ');
+  const base=Math.max(1.5,Math.min(5,Number(theme.labelSize)||3));
+  const scale=scripture?settings.referenceScale/100:band?Math.max(.3,settings.slideScale/100):1;
+  return {text,scripture,base,size:base*scale,visible:!!text&&(settings.showLabel??(theme.showLabel!==false))};
  }
  function displayLayout(state,{broadcast=false,overlay=false}={}){
   if(displayLayouts.includes(state.outputLayout))return state.outputLayout;
@@ -98,5 +109,5 @@
   }
   return pages.concat(text);
  }
- const api={tagStyles,tagSizes,placeTag,strongsPages,panel,route,look,normalise,tag,notice,presets,outputUrl,displayLayouts,displayLayout,lowerThirdSettings};if(typeof module!=='undefined')module.exports=api;else scope.KOGGStream=api;
+ const api={caption,tagStyles,tagSizes,placeTag,strongsPages,panel,route,look,normalise,tag,notice,presets,outputUrl,displayLayouts,displayLayout,lowerThirdSettings};if(typeof module!=='undefined')module.exports=api;else scope.KOGGStream=api;
 })(typeof window!=='undefined'?window:globalThis);

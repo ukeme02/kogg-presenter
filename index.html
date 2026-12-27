@@ -434,7 +434,7 @@
             <option value="center">Center</option>
             <option value="left">Left</option><option value="right">Right</option>
           </select>
-        </label><label>Vertical position<select id="themeVertical"><option value="center">Middle</option><option value="top">Top</option><option value="bottom">Bottom</option></select></label><label>Line spacing<input id="themeLineHeight" type="number" min="1" max="2" step="0.05"></label><label>Side margin (%)<input id="themeMargin" type="number" min="2" max="18" step="1"></label><label>Letter spacing (em)<input id="themeSpacing" type="number" min="0" max="0.15" step="0.01"></label><label>Reference size (% of screen)<input id="themeLabelSize" type="number" min="1.5" max="5" step="0.25"></label><label><input id="themeShowLabel" type="checkbox"> Show Scripture reference / slide label</label></div></div>
+        </label><label>Vertical position<select id="themeVertical"><option value="center">Middle</option><option value="top">Top</option><option value="bottom">Bottom</option></select></label><label>Line spacing<input id="themeLineHeight" type="number" min="1" max="2" step="0.05"></label><label>Side margin (%)<input id="themeMargin" type="number" min="2" max="18" step="1"></label><label>Letter spacing (em)<input id="themeSpacing" type="number" min="0" max="0.15" step="0.01"></label><label>Base label size (% of screen)<input id="themeLabelSize" type="number" min="1.5" max="5" step="0.25"></label><label><input id="themeShowLabel" type="checkbox"> Show slide labels by default</label></div></div>
           <div id="theme-page-logo" class="theme-studio-page" role="tabpanel" aria-labelledby="theme-tab-logo" hidden><h3>Your church on screen.</h3><p class="hint">Choose a KOGG mark or upload yours. Sending the logo replaces the current output.</p><div class="theme-field-grid logo-picker"><label>Logo<select id="logoStyle"><option value="combination">KOGG · Combination</option><option value="wordmark">KOGG · Wordmark</option><option value="mark">KOGG · Mark only</option><option value="custom">My uploaded logo</option></select></label><label>Custom logo<input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><button id="btnPreviewLogo">Send logo to output</button><button id="btnLogoClear">Remove upload</button></div><div hidden><button id="btnLogoCombination">Combination</button><button id="btnLogoWordmark">Wordmark</button><button id="btnLogoMark">Mark</button><button id="btnCycleLogo">Next style</button></div>
 <div id="logoPreview" hidden></div><p id="logoStatus" class="hint" role="status"></p></div>
         </div>
@@ -746,6 +746,10 @@
       <label>Word wrapping<select id="displayWrap"><option value="balance">Balanced</option><option value="lines">Keep line breaks</option><option value="flow">Reflow as paragraph</option></select></label>
       <label>Alignment<select id="displayAlign"><option value="theme">Use theme</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
     </div>
+    <label class="display-check"><input id="displayShowReference" type="checkbox" checked> Show slide labels</label>
+    <label class="display-range" for="displayReferenceScale">Scripture reference size <output id="displayReferenceScaleValue" for="displayReferenceScale">140%</output>
+      <input id="displayReferenceScale" type="range" min="75" max="200" step="5" value="140" title="Relative to the theme’s label size. Verse text stays the same size.">
+    </label>
   </fieldset>
   <fieldset class="display-controls">
     <legend>Lower third</legend>
@@ -771,7 +775,6 @@
       <label>Panel<input type="color" id="displayPanelColor"></label>
       <label>Accent<input type="color" id="displayAccent"></label>
     </div>
-    <label class="display-check"><input id="displayShowReference" type="checkbox" checked> Show slide reference</label>
   </fieldset>
   <div class="layout-memory"><button type="button" id="saveDisplayLook">Save look</button><button type="button" id="loadDisplayLook">Recall</button><button type="button" id="resetDisplayLook">Reset</button></div>
   <details id="displayTagControls" class="display-graphics">

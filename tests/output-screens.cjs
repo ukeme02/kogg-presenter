@@ -18,3 +18,10 @@ function operatorContext(settings){return vm.createContext({LS:{get:(key,fallbac
 test('operator auto-detect prefers an external display over an internal one',()=>{const ctx=operatorContext({});vm.runInContext(operatorBlock,ctx);const details={currentScreen:{left:0,top:0},screens:[{left:0,top:0},{left:1920,top:0,isInternal:true},{left:3840,top:0,isInternal:false}]};assert.deepEqual(ctx.pickPreferredScreen(ctx.outputOtherScreens(details)),{left:3840,top:0,isInternal:false});});
 test('operator remembers a screen the operator chose and keeps using it',()=>{const ctx=operatorContext({outputScreen:{left:3840,top:0}});vm.runInContext(operatorBlock,ctx);const details={currentScreen:{left:0,top:0},screens:[{left:0,top:0},{left:1920,top:0,isInternal:false},{left:3840,top:0}]};assert.deepEqual(ctx.pickPreferredScreen(ctx.outputOtherScreens(details)),{left:3840,top:0});});
 test('a remembered screen that is gone falls back to auto-detect',()=>{const ctx=operatorContext({outputScreen:{left:9999,top:0}});vm.runInContext(operatorBlock,ctx);const details={currentScreen:{left:0,top:0},screens:[{left:0,top:0},{left:1920,top:0,isInternal:false}]};assert.deepEqual(ctx.pickPreferredScreen(ctx.outputOtherScreens(details)),{left:1920,top:0,isInternal:false});});
+
+test('following scripture credits does not request fullscreen or move the projector',async()=>{
+ const b=boot();let fullscreen=false;
+ b.context.document.documentElement.requestFullscreen=async()=>{fullscreen=true;};
+ await b.handlers.click({target:{closest:selector=>selector==='#slideLabel a'}});
+ assert.equal(b.requests(),0);assert.equal(b.moves.length,0);assert.equal(fullscreen,false);
+});

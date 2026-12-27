@@ -242,3 +242,15 @@
   document.getElementById('shot-close').addEventListener('click', () => viewer.close());
   viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
 })();
+
+/* A reference on Output can open the exact edition without taking over the projection. */
+(()=>{
+  function revealCredit(){
+    if(!['#bible-credits','#credit-nlt','#credit-niv'].includes(location.hash))return;
+    document.getElementById('bible-credits').open=true;
+    document.getElementById(location.hash.slice(1)).scrollIntoView({behavior:'instant'});
+  }
+  window.addEventListener('hashchange',revealCredit);
+  window.addEventListener('load',revealCredit);
+  revealCredit();
+})();

@@ -2,6 +2,12 @@
 (function(scope){'use strict';
  const PREFIX='cp_nlt_view:',LIMIT=500;
  function edition(translation){return translation==='nlt:NLT'?'NLT':translation==='api:NIV'?'NIV':null;}
+ // The same citation works from the hosted app, offline shell, Windows and OBS renderer.
+ function creditUrl(abbr,location){
+  const root=location?.protocol==='https:'?new URL('landing.html',location.href):new URL('https://kogg-presenter.pages.dev/landing');
+  root.hash='credit-'+abbr.toLowerCase();
+  return root.href;
+ }
  function endpoint(location){return location?.protocol==='https:'&&/^(?:[a-z0-9-]+\.)?kogg-presenter\.pages\.dev$/.test(location.hostname)?'/api/scripture':'https://kogg-presenter.pages.dev/api/scripture';}
  function current(slide,now=Date.now()){return !!slide?.license&&Number.isFinite(slide.license.expiresAt)&&slide.license.expiresAt>now&&slide.license.expiresAt<=now+30*86400000&&!!slide.license.report&&!!slide.license.copyright;}
  function portable(value){
@@ -37,6 +43,6 @@
   }
   return {view,flush,stop(){stopped=true;clearTimer(timer);},pending:()=>entries().length};
  }
- const api={endpoint,current,portable,create,edition};
+ const api={endpoint,current,portable,create,edition,creditUrl};
  if(typeof module!=='undefined')module.exports=api;else scope.KOGGLicensed=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -70,3 +70,20 @@ test('custom tags preserve design, restrict extreme settings and keep old tag da
  const tag=M.look({x:-5,y:101,scale:800});assert.deepEqual([tag.x,tag.y,tag.scale],[0,100,300]);
  assert.equal(M.look({scale:0}).scale,10);assert.equal(M.look({x:null}).x,undefined);
 });
+
+test('reference scale stays independent of lower-third size and ordinary captions',()=>{
+ const slide={label:'John 3:16'},live={scripture:{versionName:'KJV'}},theme={labelSize:3};
+ const compact=M.lowerThirdSettings({slideScale:10});
+ assert.equal(compact.referenceScale,140);
+ const full=M.caption(live,slide,theme,compact,false);
+ assert.equal(full.text,'John 3:16 • KJV');
+ assert.ok(Math.abs(full.size-4.2)<.001);
+ assert.equal(M.caption(live,slide,theme,compact,true).size,full.size);
+ assert.equal(M.caption({},{...slide,isScripture:true},theme,compact,true).size,full.size);
+ assert.equal(M.caption({},slide,theme,compact,false).size,3);
+ assert.equal(M.caption(live,slide,theme,{...compact,showLabel:false},false).visible,false);
+ assert.equal(M.caption(live,slide,{...theme,showLabel:false},{...compact,showLabel:true},true).visible,true);
+ assert.equal(M.lowerThirdSettings({referenceScale:-50}).referenceScale,75);
+ assert.equal(M.lowerThirdSettings({referenceScale:'300'}).referenceScale,200);
+ assert.equal(M.lowerThirdSettings({referenceScale:'bad'}).referenceScale,140);
+});

@@ -203,3 +203,20 @@ body:is(.output-lower,.broadcast-lower) #scriptureCredit{position:fixed}
 body:is(.output-lower,.broadcast-lower) #slideLabel{font-weight:750;padding-bottom:max(.4vh,calc(1.25vh * var(--lower-slide-scale,1)))}
 body.output-lower:not(.output-slide){--lower-extra:0px}
 @media(prefers-reduced-motion:reduce){#lowerThird.lt-animate #ltBox{animation:none}}
+
+/* Only the lettering gets an edge. Transparent feeds stay clear behind it. */
+body.output-slide #slideLabel.scripture-reference{
+  opacity:1;
+  font-weight:850;
+  line-height:1.12;
+  letter-spacing:.008em;
+  paint-order:stroke fill;
+  -webkit-text-stroke:.055em var(--reference-edge,#000b);
+  text-shadow:0 .035em .12em var(--reference-edge,#000b);
+}
+body.output-slide:is(.broadcast-lower,.output-lower) #slideLabel.scripture-reference{
+  padding-block:.12em .22em;
+}
+#slideLabel a{color:inherit;text-decoration:none;cursor:pointer}
+#slideLabel a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.12em}
+body.output-slide:not(.output-lower,.broadcast-lower) #slideLabel.scripture-reference{left:5vw;right:5vw}

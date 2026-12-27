@@ -94,3 +94,13 @@ test('NIV references survive Sync and rehearsal while licensed text and tokens s
  for(const out of [L.portable(data),Library.validate(data)]){assert.equal(out.service[0].slides[0].text,'');assert.equal(out.service[0].slides[0].scriptureRef.translation,'api:NIV');assert.doesNotMatch(JSON.stringify(out),/Licensed words|fixture|signature/);}
  const result=require('../js/rehearsal.js').prepare(data.service,[{id:'t1'}],'t1');assert.match(result.frames[0].slide.text,/NIV passage loads online/);assert.doesNotMatch(JSON.stringify(result),/Licensed words/);
 });
+
+test('connected edition codes link to publisher credits from both the web and the local renderer',()=>{
+ const landing=fs.readFileSync('landing.html','utf8');
+ for(const abbr of ['NLT','NIV']){
+  const hash='#credit-'+abbr.toLowerCase();
+  assert.ok(landing.includes('id="'+hash.slice(1)+'"'));
+  assert.equal(L.creditUrl(abbr,new URL('https://example.org/display.html?preview=1')),'https://example.org/landing.html'+hash);
+  assert.equal(L.creditUrl(abbr,new URL('http://127.0.0.1:8768/display.html')),'https://kogg-presenter.pages.dev/landing'+hash);
+ }
+});

@@ -53,10 +53,11 @@
  const displayControls={
   slideInset:'displaySlideInset',slideScale:'displaySlideScale',slideOpacity:'displaySlideOpacity',
   tagInset:'displayTagInset',tagOpacity:'displayTagOpacity',tagEdge:'displayTagEdge',showLabel:'displayShowReference',
+  referenceScale:'displayReferenceScale',
   width:'displayWidth',anchor:'displayAnchor',edge:'displayEdge',align:'displayAlign',wrap:'displayWrap',
   panelColor:'displayPanelColor',accent:'displayAccent',panelOpacity:'displayPanelOpacity'
  };
- const sliders=new Set(['slideInset','slideScale','slideOpacity','tagInset','tagOpacity','width','panelOpacity']);
+ const sliders=new Set(['referenceScale','slideInset','slideScale','slideOpacity','tagInset','tagOpacity','width','panelOpacity']);
  const looks=document.querySelectorAll('[data-panel-look]');
  const monitor=$('displayPreview'),canvas=$('displayCanvas'),draft=$('displayDraft');
  const lookKey='cp_output_look';
@@ -83,7 +84,7 @@
   if(!layoutDialog.open||!monitor.contentWindow?.renderLayoutPreview)return;
   const source=live.mode==='normal'&&live.slides?.[live.index];
   const sample=!source||source.media;
-  const slide=sample?{text:'The Lord is my shepherd; I shall not want.',label:'Psalm 23:1'}:source;
+  const slide=sample?{text:'The Lord is my shepherd; I shall not want.',label:'Psalm 23:1',isScripture:true}:source;
   const view={...live,...edits,mode:'normal',strongsShowing:!sample&&live.strongsShowing,slides:[slide],index:0};
   if(live.textHighlight)view.textHighlight=live.textHighlight.index===live.index?{...live.textHighlight,index:0}:null;
   if(live.mode==='blank'){view.lowerThird=null;view.alert=null;}
@@ -107,6 +108,7 @@
    else $(id).value=String(settings[key]);
    if(sliders.has(key))refreshInsetLabel(id);
   }
+  $('displayReferenceScale').disabled=!$('displayShowReference').checked;
   $('displayApply').hidden=!draft.checked;
   $('displayDirect').hidden=draft.checked;
   $('displayTagControls').hidden=draft.checked;

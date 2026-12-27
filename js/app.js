@@ -368,15 +368,21 @@ function renderVerseDots() {
   }).join('');
   renderLiveText();
 }
+function editionLink(edition,notice){
+  const url=window.KOGGLicensed.creditUrl(edition,location);
+  return '<a class="edition-credit" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" title="'+esc(notice)+'">'+esc(edition)+'</a>';
+}
 function renderLiveText() {
   const box = $('liveText');
   const slide = live.slides?.[live.index];
   if (live.mode !== 'normal' || !slide) { box.textContent = live.mode === 'blank' ? 'Screen blank' : live.mode === 'logo' ? 'Logo on screen' : 'No slide on screen'; return; }
+  const edition=slide.license&&window.KOGGLicensed.edition(slide.scriptureRef?.translation);
+  const citation=edition?' • '+editionLink(edition,slide.license.copyright):'';
   const currentBook = live.scripture?.translation===loadedBibleFile && liveRef && bible?.books[liveRef.bookIdx];
   const prefix = currentBook ? `${currentBook.name} ${liveRef.ch}:` : '';
   const projectedVerse = prefix && slide.label?.startsWith(prefix) ? Number(slide.label.slice(prefix.length)) : 0;
   if (!projectedVerse || !liveRef || projectedVerse < liveRef.vFrom || projectedVerse > liveRef.vTo) {
-    box.innerHTML = `<div class="live-ref">${esc(slide.label || '')}</div><div style="white-space:pre-wrap">${esc(stripStrongs(slide.text))}</div>${slide.license?'<small>'+esc(slide.license.copyright)+'</small>':''}`;
+    box.innerHTML = `<div class="live-ref">${esc(slide.label || '')}${citation}</div><div style="white-space:pre-wrap">${esc(stripStrongs(slide.text))}</div>${slide.license&&!edition?'<small>'+esc(slide.license.copyright)+'</small>':''}`;
     return;
   }
   const previewRef = {...liveRef, vFrom:projectedVerse, vTo:projectedVerse};
@@ -417,7 +423,7 @@ function renderLiveText() {
       (page+1<pages.length?button(page+1,'Next part'):'')+button(-1,'Back to verse')+'</div>'+
       (extra?'<details><summary>Study notes</summary>'+esc(extra)+'</details>':'')+'</section>';
   }
-  box.innerHTML = `<div class="live-ref">${esc(ref)}${nums ? '<span class="lt-tip">tap a word number → its meaning takes the screen</span>' : ''}${liveOnProjector}</div>${parts.join(' ')}${slide.license?'<small>'+esc(slide.license.copyright)+'</small>':''}`;
+  box.innerHTML = `<div class="live-ref">${esc(ref)}${citation}${nums ? '<span class="lt-tip">tap a word number → its meaning takes the screen</span>' : ''}${liveOnProjector}</div>${parts.join(' ')}${slide.license&&!edition?'<small>'+esc(slide.license.copyright)+'</small>':''}`;
   refreshBookmarkButton();
 }
 
@@ -1493,7 +1499,7 @@ function reportLicensedResults(refs,box){
   const groups=new Map(),credits=new Set();
   for(const r of refs){const license=window.KOGGBibles.chapterLicense(bible,r.bookIdx,r.ch);if(!license||license.expiresAt<=Date.now())continue;const key=r.bookIdx+':'+r.ch;const group=groups.get(key)||{license,verses:[]};group.verses.push(r.vFrom);groups.set(key,group);credits.add(license.copyright);}
   for(const [label,g] of groups)licensedSearchReporter?.view({mode:'normal',index:0,slides:[{label,text:g.verses.join(','),license:g.license}]});
-  if(credits.size)box.innerHTML+='<small class="hint">'+esc([...credits].join(' ')+' • Scripture via API.Bible')+'</small>';
+  if(credits.size)box.innerHTML+='<small class="hint">'+editionLink(window.KOGGBibles.managedEdition(bible),[...credits].join(' '))+' · <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a></small>';
 }
 function renderBibleSearch() {
   const q = $('bibleSearch').value;
@@ -1705,8 +1711,12 @@ function fitProjectorPreview(box,theme=box._previewTheme||outputPreviewTheme()){
  const lower=box.classList.contains('preview-output-lower')||box.classList.contains('preview-broadcast-lower');
  const tag=box.querySelector('.preview-tag'),alertHeight=box.querySelector('.preview-alert')?.offsetHeight||0;
  const placed=tag&&box._tagLook&&window.KOGGStream.placeTag(tag,box._tagLook,box._tagSettings,box.clientWidth,box.clientHeight,alertHeight);
+ const label=box.querySelector('.preview-caption');
+ if(label&&box._referenceSize){
+  label.style.fontSize=box.clientHeight*box._referenceSize/100+'px';
+  if(label.offsetHeight>box.clientHeight*.08)label.style.fontSize=Math.max(1,parseFloat(label.style.fontSize)*box.clientHeight*.08/label.offsetHeight)+'px';
+ }
  if(lower){
-  const label=box.querySelector('.preview-caption');
   box.style.setProperty('--preview-lower-clearance',((placed&&!placed.atTop)?placed.clearance:alertHeight)+'px');
   box.style.setProperty('--preview-label-clearance',label?`calc(${label.offsetHeight}px + .5%)`:'0px');
  }
@@ -1722,7 +1732,10 @@ function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,fal
  const clear=layout!=='full-background';
  const lower=layout.startsWith('lower-')||layout==='broadcast-lower';
  const placement=window.KOGGStream?.lowerThirdSettings(state.lowerThirdSettings);
- const showLabel=lower?(placement?.showLabel??(theme.showLabel!==false)):theme.showLabel!==false;
+ const caption=window.KOGGStream.caption(state,slide,theme,placement,lower);
+ const edition=slide?.license&&window.KOGGLicensed.edition(slide.scriptureRef?.translation);
+ const label=caption.visible?caption.text:edition;
+ box._referenceSize=caption.scripture?(caption.visible?caption.size:2):0;
  if(placement){
   const panel=window.KOGGStream.panel(placement,layout);
   box._panelWidth=(panel.width-6)/100;
@@ -1756,7 +1769,7 @@ function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,fal
  const tagAttrs=tagLook?` data-style="${tagLook.style}" data-position="${tagLook.position}" data-size="${tagLook.size}" data-edge="${placement.tagEdge}" data-inset="${placement.tagInset}" style="--lt-accent:${tagLook.accent};--preview-tag-inset:${placement.tagInset}%"`:'';
  if(!clear&&(!visible||slide?.media))box.style.background='#000';
  if(state.mode==='logo')html='<img class="preview-logo" src="icons/kogg-symbol-white.svg" alt="KOGG logo">';
- const markup='<div class="preview-content"><div class="preview-words">'+(visible?html:'')+'</div></div>'+(visible&&slide?.label&&!slide.media&&showLabel?'<small class="preview-caption">'+esc(slide.label)+'</small>':'')+
+ const markup='<div class="preview-content"><div class="preview-words">'+(visible?html:'')+'</div></div>'+(visible&&slide&&!slide.media&&label?'<small class="preview-caption'+(caption.scripture?' scripture-reference':'')+'">'+esc(label)+'</small>':'')+
  (visible&&state.lowerThird?.on?'<div class="preview-tag air-tag"'+tagAttrs+'><b>'+esc(state.lowerThird.l1)+'</b><small>'+esc(state.lowerThird.l2||'')+'</small></div>':'')+
  (visible&&state.alert?.on?'<div class="preview-alert"><div class="preview-alert-track'+(state.alert.motion==='static'?'':' moving')+'" style="--alert-duration:'+Math.max(15,Math.min(90,Number(state.alert.duration)||30))+'s"><span>'+esc(state.alert.text)+'</span>'+(state.alert.motion==='static'?'':'<span aria-hidden="true">'+esc(state.alert.text)+'</span>')+'</div></div>':'');
  if(box._koggPreviewMarkup!==markup){box.innerHTML=markup;box._koggPreviewMarkup=markup;}
@@ -2175,7 +2188,7 @@ $('serviceList').addEventListener('click', e => {
   renderService();
 });
 function serviceFrame(item){return {themeId:themes.some(t=>t.id===item.themeId)?item.themeId:currentThemeId,lyricsSession:item.lyricsSession||null,lyricsKey:item.type==='song'?(item.lyricsKey||'service:'+item.id):null,lyricsLayout:item.type==='song'?LY.layout(item.lyricsLayout):'full',itemId:item.id};}
-function presentServiceItems(items,startItem=0){const slides=[],frames=[];let startIndex=0;for(const [i,item] of items.entries()){if(i===startItem)startIndex=slides.length;for(const slide of item.slides){slides.push(slide);frames.push(serviceFrame(item));}}if(!slides.length||startIndex>=slides.length)return false;return pushLive({mode:'normal',slides,index:startIndex,title:items.length===1?items[0].title:'Service',...frames[startIndex],serviceFrames:frames});}
+function presentServiceItems(items,startItem=0){const slides=[],frames=[];let startIndex=0;for(const [i,item] of items.entries()){if(i===startItem)startIndex=slides.length;for(const slide of item.slides){slides.push(item.type==='scripture'?{...slide,isScripture:true}:slide);frames.push(serviceFrame(item));}}if(!slides.length||startIndex>=slides.length)return false;return pushLive({mode:'normal',slides,index:startIndex,title:items.length===1?items[0].title:'Service',...frames[startIndex],serviceFrames:frames});}
 function showLiveSlide(index){if(live.mode!=='normal'||!Number.isInteger(index)||index<0||index>=live.slides.length)return false;const frame=live.serviceFrames?.[index];return pushLive({index,...(frame?{...frame,themeId:themes.some(t=>t.id===frame.themeId)?frame.themeId:currentThemeId}:{}),strongsShowing:false,strongsCard:null,highlight:null});}
 function advanceLiveSlide(dir){return showLiveSlide(live.index+dir);}
 $('btnLiveService').addEventListener('click',()=>{if(!service.length){alert('Service is empty.');return;}presentServiceItems(service);});
@@ -4014,8 +4027,8 @@ async function renderExtraBibles(){
     const details=[b.language || b.name,b.bytes ? (b.bytes/1000000).toFixed(1)+' MB' : '',saved===true?'Saved offline':saved===null?'Offline storage unavailable':'Not saved on this device',b.license || ''].filter(Boolean).join(' · ');
     return `<div class="bible-download-item"><button class="bible-menu-row" data-bible-file="${esc(b.file)}" ${extraBibleBusy?'disabled':''}><span class="bible-menu-copy"><b>${esc(b.short || b.name)}</b><small>${esc(details)}</small></span><span class="bible-menu-badge">${saved===true?'Open':'Download ↓'}</span></button>${saved===true?`<button class="bible-download-remove" data-bible-remove="${esc(b.file)}" ${extraBibleBusy||active?'disabled':''} aria-label="Remove ${esc(b.name)} download" title="${active?'Switch to another Bible before removing this download':'Remove from this browser; saved schedules and current projection stay unchanged'}">${active?'In use':'Remove download'}</button>`:''}</div>`;
   }).join('');
-  const requested=(extraBibleCatalogue.requestedBibles || []).map(b=>`<div class="bible-menu-row bible-menu-pending"><span class="bible-menu-copy"><b>${esc(b.name)}</b><small>${esc(b.status || 'Access enquiry pending')}</small></span><span class="bible-menu-badge">${esc(b.badge || 'Pending')}</span></div>`).join('');
-  $('extraBibleButtons').innerHTML='<p><a href="community.html?upload=bible" target="_blank" rel="noopener">Upload a Bible to Community ↗</a></p><h3 class="bible-menu-heading">Optional Bible downloads</h3><p class="bible-download-note">Only the versions you choose use extra storage. Removing a download means reconnecting to use that edition again.</p>'+buttons+'<p><a href="data/bible-sources.txt" target="_blank" rel="noopener">Bible sources &amp; licences ↗</a></p><h3 class="bible-menu-heading">Other editions</h3>'+requested;
+  const requested=(extraBibleCatalogue.requestedBibles || []).filter(b=>b.name!=='Efik').map(b=>`<div class="bible-menu-row bible-menu-pending"><span class="bible-menu-copy"><b>${esc(b.name)}</b><small>${esc(b.status || 'Access enquiry pending')}</small></span><span class="bible-menu-badge">${esc(b.badge || 'Pending')}</span></div>`).join('');
+  $('extraBibleButtons').innerHTML='<p><a href="community.html?upload=bible" target="_blank" rel="noopener">Upload a Bible to Community ↗</a></p><a class="efik-online" href="https://www.bible.com/versions/2570" target="_blank" rel="noopener noreferrer"><b>Efik · Complete Bible ↗</b><small>Read ENA on Bible.com · Old and New Testaments · Reading only</small></a><h3 class="bible-menu-heading">Optional Bible downloads</h3><p class="bible-download-note">Only the versions you choose use extra storage. Removing a download means reconnecting to use that edition again.</p>'+buttons+'<p><a href="landing.html#bible-credits" target="_blank" rel="noopener">Bible sources &amp; licences ↗</a></p><h3 class="bible-menu-heading">Other editions</h3>'+requested;
   positionExtraBiblePanel();
 }
 $('btnMoreBibles').addEventListener('click',async()=>{

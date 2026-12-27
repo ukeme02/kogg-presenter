@@ -411,3 +411,12 @@ body main .stream-methods button[aria-pressed=true],.phone-methods button[aria-p
  .tag-tools{gap:6px}
  #tagDesigner .tag-tools :is(button,select){padding:8px;font-size:11px}
 }
+
+#themePreviewLabel,.preview-caption.scripture-reference{font-weight:850;line-height:1.12;letter-spacing:.008em}
+.preview-caption.scripture-reference{white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+#displayReferenceScale:disabled{opacity:.45}
+
+.edition-credit{color:inherit;text-underline-offset:.16em}
+#extraBiblePanel .efik-online{display:grid;gap:4px;padding:12px;margin:6px 0;background:var(--soft);border:1px solid var(--hairline);border-radius:11px;color:var(--accent2);font-size:13px;text-decoration:none}
+#extraBiblePanel .efik-online small{color:var(--muted);line-height:1.4}
+#extraBiblePanel .efik-online:is(:hover,:focus-visible){border-color:var(--accent)}

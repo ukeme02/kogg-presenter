@@ -175,7 +175,15 @@ function render(state) {
   const mediaOn=typeof window!=='undefined'&&window.KOGGMediaDisplay?.render(state,{overlaysOnly:OVERLAYS_ONLY})||false;
   const showSlide = !mediaOn && !OVERLAYS_ONLY && state.mode === 'normal' && state.slides.length > 0;
   const credit=typeof document!=='undefined'&&document.getElementById('scriptureCredit');
-  if(credit){const licence=state.slides?.[state.index]?.license;credit.hidden=!showSlide||!licence||!!state.strongsShowing;credit.textContent=credit.hidden?'':licence.copyright+' • Scripture via API.Bible';textEl.style.height=credit.hidden?'':'80vh';}
+  const activeSlide=state.slides?.[state.index];
+  const licence=activeSlide?.license;
+  const edition=licence&&window.KOGGLicensed?.edition(activeSlide.scriptureRef?.translation);
+  if(credit){
+    // Managed editions use the linked translation in the reference line (API.Bible §7).
+    // Preserve the supplied notice for any other license with different requirements.
+    credit.hidden=!showSlide||!licence||!!edition||!!state.strongsShowing;
+    credit.textContent=credit.hidden?'':licence.copyright;
+  }
   const card = !OVERLAYS_ONLY && state.mode === 'normal' && state.strongsShowing && state.strongsCard ? state.strongsCard : null;
   if(typeof document!=='undefined')document.body.classList.toggle('output-slide',showSlide&&!card);
   if(typeof document!=='undefined')document.body.classList.toggle('output-definition',!!card);
@@ -192,24 +200,62 @@ function render(state) {
       if(lowerSettings&&lowerSettings.align!=='theme')textEl.style.textAlign=lowerSettings.align;
       labelEl.style.textAlign=lowerSettings?.align==='theme'?'':lowerSettings?.align||'';
       if(slide.bullets)textEl.style.textAlign='left';   // always clean text — numbers live only in the operator preview
-      const versionName=state.scripture?.versionName||(['nlt:NLT','api:NIV'].includes(slide.scriptureRef?.translation)?slide.scriptureRef.translation.split(':')[1]:'');
-      labelEl.textContent = plain(slide.label) + (versionName?' • '+versionName:'');
-      const lowerScale=lower||layout==='broadcast-lower'?(lowerSettings?.slideScale??100)/100:1;
+      labelEl.style.translate='';
+      const band=lower||layout==='broadcast-lower';
+      const lowerScale=band?(lowerSettings?.slideScale??100)/100:1;
       if(lowerSettings){
-        const band=lower||layout==='broadcast-lower';
-        const showLabel=(band?(lowerSettings.showLabel??(t.showLabel!==false)):t.showLabel!==false)&&!!labelEl.textContent;
-        labelEl.style.fontSize=displayNumber(t.labelSize,3,1.5,5)*Math.max(.3,lowerScale)+'vh';
-        labelEl.style.display=showSlide&&showLabel?'':'none';
-        labelEl.style.visibility=showLabel?'visible':'hidden';
-        if(showLabel&&labelEl.offsetHeight>window.innerHeight*.08){
-          labelEl.style.fontSize=Math.max(1,parseFloat(labelEl.style.fontSize)*window.innerHeight*.08/labelEl.offsetHeight)+'vh';
+        const caption=window.KOGGStream.caption(state,slide,t,lowerSettings,band);
+        const showCaption=caption.visible||!!edition;
+        labelEl.textContent=plain(caption.text);
+        if(edition){
+          const link=document.createElement('a');
+          link.href=window.KOGGLicensed.creditUrl(edition,location);
+          link.target='_blank';link.rel='noopener noreferrer';
+          link.title=edition+' Bible credits';
+          link.textContent=edition;
+          labelEl.replaceChildren(caption.visible&&slide.label?plain(slide.label)+' • ':'',link);
+        }
+        labelEl.classList.toggle('scripture-reference',caption.scripture);
+        labelEl.style.display=showSlide&&showCaption?'':'none';
+        labelEl.style.visibility=showCaption?'visible':'hidden';
+        labelEl.style.fontSize=(caption.visible?caption.size:2)+'vh';
+
+        // The full-screen verse already has 4vh of bottom padding. Let a larger
+        // reference use that margin while the verse keeps its original fit area.
+        const fixedSlot=caption.scripture&&!band;
+        const slot=caption.base*1.25;
+        if(showCaption){
+          const maxHeight=window.innerHeight*(fixedSlot?Math.min(8,slot+3.5):8)/100;
+          if(labelEl.offsetHeight>maxHeight){
+            // Find the largest size that fits after wrapping, including translation names.
+            let low=0.5,high=caption.size;
+            for(let i=0;i<9;i++){
+              const size=(low+high)/2;
+              labelEl.style.fontSize=size+'vh';
+              if(labelEl.offsetHeight<=maxHeight)low=size;else high=size;
+            }
+            labelEl.style.fontSize=low+'vh';
+          }
+          if(caption.scripture){
+            const ink=getComputedStyle(labelEl).color?.match(/\d+/g);
+            const dark=ink&&(+ink[0]*.21+ink[1]*.72+ink[2]*.07)<130;
+            labelEl.style.setProperty?.('--reference-edge',dark?'#ffffffb3':'#000000b8');
+          }
         }
         const root=document.documentElement.style;
-        root?.setProperty?.('--lower-label-space',showLabel?`calc(${labelEl.offsetHeight || 0}px + 0.5vh)`:'0px');
+        const space=fixedSlot?slot+'vh':(labelEl.offsetHeight||0)+'px';
+        root?.setProperty?.('--lower-label-space',showCaption?'calc('+space+' + 0.5vh)':'0px');
         root?.setProperty?.('--lower-credit-space',credit&&!credit.hidden?`calc(${credit.offsetHeight || 0}px + 0.8vh)`:'0px');
-      }
+      }else labelEl.textContent=plain(slide.label||'');
       textEl.style.fontSize = t.fontSize * lowerScale + 'vh';
       fitText(false,t.fillScreen!==false,displayNumber(t.fontScale,1,.2,1),Math.max(2,8*lowerScale));
+      // Aim for the 5% projector safe area. Preserve the verse and any live graphics.
+      if(!band&&showSlide&&labelEl.style.display!=='none'&&labelEl.classList.contains?.('scripture-reference')){
+        const label=labelEl.getBoundingClientRect();
+        const gap=label.top-contentEl.getBoundingClientRect().bottom;
+        const lift=Math.min(label.bottom-window.innerHeight*.95,gap-window.innerHeight*.008);
+        if(lift>0)labelEl.style.translate='0 -'+lift+'px';
+      }
     }
   } else if (!OVERLAY) {
     applyBackdrops(state,clear);
@@ -418,7 +464,8 @@ async function enterOutputFullscreen() {
   catch { reportOutputFullscreen(); }
   finally { fullscreenPending=false; }
 }
-if (PROJECTOR) document.addEventListener('click', async () => {
+if (PROJECTOR) document.addEventListener('click', async event => {
+  if(event?.target?.closest?.('#slideLabel a'))return;
   if (document.fullscreenElement || duplicateOutput) return;
   // Calling during a click allows the browser to ask for screen permission.
   if (!managedOutput) await hookOutputScreens();

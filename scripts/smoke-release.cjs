@@ -333,6 +333,20 @@ async function smoke(directory) {
     await operator.locator('#quickGo').press('Enter');
     await output.waitForFunction(() => document.querySelector('#slideLabel').textContent.includes('John 3:16'));
     console.log('PASS full lyrics editor, physical keyboard, phone-size controls, and private edits');
+    await output.evaluate(()=>document.fonts.ready);
+    const verseMetrics=()=>output.evaluate(()=>['slideText','slideLabel'].map(id=>parseFloat(getComputedStyle(document.getElementById(id)).fontSize)));
+    const originalVerse=await verseMetrics();
+    await operator.locator('#btnDisplayLayout').click();
+    await operator.locator('#displayDraft').check();
+    await operator.locator('#displayReferenceScale').fill('175');
+    await operator.frameLocator('#displayPreview').locator('#slideLabel.scripture-reference').waitFor();
+    assert.deepEqual(await verseMetrics(),originalVerse);
+    await operator.locator('#displayApply').click();
+    await output.waitForFunction(size=>parseFloat(getComputedStyle(document.querySelector('#slideLabel')).fontSize)>size,originalVerse[1]);
+    const resizedVerse=await verseMetrics();
+    assert.equal(resizedVerse[0],originalVerse[0]);
+    assert.ok(await output.evaluate(()=>document.querySelector('#slideContent').getBoundingClientRect().bottom<=document.querySelector('#slideLabel').getBoundingClientRect().top));
+    console.log('PASS Scripture reference resizing preserves the verse and stays private until Apply');
 
     await operator.locator('[data-tab=stream]').click();
     for(const method of ['Capture','Browser','Plugin']){

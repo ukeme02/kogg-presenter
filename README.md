@@ -8,10 +8,10 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.2.11 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.11-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.2.12 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.12-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/setup#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
-- **[KOGG Presenter v191](https://github.com/ukeme02/kogg-presenter/releases/tag/v191)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
-- **[KOGG Connect 0.1.16 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.16-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
+- **[KOGG Presenter v192](https://github.com/ukeme02/kogg-presenter/releases/tag/v192)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
+- **[KOGG Connect 0.1.17 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.17-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
 The web ZIP needs HTTPS or localhost hosting; it is not a desktop installer. The OBS installer
@@ -291,6 +291,10 @@ Lyrics search checks saved songs first, then automatically searches the connecte
 
 ### Independent broadcast layout
 
+**Scripture reference size** in Display layout adjusts Bible references from 75% to 200% of the theme’s base label size. It starts at 140% and stays independent of the lower-third and verse size. Choose **Preview first** to check it before going live. NLT and NIV link directly to the publisher notices under **Bible credits**. Hiding slide labels leaves the edition code visible for licensed Scripture.
+
+Open **More Bibles → Efik · Complete Bible** to read the Bible Society of Nigeria’s ENA edition on Bible.com. The downloadable Efik Living New Testament covers Matthew to Revelation.
+
 Use **Display layout** beside **Output** to set the format for room displays and OBS, move the lower-third slide band, and edit a name tag. In **Stream → Feeds**, set the optional theme and layout defaults for a separate broadcast feed. Choose **Separate broadcast** as the source content in OBS to receive that feed. With the advanced bridge, copy the **Browser Source → Separate broadcast** URL and keep the local operator running.
 
 ### Phone remote
@@ -320,7 +324,7 @@ Use Scriptures, Lyrics or Slides to preview a cue, then select **Go live**. **Sh
 
 ## Service controls and Community uploads
 
-Open **Stream → Name tag → Create name tag** (or **Edit name tag** for a draft) or expand **Name tag** in **Display layout**. Choose a style and drag the label or either lower corner. Arrow keys nudge the selection. Use **Save draft** to leave Output untouched or **Show live** to take it on air. Install KOGG Connect 0.1.16 for the same placement in OBS.
+Open **Stream → Name tag → Create name tag** (or **Edit name tag** for a draft) or expand **Name tag** in **Display layout**. Choose a style and drag the label or either lower corner. Arrow keys nudge the selection. Use **Save draft** to leave Output untouched or **Show live** to take it on air. Install KOGG Connect 0.1.17 for the same placement in OBS.
 
 Online, the translation selector lists 15 additional Bible editions. Only the selected edition loads. Check **More Bibles** for offline status. Click the star beside any pinned passage to unpin it without recalling it. Voice control accepts direct commands and complete passages such as “John chapter three verses sixteen through eighteen”. Use phone Speak and review the match before tapping **Go live**.
 

@@ -741,7 +741,9 @@ test('Bible menu inspects cache without fetching optional text and reports clear
  assert.deepEqual(calls,['data/content-catalog.json']);
  assert.match(elements.get('extraBibleButtons').innerHTML,/Not saved on this device/);
  assert.doesNotMatch(elements.get('extraBibleButtons').innerHTML,/Saved offline/);
- assert.match(elements.get('extraBibleButtons').innerHTML,/Full Bible located/);
+ assert.ok(elements.get('extraBibleButtons').innerHTML.includes('href="https://www.bible.com/versions/2570"'));
+ assert.match(elements.get('extraBibleButtons').innerHTML,/Read ENA on Bible.com.*Reading only/);
+ assert.doesNotMatch(elements.get('extraBibleButtons').innerHTML,/Full Bible located/);
 });
 
 test('optional removal preserves the live output and refuses the Bible currently in use',async()=>{

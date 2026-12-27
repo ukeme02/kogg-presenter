@@ -22,6 +22,17 @@
 
  function create(deps){
   const $=id=>document.getElementById(id);
+  const library=scope.KOGGCommunityLibrary;
+  const updateCount=row=>{
+   const ref='hymns:'+row.id;
+   library.activity([ref],null,{download_id:library.downloadEvent(ref)}).then(showCounts).catch(()=>{});
+  };
+  function showCounts(rows){
+   for(const item of $('communityPacks').querySelectorAll('[data-count]')){
+    const stats=rows.find(row=>row.pack_ref===item.dataset.count);
+    if(stats)item.textContent=' · ↓ '+stats.downloads;
+   }
+  }
   const form=$('communitySubmit'), contribution=$('communityContribute'), detail=$('communityPack');
   const selection=new Set();
   let catalogRequest, detailRequest, searchTimer, accountRequest=0, account, accountId, openRow, currentSong;
@@ -54,7 +65,9 @@
    try{
     const rows=await publicPacks(params,AbortSignal.any([request.signal,AbortSignal.timeout(12000)]));
     if(request.signal.aborted)return;
-    for(const row of rows.slice(0,pageSize))list.append(packCard(row,false));
+    const visible=rows.slice(0,pageSize);
+    for(const row of visible)list.append(packCard(row,false));
+    if(visible.length)library.activity(visible.map(row=>'hymns:'+row.id)).then(showCounts).catch(()=>{});
     if(rows.length>pageSize){
      const more=button('More packs',node=>{node.remove();browse(offset+pageSize);});
      list.append(more);
@@ -73,6 +86,10 @@
     try{await viewPack(row,isPrivate);}finally{node.removeAttribute('aria-busy');}
    });
    item.className='community-result';item.append(name,meta);
+   if(!isPrivate){
+    const count=element('small');count.dataset.count='hymns:'+row.id;
+    count.title='Downloads · one per browser per day';meta.append(count);
+   }
    return item;
   }
 
@@ -115,8 +132,8 @@
    }
    const actions=element('div');actions.className='community-actions';
    if(!isPrivate)actions.append(button('Add pack to library',()=>{
-    try{status.textContent=deps.addPack(pack);}catch{status.textContent='Could not add the pack. Check your browser storage.';}
-   }),button('Download pack',()=>deps.downloadPack(pack)));
+    try{status.textContent=deps.addPack(pack);updateCount(row);}catch{status.textContent='Could not add the pack. Check your browser storage.';}
+   }),button('Download pack',()=>{deps.downloadPack(pack);updateCount(row);}));
    if(account?.canReview){
     const review=element('div');review.className='community-actions';review.dataset.communityReview='true';
     if(row.status!=='approved')review.append(button('Approve and publish',node=>moderate(node,row,'approved',status,request)));
@@ -199,7 +216,16 @@
     const id=session?.data?.session?.user?.id;
     if(oldId&&oldId!==id){form.reset();selection.clear();}
     accountId=id;
-    if(!id){$('communitySignIn').hidden=false;memberStatus('Download a pack from your library, or sign in with Sync to submit it.');return;}
+    if(!id){
+     submit.hidden=false;
+     memberStatus('No account needed. Enter your public name and choose songs you can share. A reviewer checks every pack.');
+     return;
+    }
+    const credit=form.elements.contributor;
+    if(!credit.value)credit.value=library.uploaderName(session.data.session.user);
+    if(!credit.value)library.inbox(client,'mine').then(rows=>{
+     if(token===accountRequest&&!credit.value)credit.value=library.uploaderName(session.data.session.user,rows[0]?.contributor);
+    }).catch(()=>{});
     const {data,error}=await client.from('community_members').select('can_review').eq('user_id',id).abortSignal(AbortSignal.timeout(12000)).maybeSingle();
     if(token!==accountRequest)return;
     if(error)throw error;
@@ -231,18 +257,25 @@
   });
   form.addEventListener('submit',async event=>{
    event.preventDefault();
-   const user=account;if(!user)return;
+   const user=account;
+   if(!user&&form.querySelector('[type=submit]').hidden)return;
    const input=form.elements, submit=form.querySelector('[type=submit]');
    submit.disabled=true;
    try{
     const pack=selectedPack();
     const language=input.language.value.trim();
     if(!language)throw Error('Enter a language for the pack.');
-    const {error}=await user.client.from('community_packs').insert({pack,language,rights_basis:input.basis.value}).abortSignal(AbortSignal.timeout(12000));
-    if(error)throw Error('Could not submit this pack. Check your access and try again.');
+    const data={pack,language,rights_basis:input.basis.value,description:pack.songs.length===1?pack.songs[0].title:pack.songs.length+' songs · '+pack.name};
+    memberStatus('Sending your pack for review…');
+    if(user)await library.submit(user.client,'hymns',data);
+    else{
+     const id=await library.submitGuest('hymns',data);
+     library.rememberGuest(id,'hymns',pack.name);
+    }
     if(account!==user)return;
-    form.reset();selection.clear();renderSelections();memberStatus('Submitted. Your pack is waiting for review.');
-    loadQueue(user);
+    form.reset();selection.clear();renderSelections();
+    memberStatus('Submitted for review. After approval, see download counts in Community → My submissions.');
+    if(user){input.contributor.value=pack.contributor;loadQueue(user);}
    }catch(error){if(account===user)memberStatus(error.message);}
    finally{submit.disabled=false;}
   });

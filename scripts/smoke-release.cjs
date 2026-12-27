@@ -263,7 +263,26 @@ async function smoke(directory) {
       assert.equal(route.request().headers().authorization,undefined);
       return route.fulfill({headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'apikey'},json:[url.searchParams.has('id')?{pack}:row]});
     });
+    // Chromium may send keepalive requests outside Playwright's interception.
+    // Stub the Sync boundary so no rehearsal activity reaches a real catalog.
+    await operator.evaluate(id=>{
+      const request=window.KOGGSync.request;
+      window.KOGGSync.request=(input,options)=>{
+        const path=new URL(input,location.href).pathname;
+        if(path.endsWith('/rpc/community_activity')){
+          const body=JSON.parse(options.body);
+          window.testDownload=window.testDownload||!!body.download_id;
+          return Promise.resolve(Response.json([{pack_ref:'hymns:'+id,downloads:12}]));
+        }
+        if(path.endsWith('/rpc/submit_guest_pack')){
+          window.testGuestSubmission=JSON.parse(options.body);
+          return Promise.resolve(Response.json(id));
+        }
+        return request(input,options);
+      };
+    },row.id);
     await operator.locator('#lyricsCommunityTab').click();
+    await operator.locator('#communityPacks [data-count]').filter({hasText:'12'}).waitFor();
     await operator.getByRole('button',{name:/Community browser fixture/}).click();
     await operator.getByRole('button',{name:'Add pack to library'}).click();
     assert.match(await operator.locator('#communityPack [role=status]').textContent(),/1 song added/);
@@ -275,6 +294,19 @@ async function smoke(directory) {
     await operator.locator('#btnCloseLyricsSheet').click();
     assert.match(await operator.locator('#songSlidesPreview [data-take="0"]').textContent(),/Second community slide/);
     console.log('PASS online lyrics review and guest community download into the private library with slide order');
+    await operator.locator('#lyricsCommunityTab').click();
+    await operator.locator('#communityContribute summary').click();
+    const contribution=operator.locator('#communitySubmit');
+    for(const [key,value] of Object.entries({title:'Fixture pack',contributor:'Fixture choir',language:'English',permission:'Fixture rights'}))
+      await contribution.locator('[name='+key+']').fill(value);
+    await contribution.locator('[name=basis]').selectOption('original');
+    await contribution.locator('#communityCurrent').check();
+    await contribution.locator('[name=confirmed]').check();
+    await contribution.locator('[type=submit]').click();
+    await operator.locator('#communityMemberStatus').filter({hasText:'Submitted for review'}).waitFor();
+    const guest=await operator.evaluate(()=>[window.testDownload,window.testGuestSubmission.category,window.testGuestSubmission.submission.pack.contributor]);
+    assert.deepEqual(guest,[true,'hymns','Fixture choir']);
+    console.log('PASS direct guest sharing and download counts in the Lyrics deck');
 
     await operator.locator('[data-tab=scripture]').click();
     await operator.locator('#quickGo').fill('John 3:16');

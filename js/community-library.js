@@ -124,7 +124,7 @@
    headers.Authorization='Bearer '+token;
   }
   const response=await scope.KOGGSync.request(new URL('/rest/v1/rpc/community_activity',url),{
-    method:'POST',headers,body:JSON.stringify({refs,...patch}),signal:AbortSignal.timeout(13000),credentials:'omit',cache:'no-store',keepalive:true
+    method:'POST',headers,body:JSON.stringify({refs,...patch}),signal:AbortSignal.timeout(13000),credentials:'omit',cache:'no-store',keepalive:!!patch.download_id
   });
   if(!response.ok)throw Error('Community activity is unavailable. Try again later.');
   const data=await response.json();
@@ -217,6 +217,16 @@
   }
   return '';
  }
+ const receiptKey='kogg-community-guest-receipts';
+ function receipts(){
+  try{return JSON.parse(localStorage.getItem(receiptKey)||'[]').filter(row=>reference(row?.kind,row?.id)&&typeof row.title==='string').slice(0,40);}
+  catch{return [];}
+ }
+ function rememberGuest(id,kind,title){
+  const updated=[{id,kind,title},...receipts()].slice(0,40);
+  try{localStorage.setItem(receiptKey,JSON.stringify(updated));}catch{}
+  return updated;
+ }
  async function submitGuest(kind,data) {
   if(kind!=='hymns'&&kind!=='bible')throw Error('Sign in to share templates.');
   const {url,anonKey}=scope.KOGG_SUPABASE;
@@ -243,6 +253,6 @@
   if(error||!data?.length)throw Error('This submission could not be updated. Refresh to see its current status.');
  }
 
- const api={uploaderName,submitGuest,featured,activity,downloadEvent,kinds,rights,pageSize,packFile,submission,templateFromDeck,download,fileBytes,fileFor,reference,parseReference,safeSource,catalog,load,inbox,submit,moderate};
+ const api={uploaderName,receipts,rememberGuest,submitGuest,featured,activity,downloadEvent,kinds,rights,pageSize,packFile,submission,templateFromDeck,download,fileBytes,fileFor,reference,parseReference,safeSource,catalog,load,inbox,submit,moderate};
  if(node)module.exports=api;else scope.KOGGCommunityLibrary=api;
 })(typeof window==='object'?window:globalThis);

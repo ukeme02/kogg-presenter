@@ -1942,7 +1942,7 @@ $('lyricsCommunityTab').addEventListener('click',async()=>{
  clearTimeout(lyricsAutoTimer);showLyricsSource('Community');
  const status=$('communityStatus');status.textContent='Loading community packs…';
  try{
-  await loadOperatorScript('community');
+  await Promise.all([loadOperatorScript('community'),loadCommunityLibrary()]);
   if($('lyricsCommunityPane').hidden)return;
   if(!window.KOGGCommunity.operator)window.KOGGCommunity.operator=window.KOGGCommunity.create({
    getClient:()=>cloudEnabled()?window.KOGGSync.getClient():null,

@@ -113,13 +113,7 @@
    totals.set(ref,current?{...current,downloads:result.downloads}:result);updateActions();
   }).catch(()=>{});
  }
- const receiptKey='kogg-community-guest-receipts';
- let receipts=[];
- try{receipts=JSON.parse(localStorage.getItem(receiptKey)||'[]').filter(row=>library.reference(row?.kind,row?.id)&&typeof row.title==='string').slice(0,40);}catch{}
- function rememberSubmission(id,kind,title){
-  receipts=[{id,kind,title},...receipts].slice(0,40);
-  try{localStorage.setItem(receiptKey,JSON.stringify(receipts));}catch{}
- }
+ let receipts=library.receipts();
  async function guestRows(start,signal){
   const local=receipts.slice(start,start+library.pageSize+1);
   const publicRows=await library.catalog({saved:local.map(refOf),signal});
@@ -416,7 +410,7 @@
     owner.credit=library.uploaderName(owner.user,credit);
    }else{
     const id=await library.submitGuest(kind,data);
-    rememberSubmission(id,kind,title);
+    receipts=library.rememberGuest(id,kind,title);
    }
    if(owner!==session)return;
    upload.reset();showGuide();renderIdentity();contribute.close();view='mine';listTitle();$('library').scrollIntoView({block:'start'});

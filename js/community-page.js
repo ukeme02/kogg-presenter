@@ -113,9 +113,25 @@
    totals.set(ref,current?{...current,downloads:result.downloads}:result);updateActions();
   }).catch(()=>{});
  }
+ const receiptKey='kogg-community-guest-receipts';
+ let receipts=[];
+ try{receipts=JSON.parse(localStorage.getItem(receiptKey)||'[]').filter(row=>library.reference(row?.kind,row?.id)&&typeof row.title==='string').slice(0,40);}catch{}
+ function rememberSubmission(id,kind,title){
+  receipts=[{id,kind,title},...receipts].slice(0,40);
+  try{localStorage.setItem(receiptKey,JSON.stringify(receipts));}catch{}
+ }
+ async function guestRows(start,signal){
+  const local=receipts.slice(start,start+library.pageSize+1);
+  const publicRows=await library.catalog({saved:local.map(refOf),signal});
+  return local.map(row=>{
+   const published=publicRows.find(item=>refOf(item)===refOf(row));
+   return published?{...published,status:'approved'}:{...row,status:'Submitted · not published',receipt:true};
+  });
+ }
  function newCard(row,scope) {
   const card=action('',()=>openPreview(row,scope),'hub-card');
   card.dataset.category=row.kind;
+  if(row.receipt){card.disabled=true;card.title='This device remembers your submission. Counts appear after approval.';}
   if(scope==='browse'){
    const artwork=element('span',row.studio?row.pack.deck.items[0].title:
     {template:'Aa',bible:'Genesis',hymns:'♪'}[row.kind],'pack-cover');
@@ -129,12 +145,12 @@
   }
   card.append(element('span',row.studio?'KOGG Studio · Template':library.kinds[row.kind].label+(scope!=='browse'?' · '+row.status:''),'hub-category'),
    element('strong',row.title),element('span',row.description,'hub-copy'),element('span',details(row),'hub-meta'));
-  if(scope!=='browse')return card;
+  if(scope!=='browse'&&row.status!=='approved')return card;
   const tile=element('article','','hub-tile');
   tile.append(card,socialBar(row));return tile;
  }
  function listTitle() {
-  $('hubLibraryTitle').textContent={browse:'Browse packs',saved:'Saved on this device',mine:'My submissions',review:'Review queue'}[view];
+  $('hubLibraryTitle').textContent={browse:'Browse packs',saved:'Saved on this device',mine:session?'My submissions':'My submissions on this device',review:'Review queue'}[view];
   $('hubFilters').hidden=view!=='browse';
   for(const button of views)button.setAttribute('aria-pressed',String(button.dataset.view===view));
  }
@@ -155,11 +171,11 @@
   try{
    const rows=isPublic
     ?await library.catalog({kind,query,offset,signal:current.signal,saved:isSaved?saved:null})
-    :await library.inbox(session.client,selected,offset,current.signal);
+    :selected==='mine'&&!session?await guestRows(offset,current.signal):await library.inbox(session.client,selected,offset,current.signal);
    if(current.signal.aborted)return;
    const visible=rows.slice(0,library.pageSize);
    for(const row of visible)if(!isSaved||saved.includes(refOf(row)))records.append(newCard(row,isPublic?'browse':selected));
-   if(isPublic){updateActions();loadActivity(visible.map(refOf));}
+   updateActions();loadActivity(visible.filter(row=>isPublic||row.status==='approved').map(refOf));
    offset+=visible.length;
    $('hubMore').hidden=rows.length<=library.pageSize;
    status.textContent=records.childElementCount?'':{browse:'No packs match your search.',saved:'Save a pack to find it here. Downloads are separate.',mine:'Your submitted packs will appear here.',review:'No packs are waiting for review.'}[selected];
@@ -202,7 +218,7 @@
  }
  async function openPreview(row,source='browse') {
   detailRequest?.abort();
-  const current=detailRequest=new AbortController(), online=source==='browse';
+  const current=detailRequest=new AbortController(), online=source==='browse'||!session;
   $('hubPreviewTitle').textContent=row.title||'Pack details';
   previewBody.replaceChildren();
   $('hubPreviewStatus').textContent='Opening pack…';
@@ -264,14 +280,19 @@
  }
  function renderIdentity() {
   $('hubAccount').textContent=session?'Account':'Sign in';
-  views.find(button=>button.dataset.view==='mine').hidden=!session;
+  views.find(button=>button.dataset.view==='mine').hidden=!session&&!receipts.length;
   views.find(button=>button.dataset.view==='review').hidden=!session?.canReview;
   $('hubSignedIn').hidden=!session;authForm.hidden=!!session;
   $('hubIdentity').textContent=session?'Signed in as '+session.user.email:'';
-  $('hubUploadFields').hidden=$('hubUploadFields').disabled=!session;
+  const template=$('hubKind').value==='template';
+  $('hubUploadFields').hidden=$('hubUploadFields').disabled=!session&&template;
+  const credit=upload.elements.contributor;
+  if(session&&!credit.value)credit.value=session.credit;
   $('hubEnableUpload').hidden=!!session;
-  $('hubUploadAccess').textContent=session?'Your upload stays private until reviewed.':'You can browse and download as a guest. Sign in to submit a pack.';
-  if((view==='review'&&!session?.canReview)||(view==='mine'&&!session))selectView('browse');
+  $('hubUploadAccess').textContent=!session&&template?'Use Sync to submit a slide template.':
+   (session?'Your public credit is editable. ':'No account required. ')+
+   'Only approved packs become public. Find download counts in My submissions'+(session?'.':' on this device.');
+  if((view==='review'&&!session?.canReview)||(view==='mine'&&!session&&!receipts.length))selectView('browse');
  }
  async function restoreSession() {
   const version=++accountRequest;
@@ -288,10 +309,21 @@
    if(preview.open)preview.close();
    upload.reset();showGuide();
   }
-  session=user?{client,user,canReview}:null;renderIdentity();resetActivity();
+  const changed=session?.user.id!==user?.id;
+  session=user?{client,user,canReview,credit:library.uploaderName(user)}:null;renderIdentity();resetActivity();
+  if(changed&&view==='mine')selectView('mine');
+  if(session&&!session.credit){
+   const owner=session;
+   library.inbox(client,'mine').then(rows=>{
+    if(owner!==session||owner.credit)return;
+    owner.credit=library.uploaderName(user,rows[0]?.contributor);
+    if(!upload.elements.contributor.value)upload.elements.contributor.value=owner.credit;
+   }).catch(()=>{});
+  }
  }
  function mode(next) {
   signup=next;$('hubAuthTitle').textContent=signup?'Create a Sync account':'Sign in to Community';
+  $('hubNewName').hidden=!signup;
   $('hubConfirmPassword').hidden=!signup;authForm.elements.confirmPassword.required=signup;
   $('hubPassword').autocomplete=signup?'new-password':'current-password';
   $('hubAuthSubmit').textContent=signup?'Create account':'Sign in';
@@ -324,7 +356,7 @@
  $('hubAccount').addEventListener('click',()=>openAuth());
  $('hubEnableUpload').addEventListener('click',()=>openAuth(true));
  $('hubAuthMode').addEventListener('click',()=>mode(!signup));
- $('hubKind').addEventListener('change',()=>{$('hubFile').value='';showGuide();});
+ $('hubKind').addEventListener('change',()=>{$('hubFile').value='';showGuide();renderIdentity();});
  preview.addEventListener('close',()=>{detailRequest?.abort();previewBody.replaceChildren();});
 
  $('hubExample').addEventListener('click',async ()=>{
@@ -353,7 +385,7 @@
     const pack=JSON.parse(await file.text());if(file!==$('hubFile').files[0])return;
     if(!input.title.value&&typeof pack.name==='string')input.title.value=pack.name.slice(0,200);
     for(const [field,key,max] of [[input.language,'language',80],[input.contributor,'contributor',200],[input.permission,'permission',2000]]){
-     if(!field.value&&typeof pack[key]==='string')field.value=pack[key].slice(0,max);
+     if(!field.value&&(!session||key!=='contributor')&&typeof pack[key]==='string')field.value=pack[key].slice(0,max);
     }
     if(!input.basis.value&&Object.hasOwn(library.rights,pack.rightsBasis))input.basis.value=pack.rightsBasis;
    }catch{}
@@ -362,7 +394,7 @@
  });
  upload.addEventListener('submit',async event=>{
   event.preventDefault();
-  const owner=session;if(!owner)return;
+  const owner=session;
   const input=upload.elements,kind=input.kind.value,file=input.file.files[0],feedback=$('hubUploadStatus');
   if(!file)return;
   const max=library.kinds[kind].max;
@@ -378,9 +410,16 @@
    if(library.fileBytes(data.pack)>max)throw Error('The pack is too large after formatting. Try a smaller pack.');
    if(owner!==session)return;
    feedback.textContent='Sending for review…';
-   await library.submit(owner.client,kind,data);
+   const credit=input.contributor.value.trim(),title=input.title.value.trim();
+   if(owner){
+    await library.submit(owner.client,kind,data);
+    owner.credit=library.uploaderName(owner.user,credit);
+   }else{
+    const id=await library.submitGuest(kind,data);
+    rememberSubmission(id,kind,title);
+   }
    if(owner!==session)return;
-   upload.reset();showGuide();contribute.close();view='mine';listTitle();$('library').scrollIntoView({block:'start'});
+   upload.reset();showGuide();renderIdentity();contribute.close();view='mine';listTitle();$('library').scrollIntoView({block:'start'});
    await refresh();if(view==='mine')status.textContent='Pack submitted. It will appear in Browse after approval.';
   }catch(error){if(owner===session)feedback.textContent=error.message;}finally{button.disabled=false;}
  });
@@ -394,7 +433,7 @@
   button.disabled=true;$('hubAuthMode').disabled=true;feedback.textContent=signup?'Creating your account…':'Signing in…';
   try{
    if(signup){
-    const data=await sync.signUp(email,password);
+    const data=await sync.signUp(email,password,input.displayName.value);
     if(!data.session){feedback.textContent='Check your email to confirm the account, then sign in.';return;}
    }else await sync.signIn(email,password);
    await restoreSession();
@@ -422,4 +461,5 @@
  try{if(localStorage.getItem(authKey))restoreSession().catch(()=>{});}catch{}
  const deepLink=library.parseReference(params.get('pack'));
  if(deepLink)openPreview(deepLink);
+ else if(Object.hasOwn(library.kinds,params.get('upload')))openUpload(params.get('upload'));
 })();

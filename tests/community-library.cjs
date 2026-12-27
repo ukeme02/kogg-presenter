@@ -73,3 +73,10 @@ test('Studio templates have stable shared references and editable offline styles
   assert.notEqual(deck.pack.deck.items[0].title,'Changed');
  }
 });
+
+test('signed-in upload credits use a name or previous credit without exposing account email',()=>{
+ const user={email:'private@example.invalid',user_metadata:{full_name:'M. Grace'}};
+ assert.equal(community.uploaderName(user,'Old name'),'M. Grace');
+ assert.equal(community.uploaderName({...user,user_metadata:{name:user.email}},'Grace Church'),'Grace Church');
+ assert.equal(community.uploaderName({email:user.email}),'');
+});

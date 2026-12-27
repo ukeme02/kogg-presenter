@@ -8,10 +8,10 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.2.7 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.7-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.2.8 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.8-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/setup#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
-- **[KOGG Presenter v187](https://github.com/ukeme02/kogg-presenter/releases/tag/v187)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
-- **[KOGG Connect 0.1.12 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.12-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
+- **[KOGG Presenter v188](https://github.com/ukeme02/kogg-presenter/releases/tag/v188)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
+- **[KOGG Connect 0.1.13 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.13-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
 The web ZIP needs HTTPS or localhost hosting; it is not a desktop installer. The OBS installer
@@ -311,6 +311,14 @@ To use the optional local bridge, run `node tools/obs-relay.cjs --remote` on the
 ### Private service rehearsal
 
 Use **Service → Rehearse & check**. It takes a private snapshot of the current service and its theme choices. Previous/Next and the slide list affect only the rehearsal preview. Refresh after editing your service. Checks report empty/crowded slides, unavailable theme images, offline-core readiness and whether this operator has an Output window open. They do not certify a physical projector, audio, phone connection or OBS broadcast; inspect those directly before the service.
+
+## Service controls and Community uploads
+
+Open **Stream → Name tag → Design & position** or expand **Name tag** in **Display layout**. Choose a style and drag the label or either lower corner. Arrow keys nudge the selection. Use **Save draft** to leave Output untouched or **Show live** to take it on air. Install KOGG Connect 0.1.13 for the same placement in OBS.
+
+Online, the translation selector lists 15 additional Bible editions. Only the selected edition loads. Check **More Bibles** for offline status. Click the star beside any pinned passage to unpin it without recalling it. Voice control accepts direct commands and complete passages such as “John chapter three verses sixteen through eighteen”. Use phone Speak and review the match before tapping **Go live**.
+
+[Community](https://kogg-presenter.pages.dev/community.html) accepts song TXT, song pack JSON and Bible JSON with a public uploader name and sharing rights. Guests can submit without signing in. Signed-in users get a suggested credit from their profile or last submission. A reviewer approves material before publication. **My submissions** shows counts for published packs. Guest receipts stay in the submitting browser. File downloads and successful Presenter imports share one count per pack per browser per UTC day.
 
 ## Stage a verified web release
 

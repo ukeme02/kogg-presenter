@@ -458,6 +458,16 @@ async function smoke(directory) {
     await operator.locator('#btnDisplayShowTag').click();
     await output.waitForFunction(() => document.querySelector('#lowerThird').dataset.size==='tiny'
       && getComputedStyle(document.querySelector('#ltBox')).backgroundImage.includes('rgba(0, 0, 0, 0.3)'));
+    await operator.locator('#displayDesignTag').click();
+    await operator.locator('#tagStyles [data-style="studio"]').click();
+    await operator.locator('#tagScale').fill('128');
+    await operator.locator('#tagSnap [aria-label="Top right"]').click();
+    assert.equal(await output.locator('#lowerThird').getAttribute('data-size'),'tiny');
+    assert.notEqual(await output.locator('#ltBox').getAttribute('data-style'),'studio');
+    await operator.locator('#tagTake').click();
+    await output.waitForFunction(()=>document.querySelector('#ltBox').dataset.style==='studio'
+      &&parseFloat(document.querySelector('#ltBox').style.top)<innerHeight*.1);
+    assert.ok(await operator.locator('#displayLayoutDialog').isVisible());
     await operator.locator('#btnDisplayHideTag').click();
     await operator.locator('#btnCloseDisplayLayout').click();
     console.log('PASS 10% lower thirds, transparent output and adjustable name tags');

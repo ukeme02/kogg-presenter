@@ -246,10 +246,11 @@ function rebuildDownloadedOptions() {
   const group = $('downloadedVersionsGroup');
   group.hidden = !list.length;
   group.innerHTML = list.map(v => `<option value="${esc(v.file)}">${esc(v.name)}</option>`).join('');
+  renderFreeEditions();
   select.value = selected;
 }
 function rememberDownloadedBible(file, data) {
-  if (!/^data\/[a-z0-9-]+\.json$/.test(file) || [...$('translationSelect').options].some(o => o.value === file)) return;
+  if (!/^data\/[a-z0-9-]+\.json$/.test(file) || [...$('translationSelect').options].some(o => o.value === file && o.parentElement !== $('freeVersionsGroup'))) return;
   const list = downloadedBibles().filter(v => v.file !== file);
   list.push({file, name: data.metadata?.language ? `${data.translation} — ${data.metadata.language}${data.metadata.scope==='NT'?' · New Testament':''}` : String(data.translation || file.split('/').pop().replace('.json', ''))});
   LS.set(K.settings, Object.assign(LS.get(K.settings, {}), {downloadedBibles: list}));
@@ -663,7 +664,7 @@ function renderVersionChips() {
   const box = $('versionChips');
   if (!box) return;
   const sel = $('translationSelect');
-  box.innerHTML = [...sel.options].map(o => {
+  box.innerHTML = [...sel.options].filter(o=>o.parentElement!==$('freeVersionsGroup')).map(o => {
     const active = o.value === sel.value;
     const short = o.text.split(' — ')[0].replace("KJV with Strong's", 'KJV+Str');
     return `<button class="vchip${active ? ' active' : ''}" data-val="${esc(o.value)}" title="${esc(o.text)}${active ? ' — loaded' : ''}"${active || o.disabled ? ' disabled' : ''}>${esc(short)}</button>`;
@@ -872,7 +873,7 @@ function pushMemory(r) {
 function renderMemory() {
   const box = $('memoryChips');
   const n = memory.length;
-  $('bookmarkChips').innerHTML = bookmarks.map((m,i) => `<button data-bookmark="${i}" title="${esc(m.ref)}">★ ${esc(m.short || m.ref)}</button>`).join('');
+  $('bookmarkChips').innerHTML = bookmarks.map((m,i) => `<span class="pinned-ref"><button type="button" data-unpin="${i}" title="Unpin ${esc(m.ref)}" aria-label="Unpin ${esc(m.ref)}">★</button><button type="button" data-bookmark="${i}" title="Present ${esc(m.ref)}">${esc(m.short || m.ref)}</button></span>`).join('');
   box.classList.remove('m-md', 'm-sm', 'm-xs');
   if (n > 60) box.classList.add('m-xs');
   else if (n > 24) box.classList.add('m-sm');
@@ -891,7 +892,20 @@ async function prepareSaved(entry) {
   return goLiveScripture({...entry.r});
 }
 $('memoryChips').addEventListener('click', e => { const b=e.target.closest('button[data-m]'); if(b) prepareSaved(memory[+b.dataset.m]); });
-$('bookmarkChips').addEventListener('click', e => { const b=e.target.closest('button[data-bookmark]'); if(b) prepareSaved(bookmarks[+b.dataset.bookmark]); });
+$('bookmarkChips').addEventListener('click', event=>{
+  const remove=event.target.closest('button[data-unpin]');
+  if(remove){
+    const index=Number(remove.dataset.unpin), entry=bookmarks[index];
+    if(!entry)return;
+    bookmarks=window.KOGGScripture.forget(bookmarks,entry);
+    LS.set('cp_scripture_bookmarks',bookmarks);
+    renderMemory();refreshBookmarkButton();
+    if(event.detail===0)($('bookmarkChips').querySelector('[data-unpin="'+Math.min(index,bookmarks.length-1)+'"]')||$('btnBookmarkScripture')).focus();
+    return;
+  }
+  const button=event.target.closest('button[data-bookmark]');
+  if(button)prepareSaved(bookmarks[+button.dataset.bookmark]);
+});
 $('btnMemoryClear').addEventListener('click', () => { if(!confirm('Clear saved reading history? Bookmarks stay saved.'))return; memory=[];if(workMode()==='base')sessionStorage.setItem('cp_scripture_history_session','[]');else LS.set('cp_scripture_history',memory);renderMemory(); });
 /* ---------- Quick jump — type "jn 3:16": book completes on 1-2 letters,
    chapter and verse jump in automatically as you type ---------- */
@@ -1689,11 +1703,11 @@ function applyOutputLook(box,t=outputPreviewTheme()){
 function fitProjectorPreview(box,theme=box._previewTheme||outputPreviewTheme()){
  const content=box.querySelector('.preview-content');if(!content||!box.clientWidth||!box.clientHeight)return;
  const lower=box.classList.contains('preview-output-lower')||box.classList.contains('preview-broadcast-lower');
+ const tag=box.querySelector('.preview-tag'),alertHeight=box.querySelector('.preview-alert')?.offsetHeight||0;
+ const placed=tag&&box._tagLook&&window.KOGGStream.placeTag(tag,box._tagLook,box._tagSettings,box.clientWidth,box.clientHeight,alertHeight);
  if(lower){
-  const label=box.querySelector('.preview-caption'),tag=box.querySelector('.preview-tag'),alert=box.querySelector('.preview-alert');
-  const alertHeight=alert?.offsetHeight||0;
-  const tagHeight=tag?.dataset.edge==='bottom'?(tag.offsetHeight||0)+box.clientHeight*(Number(tag.dataset.inset)+2.5)/100:0;
-  box.style.setProperty('--preview-lower-clearance',(alertHeight+tagHeight)+'px');
+  const label=box.querySelector('.preview-caption');
+  box.style.setProperty('--preview-lower-clearance',((placed&&!placed.atTop)?placed.clearance:alertHeight)+'px');
   box.style.setProperty('--preview-label-clearance',label?`calc(${label.offsetHeight}px + .5%)`:'0px');
  }
  const words=box.querySelector('.preview-words')||content;
@@ -1737,11 +1751,13 @@ function projectorPreview(box,html,slide,state=window.KOGGStream?.route(live,fal
   }
  }
  const visible=state.mode!=='blank',tagLook=window.KOGGStream?.look(state.lowerThird||{});
+ box._tagLook=tagLook;
+ box._tagSettings=placement;
  const tagAttrs=tagLook?` data-style="${tagLook.style}" data-position="${tagLook.position}" data-size="${tagLook.size}" data-edge="${placement.tagEdge}" data-inset="${placement.tagInset}" style="--lt-accent:${tagLook.accent};--preview-tag-inset:${placement.tagInset}%"`:'';
  if(!clear&&(!visible||slide?.media))box.style.background='#000';
  if(state.mode==='logo')html='<img class="preview-logo" src="icons/kogg-symbol-white.svg" alt="KOGG logo">';
  const markup='<div class="preview-content"><div class="preview-words">'+(visible?html:'')+'</div></div>'+(visible&&slide?.label&&!slide.media&&showLabel?'<small class="preview-caption">'+esc(slide.label)+'</small>':'')+
- (visible&&state.lowerThird?.on?'<div class="preview-tag"'+tagAttrs+'><b>'+esc(state.lowerThird.l1)+'</b><small>'+esc(state.lowerThird.l2||'')+'</small></div>':'')+
+ (visible&&state.lowerThird?.on?'<div class="preview-tag air-tag"'+tagAttrs+'><b>'+esc(state.lowerThird.l1)+'</b><small>'+esc(state.lowerThird.l2||'')+'</small></div>':'')+
  (visible&&state.alert?.on?'<div class="preview-alert"><div class="preview-alert-track'+(state.alert.motion==='static'?'':' moving')+'" style="--alert-duration:'+Math.max(15,Math.min(90,Number(state.alert.duration)||30))+'s"><span>'+esc(state.alert.text)+'</span>'+(state.alert.motion==='static'?'':'<span aria-hidden="true">'+esc(state.alert.text)+'</span>')+'</div></div>':'');
  if(box._koggPreviewMarkup!==markup){box.innerHTML=markup;box._koggPreviewMarkup=markup;}
  box.classList.toggle('preview-has-tag',!!(visible&&state.lowerThird?.on));box.classList.toggle('preview-bullets',!!slide?.bullets);box.classList.toggle('preview-has-alert',!!(visible&&state.alert?.on));fitProjectorPreview(box);
@@ -2378,7 +2394,7 @@ $('btnBookmarkScripture').addEventListener('click',()=>{
   const exists=!!bookmarkedNow();
   bookmarks=exists?window.KOGGScripture.forget(bookmarks,entry):window.KOGGScripture.remember(bookmarks,entry,50);
   LS.set('cp_scripture_bookmarks',bookmarks);renderMemory();refreshBookmarkButton();
-  flash($('btnBookmarkScripture'),exists?'Removed ☆':'Saved ★');
+  // The toggle itself shows the current saved state, including immediate unpins.
 });
 function goLiveScripture(r, expectedLive=null, requestTicket=null) {
   const ticket=requestTicket??++presentationRequest;
@@ -3046,6 +3062,8 @@ $('btnInstallCommunityPack').addEventListener('click',async()=>{
       status.textContent=name+' added to My versions.';
     }
     button.hidden=true;
+    const library=window.KOGGCommunityLibrary,ref=item.kind+':'+item.id;
+    library.activity([ref],null,{download_id:library.downloadEvent(ref)}).catch(()=>{});
   }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
 });
 async function loadMediaTools() {
@@ -3563,7 +3581,7 @@ function numberize(words) {
   for (const w of words) {
     let n = null;
     if (NUMWORDS[w] != null && !NAV_WORDS.includes(w)) n = NUMWORDS[w];
-    else if (/^\d+$/.test(w)) n = +w;
+    else if (/^\d+$/.test(w)) { flush(); out.push(w); continue; }
     if (n == null) { flush(); out.push(w); continue; }
     if (n === 100) { acc = (acc || 1) * 100; continue; }
     if (n >= 10 && n % 10 === 0) {
@@ -3581,48 +3599,42 @@ function numberize(words) {
 
 function voiceShow(text) { flash($('feVoice'), '→ ' + text); }
 
+// Use the same complete reference on the phone, Quick jump and live microphone.
+// Keep verse delimiters: "chapter twenty verse three" must never become chapter 23.
+function spokenInput(query){
+  const clean=query.trim().toLowerCase().replace(/[,.!?]+$/,'')
+    .replace(/^please\s+|\s+please$/g,'')
+    .replace(/^(?:go live|go(?:\s+to)?|show(?: me)?|open|find|present|turn to|read|scripture)\s+/,'')
+    .replace(/^(?:the )?book of\s+/,'')
+    .replace(/^([1-3])(?:st|nd|rd)\s+/,'$1 ')
+    .replace(/\bhundred and\b/g,'hundred')
+    .replace(/(?<=[a-z])[-–—](?=[a-z])/g,' ').replace(/[-–—]|\b(?:through|thru|to)\b/g,' - ')
+    .replace(/\bchapters?\b/g,' ').replace(/\b(?:and\s+)?verses?\b/g,' : ')
+    .replace(/:/g,' : ').replace(/[,!?]+/g,' ').replace(/\s+/g,' ').trim();
+  return numberize(clean.split(' ')).join(' ').replace(/\s*:\s*/g,':').replace(/\s*-\s*/g,'-');
+}
 function processVoice(raw) {
-  const said = raw.toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ').trim();
-  if (!said) return;
-  const words = said.split(/\s+/).filter(w => w !== 'please' && w !== 'the' && w !== 'to' && w);
-
-  // navigation commands
-  const joined = words.join(' ');
-  if (/next|forward|advance/.test(joined)) { next(); voiceShow('Next ▶'); return; }
-  if (/previous|back/.test(joined)) { prev(); voiceShow('◀ Previous'); return; }
-  if (/blank|black|hide/.test(joined)) { $('btnBlank').click(); voiceShow('Blank'); return; }
-  if (/logo/.test(joined)) { $('btnLogo').click(); voiceShow('Logo'); return; }
-  if (/stop listening|stop voice|voice off/.test(joined)) { stopVoice(); voiceShow('Off'); return; }
-
-  // scripture reference — "john three sixteen", "go psalms twenty three 1-5"
-  if (bible) {
-    const cands = numberize(words.filter(w => w !== 'chapter' && w !== 'and' && w !== 'go' && w !== 'live' && w !== 'scripture' && w !== 'read'));
-    for (let start = 0; start < cands.length; start++) {
-      for (let len = cands.length - start; len >= 2; len--) {
-        const cand = cands.slice(start, start + len).join(' ');
-        const ref = parseQuickRef(cand);
-        if (ref) {
-          const book = bible.books[ref.bookIdx];
-          const ok = cands[start + len - 1].match(/\d/) || cand.split(' ').length > 1;
-          if (ok) {
-            goLiveScripture(ref);
-            voiceShow(`${book.name} ${ref.ch}:${ref.vFrom}-${ref.vTo}`);
-            return;
-          }
-        }
-      }
-    }
+  const said=raw.trim().toLowerCase().replace(/[,.!?]+$/,'').replace(/\s+/g,' ').replace(/^please,? | please$/g,'');
+  if(!said)return;
+  if(/^(?:stop listening|stop voice|voice off)$/.test(said)){stopVoice();voiceShow('Off');return;}
+  if(/^(?:go )?(?:next|forward|advance)(?: slide| verse)?$/.test(said)){next();voiceShow('Next ▶');return;}
+  if(/^(?:go )?(?:previous|back)(?: slide| verse)?$/.test(said)){prev();voiceShow('◀ Previous');return;}
+  const mode=/^(?:blank|blank screen|black screen|hide slides)$/.test(said)?'blank':
+    /^(?:logo|show (?:the )?logo)$/.test(said)?'logo':/^(?:resume|resume slides|go live)$/.test(said)?'normal':null;
+  if(mode){
+    if(live.mode!==mode)pushLive({mode});
+    voiceShow(mode==='normal'?'Resumed':mode==='blank'?'Blank':'Logo');return;
   }
-
-  // song titles
-  const ql = words.join(' ');
-  const matches = songs.filter(s => s.title.toLowerCase().includes(ql) || ql.includes(s.title.toLowerCase()));
-  if (matches.length === 1) {
-    presentLyricsSong(matches[0]);
-    voiceShow('♪ ' + matches[0].title);
-    return;
+  const input=spokenInput(said), parts=window.KOGGScripture.referenceParts(input);
+  if(bible&&parts?.chapter&&parts.verse){
+    const ref=parseQuickRef(input);
+    if(ref){goLiveScripture(ref);voiceShow(refOf(ref));return;}
   }
-  voiceShow(said.slice(0, 18));
+  // Conversation and fragments of titles must not launch a song.
+  const title=said.replace(/^(?:show|present|play) (?:song )?/,'');
+  const matches=songs.filter(s=>s.title.trim().toLowerCase()===title);
+  if(matches.length===1){presentLyricsSong(matches[0]);voiceShow('♪ '+matches[0].title);return;}
+  voiceShow('No exact match');
 }
 
 function microphoneError(error) {
@@ -3644,7 +3656,12 @@ const micButtons={search:['btnVoiceSearch'],jump:['btnVoiceJump'],control:['feVo
 function microphoneState(kind,listening){voiceOn=kind==='control';$('quickExplorer').classList.toggle('mic-active',!!kind&&listening);Object.entries(micButtons).forEach(([key,ids])=>ids.forEach(id=>{const btn=$(id),on=key===kind&&listening;btn.classList.add('mic-toggle');btn.classList.toggle('mic-listening',on);btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(key===kind));btn.setAttribute('aria-label',key===kind?'Stop microphone':key==='jump'?'Speak a scripture reference':key==='search'?'Speak Bible search words':'Start voice commands');btn.title=key===kind?(listening?'Listening — click to close microphone':'Opening microphone — click to cancel'):'Click to open microphone';}));}
 const microphones=createMicrophoneController(SR,{language:navigator.language,state:microphoneState,error:(kind,error)=>flash($(micButtons[kind][0]),error==='unsupported'?'Voice unavailable in this browser':microphoneError(error)),result:(kind,raw)=>{
  if(kind==='control'){processVoice(raw);return;}if(kind==='search'){$('bibleSearch').value=raw.trim();renderBibleSearch();return;}
- const text=raw.trim().toLowerCase().replace(/^(read|go(?:\s+to)?|show|open|find|turn to)\s+/,'');const words=text.split(/\s+/).filter(w=>!['and','chapter','verse','verses','please'].includes(w));$('bookSearch').value=numberize(words).join(' ');commitJump($('bookSearch').value);renderBookChips($('bookSearch').value);renderBookGhost();
+ const text=spokenInput(raw);
+ $('bookSearch').value=text;
+ const parts=window.KOGGScripture.referenceParts(text);
+ if(parts&&parseQuickRef(text))commitJump(text);
+ else $('jumpHint').textContent='No exact match. Check the reference and try again.';
+ renderBookChips(text);renderBookGhost();
 }});
 function toggleMicrophone(kind){microphones.toggle(kind);}
 function startVoice(){toggleMicrophone('control');}
@@ -3925,7 +3942,33 @@ function positionExtraBiblePanel(){
 window.addEventListener('resize',positionExtraBiblePanel);
 window.addEventListener('scroll',event=>{if(!$('extraBiblePanel').contains?.(event.target))positionExtraBiblePanel();},true);
 document.addEventListener('click',event=>{if(!event.target.closest?.('#extraBiblePanel, #btnMoreBibles'))$('extraBiblePanel').hidden=true;});
-let extraBibleCatalogue=null,extraBibleBusy=false,extraBibleRenderToken=0;
+let extraBibleCatalogue=null,catalogueRequest=null,extraBibleBusy=false,extraBibleRenderToken=0;
+function renderFreeEditions(){
+  const group=$('freeVersionsGroup'), select=$('translationSelect'), selected=select.value;
+  const existing=new Set([...select.options].filter(o=>o.parentElement!==group).map(o=>o.value));
+  const editions=navigator.onLine===false?[]:(extraBibleCatalogue?.bibles||[]).filter(b=>!existing.has(b.file));
+  group.hidden=!editions.length;
+  group.innerHTML=editions.map(b=>'<option value="'+esc(b.file)+'">'+esc(b.short||b.name)+'</option>').join('');
+  select.value=selected;
+}
+async function loadFreeEditions(){
+  if(!extraBibleCatalogue){
+    catalogueRequest ||= fetch('data/content-catalog.json').then(response=>{
+      if(!response.ok)throw Error('Connect to load the Bible catalogue');
+      return response.json();
+    }).then(catalogue=>{
+      extraBibleCatalogue={...catalogue,bibles:(catalogue.bibles||[]).filter(b=>typeof b.name==='string'&&/^data\/[a-z0-9-]+\.json$/.test(b.file))};
+    }).finally(()=>{catalogueRequest=null;});
+    await catalogueRequest;
+  }
+  renderFreeEditions();
+}
+function offerFreeEditions(){
+  if(navigator.onLine!==false)loadFreeEditions().catch(()=>{});
+  else renderFreeEditions();
+}
+window.addEventListener('online',offerFreeEditions);
+window.addEventListener('offline',renderFreeEditions);
 function bibleDownloadStore(){
   let cacheStorage;try{cacheStorage=window.caches;}catch{}
   return window.KOGGBibleDownloads.create({caches:cacheStorage,href:location.href,files:(extraBibleCatalogue?.bibles || []).map(b=>b.file)});
@@ -3946,17 +3989,13 @@ async function renderExtraBibles(){
     return `<div class="bible-download-item"><button class="bible-menu-row" data-bible-file="${esc(b.file)}" ${extraBibleBusy?'disabled':''}><span class="bible-menu-copy"><b>${esc(b.short || b.name)}</b><small>${esc(details)}</small></span><span class="bible-menu-badge">${saved===true?'Open':'Download ↓'}</span></button>${saved===true?`<button class="bible-download-remove" data-bible-remove="${esc(b.file)}" ${extraBibleBusy||active?'disabled':''} aria-label="Remove ${esc(b.name)} download" title="${active?'Switch to another Bible before removing this download':'Remove from this browser; saved schedules and current projection stay unchanged'}">${active?'In use':'Remove download'}</button>`:''}</div>`;
   }).join('');
   const requested=(extraBibleCatalogue.requestedBibles || []).map(b=>`<div class="bible-menu-row bible-menu-pending"><span class="bible-menu-copy"><b>${esc(b.name)}</b><small>${esc(b.status || 'Access enquiry pending')}</small></span><span class="bible-menu-badge">${esc(b.badge || 'Pending')}</span></div>`).join('');
-  $('extraBibleButtons').innerHTML='<h3 class="bible-menu-heading">Optional Bible downloads</h3><p class="bible-download-note">Only the versions you choose use extra storage. Removing a download means reconnecting to use that edition again.</p>'+buttons+'<p><a href="data/bible-sources.txt" target="_blank" rel="noopener">Bible sources &amp; licences ↗</a></p><h3 class="bible-menu-heading">Other editions</h3>'+requested;
+  $('extraBibleButtons').innerHTML='<p><a href="community.html?upload=bible" target="_blank" rel="noopener">Upload a Bible to Community ↗</a></p><h3 class="bible-menu-heading">Optional Bible downloads</h3><p class="bible-download-note">Only the versions you choose use extra storage. Removing a download means reconnecting to use that edition again.</p>'+buttons+'<p><a href="data/bible-sources.txt" target="_blank" rel="noopener">Bible sources &amp; licences ↗</a></p><h3 class="bible-menu-heading">Other editions</h3>'+requested;
   positionExtraBiblePanel();
 }
 $('btnMoreBibles').addEventListener('click',async()=>{
   const panel=$('extraBiblePanel');panel.hidden=!panel.hidden;if(panel.hidden)return;document.body.appendChild(panel);positionExtraBiblePanel();
   try {
-    if(!extraBibleCatalogue){
-      const response=await fetch('data/content-catalog.json');if(!response.ok)throw new Error('Connect to load the Bible catalogue');
-      const catalogue=await response.json();
-      extraBibleCatalogue={...catalogue,bibles:(catalogue.bibles || []).filter(b=>typeof b.name==='string'&&/^data\/[a-z0-9-]+\.json$/.test(b.file))};
-    }
+    await loadFreeEditions();
     await renderExtraBibles();
     if(!extraBibleBusy)$('extraBibleStatus').textContent='KJV, BSB, KJV Strong’s and Ibibio are included in Base. Extra downloads stay on this device, in any work mode.';
   }catch(err){$('extraBibleStatus').textContent=err.message;}
@@ -4085,6 +4124,7 @@ window.__koggBoot = false;   // mutation watcher (auto-sync) engages after boot
 })();
 const savedSettings = LS.get(K.settings, {});
 rebuildDownloadedOptions();  // optional downloads remain selectable after reopening
+offerFreeEditions();
 rebuildCustomOptions();      // custom versions must exist in the select before restore
 rebuildConnectedOptions();   // licensed connected versions (NLT/NIV managed; other API.Bible editions with your key)
 renderLicensedControls();

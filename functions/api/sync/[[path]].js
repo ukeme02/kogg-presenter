@@ -13,6 +13,7 @@ const routes = new Map([
   ['/rest/v1/community_catalog', ['GET', 'HEAD']],
   ['/rest/v1/community_inbox', ['GET', 'HEAD']],
   ['/rest/v1/rpc/community_activity', ['POST']],
+  ['/rest/v1/rpc/submit_guest_pack', ['POST']],
 ]);
 const requestHeaders = [
   'accept', 'apikey', 'authorization', 'content-type', 'prefer', 'range', 'range-unit',
@@ -51,7 +52,7 @@ export async function onRequest({request}) {
     headers: copyHeaders(request.headers, requestHeaders),
     redirect: 'manual',
     cache: 'no-store',
-    signal: AbortSignal.timeout(18000),
+    signal: AbortSignal.timeout(route==='/rest/v1/rpc/submit_guest_pack'?42000:18000),
   };
   if (request.body) {
     options.body = request.body;

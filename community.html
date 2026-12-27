@@ -36,7 +36,7 @@
     <section class="hub-intro">
       <div class="hub-heading">
         <h1>Community <span>library</span></h1>
-        <p>Find a hymn, a Bible edition or a slide deck for Sunday. Share what your church has made.</p>
+        <p>Find a hymn, a Bible edition or a slide deck for Sunday. Upload songs and Bibles with your name. No account needed.</p>
         <button id="hubUpload" class="hub-button hub-primary" type="button">Upload a pack <span aria-hidden="true">↑</span></button>
         <a class="hub-explore" href="#library">Browse packs ↓</a>
       </div>
@@ -85,11 +85,11 @@
       <label>Category<select id="hubKind" name="kind"><option value="hymns">Hymns &amp; lyrics</option><option value="bible">Bible pack</option><option value="template">Slides template</option></select></label>
       <div class="hub-upload-guide"><p id="hubFileGuide"></p><div class="hub-actions"><button id="hubExample" class="hub-button" type="button">Download example</button><a id="hubBuild" class="hub-button" href="index.html?share=hymns">Build a hymn pack in Presenter ↗</a></div></div>
       <p id="hubUploadAccess"></p>
-      <button id="hubEnableUpload" class="hub-button hub-primary" type="button">Sign in to upload</button>
-      <fieldset id="hubUploadFields" class="hub-form" hidden disabled>
+      <button id="hubEnableUpload" class="hub-button hub-primary" type="button">Use my Sync account</button>
+      <fieldset id="hubUploadFields" class="hub-form">
         <label>Pack file<input id="hubFile" name="file" type="file" required></label>
         <label>Title<input name="title" maxlength="200" required></label>
-        <div class="hub-form-row"><label>Church or contributor<input name="contributor" maxlength="200" required></label><label>Language<input name="language" maxlength="80" placeholder="English, Ibibio, Yoruba…" required></label></div>
+        <div class="hub-form-row"><label>Public uploader name<input autocomplete="name" name="contributor" maxlength="200" required></label><label>Language<input name="language" maxlength="80" placeholder="English, Ibibio, Yoruba…" required></label></div>
         <label>Short description<textarea name="description" rows="2" maxlength="600" required></textarea></label>
         <label>Sharing rights<select name="basis" required><option value="">Choose one</option><option value="public-domain">Public domain</option><option value="original">Original work I can share</option><option value="permission">Redistribution is permitted</option></select></label>
         <label>Source and permission<textarea name="permission" rows="3" maxlength="2000" placeholder="Credit the creator or edition and describe the licence or permission." required></textarea></label>
@@ -106,6 +106,7 @@
       <p>Use your KOGG-Presenter Sync account.</p>
       <label>Email<input id="hubEmail" name="email" type="email" autocomplete="username" required></label>
       <label>Password<input id="hubPassword" name="password" type="password" autocomplete="current-password" required></label>
+      <label id="hubNewName" hidden>Public uploader name<input name="displayName" maxlength="200" autocomplete="name"></label>
       <label id="hubConfirmPassword" hidden>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password"></label>
       <button id="hubAuthSubmit" class="hub-button hub-primary" type="submit">Sign in</button>
       <button id="hubAuthMode" class="hub-button" type="button">Create a Sync account</button>

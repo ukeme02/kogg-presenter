@@ -42,7 +42,7 @@
     if (error) throw error;
     return data?.user || null;
   }
-  async function signUp(email,password) { const c = await getClient(); const {data,error} = await c.auth.signUp({email,password}); if (error) throw error; return data; }
+  async function signUp(email,password,displayName='') { const c = await getClient(); const {data,error} = await c.auth.signUp({email,password,...(displayName.trim()?{options:{data:{display_name:displayName.trim().slice(0,200)}}}:{})}); if (error) throw error; return data; }
   async function signIn(email,password) { const c = await getClient(); const {data,error} = await c.auth.signInWithPassword({email,password}); if (error) throw error; return data; }
   async function signOut() { const c = await getClient(); const {error} = await c.auth.signOut(); if (error) throw error; }
   async function resetPassword(email) {

@@ -126,8 +126,8 @@ function boot({recognition,session=new Map(),saved=new Map()}={}){
  lyricsSheet.close=()=>{lyricsSheet.open=false;};
  for(const m of html.matchAll(/<select[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g))elements.get(m[1]).innerHTML=m[2];
  // Model the native select's flattened options when a dynamic optgroup changes.
- const baseOptions=[...elements.get('translationSelect').options],groups=['downloadedVersionsGroup','customVersionsGroup','connectedVersionsGroup'];
- for(const id of groups){const group=elements.get(id),descriptor=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(group,'innerHTML',{get(){return descriptor.get.call(this);},set(value){this.options=[];descriptor.set.call(this,value);elements.get('translationSelect').options=[...baseOptions,...groups.flatMap(key=>elements.get(key).options)];}});}
+ const baseOptions=[...elements.get('translationSelect').options],groups=['downloadedVersionsGroup','customVersionsGroup','connectedVersionsGroup','freeVersionsGroup'];
+ for(const id of groups){const group=elements.get(id),descriptor=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(group,'innerHTML',{get(){return descriptor.get.call(this);},set(value){this.options=[];descriptor.set.call(this,value);for(const option of this.options)option.parentElement=this;elements.get('translationSelect').options=[...baseOptions,...groups.flatMap(key=>elements.get(key).options)];}});}
  const storage=new Map([['cp_settings',JSON.stringify({mode:'local',starterSeeded:true,hymnPackVersion:'traditional-basic-v1'})],...saved]);
  const tabs=[...html.matchAll(/class="tab(?: active)?" data-tab="([^"]+)"/g)].map(match=>Object.assign(new Element(),{dataset:{tab:match[1]}}));
  const document={getElementById:id=>elements.get(id)||null,querySelector:()=>null,querySelectorAll:selector=>selector==='.tab'?tabs:[],createElement:()=>new Element(),addEventListener(){},removeEventListener(){},body:new Element(),head:new Element()};
@@ -900,4 +900,38 @@ test('ambiguous Quick jump preserves the typed verse and requires a book and Ent
  assert.equal(storage.get('cp_live'),before);
  enter();
  assert.equal(JSON.parse(storage.get('cp_live')).slides[0].label,'John 3:16');
+});
+
+test('a pin can be removed while a different passage is on air without changing output or history',async()=>{
+ const {context,elements,storage}=boot();await new Promise(r=>setImmediate(r));
+ const run=code=>vm.runInContext(code,context);
+ run('goLiveScripture({bookIdx:42,ch:3,vFrom:16,vTo:16})');elements.get('btnBookmarkScripture').click();
+ run('goLiveScripture({bookIdx:44,ch:8,vFrom:28,vTo:28})');
+ const current=storage.get('cp_live'),history=storage.get('cp_scripture_history');
+ assert.match(elements.get('bookmarkChips').innerHTML,/Unpin John 3:16/);
+ elements.get('bookmarkChips').handlers.click[0]({target:{closest:key=>key==='button[data-unpin]'?{dataset:{unpin:'0'}}:null}});
+ assert.equal(storage.get('cp_scripture_bookmarks'),'[]');assert.equal(storage.get('cp_live'),current);
+ assert.equal(storage.get('cp_scripture_history'),history);
+});
+test('online editions are listed without fetching their text and opened editions only appear once',async()=>{
+ const {context,elements}=boot();await new Promise(r=>setImmediate(r));
+ const files=[],fetch=context.fetch;context.fetch=file=>{files.push(file);return fetch(file);};context.navigator.onLine=true;
+ await vm.runInContext('loadFreeEditions()',context);
+ assert.deepEqual(files,['data/content-catalog.json']);
+ assert.equal(elements.get('freeVersionsGroup').options.length,15);
+ await vm.runInContext("loadBible('data/web.json')",context);
+ assert.equal(elements.get('translationSelect').options.filter(o=>o.value==='data/web.json').length,1);
+ context.navigator.onLine=false;vm.runInContext('renderFreeEditions()',context);
+ assert.equal(elements.get('freeVersionsGroup').hidden,true);assert.equal(elements.get('translationSelect').value,'data/web.json');
+});
+test('live microphone requires whole commands and complete references without falling back to verse one',async()=>{
+ const {context,storage}=boot();await new Promise(r=>setImmediate(r));
+ const speak=words=>vm.runInContext('processVoice('+JSON.stringify(words)+')',context);
+ for(const [words,title] of [['show John chapter three verse sixteen','John 3:16'],['First Corinthians thirteen four through eight','1 Corinthians 13:4-8'],['Psalm twenty-three verse one','Psalms 23:1'],['Romans eight twenty-eight','Romans 8:28'],['John three sixteen to eighteen','John 3:16-18']]){
+  speak(words);assert.equal(JSON.parse(storage.get('cp_live')).title,title);
+ }
+ const before=storage.get('cp_live');
+ for(const phrase of ['John three ninety-nine','That was our next speaker','Welcome back everyone','Please hide the microphone','black and white','the logo looks good','John 3:0']){speak(phrase);assert.equal(storage.get('cp_live'),before);}
+ speak('blank');speak('blank');assert.equal(JSON.parse(storage.get('cp_live')).mode,'blank');
+ speak('resume');assert.equal(JSON.parse(storage.get('cp_live')).mode,'normal');
 });

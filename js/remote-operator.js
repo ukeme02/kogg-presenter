@@ -15,13 +15,6 @@
   return temporary.concat(songs.filter(song=>!ids.has(song.id)));
  }
  function quickInput(value){return value.trim().replace(/^(?:please\s+)?(?:(?:go to|show(?: me)?|read|present)\s+)?(?:the book of\s+)?/i,'');}
- function spokenInput(query){
-  const clean=query.toLowerCase().replace(/\bhundred and\b/g,'hundred')
-   .replace(/(?<=[a-z])[-–—](?=[a-z])/g,' ').replace(/[-–—]|\b(?:through|thru|to)\b/g,' - ')
-   .replace(/\bchapters?\b/g,' ').replace(/\bverses?\b/g,' : ')
-   .replace(/:/g,' : ').replace(/[,!?]+/g,' ').replace(/\s+/g,' ').trim();
-  return numberize(clean.split(' ')).join(' ').replace(/\s*:\s*/g,':').replace(/\s*-\s*/g,'-');
- }
  function spokenReference(query){
   return parseQuickRef(query)||parseQuickRef(spokenInput(query));
  }

@@ -5,7 +5,10 @@
  function store(){return baseLyrics()?sessionStorage:localStorage;}
  function key(){return baseLyrics()?'cp_stream_session':'cp_stream_device';}
  function save(){try{store().setItem(key(),JSON.stringify(state));}catch{$('streamStatus').textContent='Draft could not be saved. Keep this tab open.';}}
- function read(){for(const [k,id] of Object.entries(fields))state[k]=$(id).value;state=M.normalise(state);save();connection();}
+ function read(event){
+  if(event?.target===$('streamPosition')){delete state.x;delete state.y;}
+  if(event?.target===$('streamSize'))delete state.scale;
+  for(const [k,id] of Object.entries(fields))state[k]=$(id).value;state=M.normalise(state);save();connection();describeDesign();}
  function load(){themeChoices();let raw={};try{raw=JSON.parse(store().getItem(key()))||{};}catch{}state=M.normalise(raw);for(const [k,id] of Object.entries(fields))$(id).value=state[k];$('streamDraftStatus').textContent=baseLyrics()?'Base · drafts kept for this tab session':'Drafts saved on this device';connection();renderLive();}
  function themeChoices(){const select=$('streamTheme'),value=select.value;select.innerHTML='<option value="">Use room theme</option>'+themes.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');select.value=themes.some(t=>t.id===value)?value:'';}
  function connection(){
@@ -16,7 +19,7 @@
   $('streamInstructions').textContent=state.method==='plugin'?'Click Output to send to the KOGG Presenter source in OBS. Approve the connection in OBS the first time.':browser?'For software that accepts a Browser Source: start the optional local bridge, open its KOGG operator, then add the URL below.':instructions[state.platform];
   const status=window.KOGGRelay?.status?.();$('streamConnection').textContent=status?.message||(local?'Bridge not checked yet.':'Open KOGG through the local bridge to check its connection. Window Capture works directly from this website.');
  }
- function renderLive(){if(!state)return;preview();themeChoices();connection();const broadcast=$('streamMonitorFeed').value==='broadcast',routed=M.route(live,broadcast),slide=routed.mode==='normal'?routed.slides?.[routed.index]:null,box=$('streamPreview'),theme=themeById(routed.themeId);applyOutputLook(box,theme);projectorPreview(box,slide?esc(stripStrongs(slide.text)):'',slide,routed,theme,{broadcast,overlay:broadcast});$('streamLiveStatus').textContent=(broadcast?'Broadcast':'Room')+': '+routed.mode+' · tag '+(routed.lowerThird?.on?'on':'off')+' · notice '+(routed.alert?.on?'on':'off');}
+ function renderLive(){if(!state)return;describeDesign();preview();themeChoices();connection();const broadcast=$('streamMonitorFeed').value==='broadcast',routed=M.route(live,broadcast),slide=routed.mode==='normal'?routed.slides?.[routed.index]:null,box=$('streamPreview'),theme=themeById(routed.themeId);applyOutputLook(box,theme);projectorPreview(box,slide?esc(stripStrongs(slide.text)):'',slide,routed,theme,{broadcast,overlay:broadcast});$('streamLiveStatus').textContent=(broadcast?'Broadcast':'Room')+': '+routed.mode+' · tag '+(routed.lowerThird?.on?'on':'off')+' · notice '+(routed.alert?.on?'on':'off');}
  $('streamApplyLayout').addEventListener('click',()=>{read();pushLive({broadcast:{layout:state.layout,broadcastTheme:state.broadcastTheme,graphicsTarget:state.graphicsTarget}});$('streamStatus').textContent='Output layouts applied. Use the Separate broadcast Browser Source for the stream.';});
  $('streamMonitorFeed').addEventListener('change',renderLive);
  function act(fn,message){try{read();pushLive(fn(state,live));$('streamStatus').textContent=message;}catch(err){$('streamStatus').textContent=err.message;}}
@@ -109,6 +112,10 @@
   if(commit)syncPanel();else preview();
  }
  function changeSetting(key,value,commit){
+  if(commit&&(key==='tagEdge'||key==='tagInset')){
+   delete displayLook.y;delete state.y;save();describeDesign();
+   if(live.lowerThird?.on)edits.lowerThird={...live.lowerThird,y:undefined};
+  }
   const settings=edits.lowerThirdSettings||live.lowerThirdSettings;
   changeLayout({lowerThirdSettings:M.lowerThirdSettings({...settings,[key]:value})},commit);
  }
@@ -146,11 +153,18 @@
   changeLayout({outputLayout:M.displayLayouts.includes(look.outputLayout)?look.outputLayout:null,lowerThirdSettings:M.lowerThirdSettings(look.lowerThirdSettings)});
  });
  $('resetDisplayLook').addEventListener('click',()=>changeLayout({lowerThirdSettings:M.lowerThirdSettings()}));
+ let displayLook={};
+ function describeDesign(){
+  const label=tag=>'Design & position ↗'+(tag.scale!=null?' · '+Math.round(tag.scale)+'%':'')+(tag.x!=null||tag.y!=null?' · Placed':'');
+  $('streamDesignTag').textContent=label(state);
+  $('displayDesignTag').textContent=label(displayLook);
+ }
  function tagFields(){
-  return {position:$('displayTagPosition').value,size:$('displayTagSize').value,style:$('displayTagStyle').value,accent:$('displayTagAccent').value};
+  return {...displayLook,position:$('displayTagPosition').value,size:$('displayTagSize').value,style:$('displayTagStyle').value,accent:$('displayTagAccent').value};
  }
  function syncTag(){
-  for(const [key,val] of Object.entries(tagFields()))$(fields[key]).value=val;
+  state={...state,x:undefined,y:undefined,scale:undefined,...tagFields()};
+  for(const key of ['position','size','style','accent'])$(fields[key]).value=state[key];
   read();
  }
  $('displayGraphicsTarget').addEventListener('change',()=>{
@@ -160,8 +174,10 @@
  });
  for(const id of ['displayTagPosition','displayTagSize','displayTagStyle','displayTagAccent']){
   $(id).addEventListener('change',()=>{
+   if(id==='displayTagPosition'){delete displayLook.x;delete displayLook.y;}
+   if(id==='displayTagSize')delete displayLook.scale;
    syncTag();
-   if(live.lowerThird?.on)pushLive({lowerThird:{...live.lowerThird,...tagFields()}});
+   if(live.lowerThird?.on)pushLive({lowerThird:{...live.lowerThird,x:undefined,y:undefined,scale:undefined,...tagFields()}});
   });
  }
  $('btnDisplayShowTag').addEventListener('click',()=>{
@@ -182,7 +198,8 @@
   const tag=live.lowerThird?.on?live.lowerThird:state;
   $('displayTagLine1').value=tag.l1||'';
   $('displayTagLine2').value=tag.l2||'';
-  for(const [key,val] of Object.entries(M.look(tag)))$('displayTag'+key[0].toUpperCase()+key.slice(1)).value=val;
+  displayLook=M.look(tag);
+  syncDesignFields();
   $('displayGraphicsTarget').value=M.normalise(live.broadcast).graphicsTarget;
   $('displayTagStatus').textContent='';
   layoutDialog.showModal();
@@ -202,6 +219,109 @@
   document.querySelectorAll('[data-stream-pane]').forEach(x=>{const selected=x===b;x.setAttribute('aria-pressed',String(selected));$('streamPane-'+x.dataset.streamPane).hidden=!selected;});
  }));
  document.querySelectorAll('[data-tools-page]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.tools-content').scrollTop=0;document.querySelectorAll('[data-tools-page]').forEach(x=>{const selected=x===b;x.setAttribute('aria-pressed',String(selected));$('tools-'+x.dataset.toolsPage).hidden=!selected;});}));
+ function syncDesignFields(){
+  for(const key of ['position','size','style','accent'])$('displayTag'+key[0].toUpperCase()+key.slice(1)).value=displayLook[key];
+  describeDesign();
+ }
+ const designer=$('tagDesigner'),stage=$('tagStage'),art=$('tagArt'),grip=$('tagDrag');
+ let design,geometry,drag,fromLayout;
+ const axes={scale:'tagScale',x:'tagX',y:'tagY'};
+ const pct=(offset,travel)=>travel?Math.round(1000*offset/travel)/10:50;
+ function paintTag(){
+  if(!designer.open||!stage.clientWidth)return;
+  const empty=!design.l1.trim()&&!design.l2.trim();
+  $('tagMain').textContent=empty?'Speaker name':design.l1.trim();
+  $('tagSub').textContent=empty?'Now ministering':design.l2.trim();
+  $('tagTake').disabled=empty;
+  $('tagMessage').textContent=empty?'Sample text · enter a name to go live.':'Save draft keeps the current output unchanged.';
+  geometry=M.placeTag(art,design,M.lowerThirdSettings(live.lowerThirdSettings),stage.clientWidth,stage.clientHeight);
+  const {x,y,dx,dy,scale}=geometry;
+  Object.assign(grip.style,{left:x+'px',top:y+'px',width:art.offsetWidth+'px',height:art.offsetHeight+'px'});
+  const values={scale,x:design.x??pct(x,dx),y:design.y??pct(y,dy)};
+  for(const [key,id] of Object.entries(axes)){
+   $(id).value=String(values[key]);$(id+'Value').textContent=$(id).value+'%';
+  }
+  for(const b of $('tagStyles').children)b.setAttribute('aria-pressed',String(b.dataset.style===design.style));
+  for(const b of $('tagSnap').children)b.setAttribute('aria-pressed',String(+b.dataset.x===values.x&&+b.dataset.y===values.y));
+ }
+ function buildChoices(){
+  for(const option of $('streamStyle').options){
+   const b=document.createElement('button');b.type='button';b.dataset.style=option.value;
+   b.innerHTML='<div class="tag-sample" aria-hidden="true"><div class="air-tag" data-style="'+option.value+'"><b>Name</b><small>Speaker</small></div></div>'+esc(option.text);
+   b.addEventListener('click',()=>{design.style=option.value;paintTag();});
+   $('tagStyles').appendChild(b);
+  }
+  for(const [row,y] of [['Top',5],['Middle',50],['Bottom',95]]){
+   for(const [col,x] of [['left',5],['center',50],['right',95]]){
+    const b=document.createElement('button');b.type='button';b.title=row+' '+col;
+    b.setAttribute('aria-label',b.title);b.dataset.x=x;b.dataset.y=y;
+    b.addEventListener('click',()=>{Object.assign(design,{x,y});paintTag();});$('tagSnap').appendChild(b);
+   }
+  }
+ }
+ function openDesigner(layout){
+  if(!$('tagStyles').children.length)buildChoices();
+  fromLayout=layout;drag=null;
+  design=layout?{...tagFields(),l1:$('displayTagLine1').value,l2:$('displayTagLine2').value}:
+   {...M.look(state),l1:$('ltLine1').value,l2:$('ltLine2').value};
+  $('tagName').value=design.l1;$('tagRole').value=design.l2;$('tagColor').value=design.accent;
+  designer.showModal();designer.scrollTop=0;paintTag();
+ }
+ $('streamDesignTag').addEventListener('click',()=>openDesigner(false));
+ $('displayDesignTag').addEventListener('click',()=>openDesigner(true));
+ for(const [key,id] of Object.entries({l1:'tagName',l2:'tagRole',accent:'tagColor',...axes})){
+  $(id).addEventListener('input',()=>{design[key]=axes[key]?Number($(id).value):$(id).value;paintTag();});
+ }
+ $('tagReset').addEventListener('click',()=>{
+  Object.assign(design,{position:'center',size:'medium',scale:undefined,x:undefined,y:undefined});paintTag();
+ });
+ $('tagCancel').addEventListener('click',()=>designer.close());
+ function finishDesign(show){
+  const next=M.normalise({...state,x:undefined,y:undefined,scale:undefined,...design});
+  let patch;
+  if(show)try{patch=M.tag(next,live);}catch(e){$('tagMessage').textContent=e.message;return;}
+  state=next;
+  for(const key of ['l1','l2','position','size','style','accent'])$(fields[key]).value=state[key];
+  displayLook=M.look(state);
+  $('displayTagLine1').value=state.l1;$('displayTagLine2').value=state.l2;
+  syncDesignFields();save();designer.close();
+  if(show)pushLive(patch);
+  $(fromLayout?'displayTagStatus':'streamStatus').textContent=show?'Name tag is live.':'Draft saved. Show to put it on screen.';
+ }
+ $('tagSave').addEventListener('click',()=>finishDesign(false));
+ $('tagTake').addEventListener('click',()=>finishDesign(true));
+ const clamp=(v,lo=0,hi=100)=>Math.min(hi,Math.max(lo,v));
+ grip.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!e.isPrimary)return;
+  e.preventDefault();grip.focus({preventScroll:true});grip.setPointerCapture(e.pointerId);
+  drag={...geometry,id:e.pointerId,cx:e.clientX,cy:e.clientY,corner:Number(e.target.dataset.corner)||0,w:art.offsetWidth,h:art.offsetHeight};
+ });
+ grip.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const {x,y,dx,dy,cx,cy,corner,scale,w,h}=drag;
+  if(corner){
+   const amount=((e.clientX-cx)*corner*w+(e.clientY-cy)*h)/(w*w+h*h);
+   design.scale=clamp(Math.round(scale*(1+amount)),10,300);
+   paintTag();
+   design.x=clamp(pct(x+(corner<0?w-art.offsetWidth:0),geometry.dx));
+   design.y=clamp(pct(y,geometry.dy));
+  }else{
+   design.x=clamp(pct(x+e.clientX-cx,dx));design.y=clamp(pct(y+e.clientY-cy,dy));
+  }
+  paintTag();
+ });
+ grip.addEventListener('lostpointercapture',()=>{drag=null;});
+ grip.addEventListener('keydown',e=>{
+  const step=e.shiftKey?5:1;
+  if(['+','=','-'].includes(e.key))design.scale=clamp(geometry.scale+(e.key==='-'?-step:step),10,300);
+  else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+   const key=['ArrowLeft','ArrowRight'].includes(e.key)?'x':'y';
+   design[key]=clamp(Number($(axes[key]).value)+(['ArrowUp','ArrowLeft'].includes(e.key)?-step:step));
+  }else return;
+  e.preventDefault();e.stopPropagation();paintTag();
+ });
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(paintTag).observe(stage);
+ document.fonts?.addEventListener?.('loadingdone',paintTag);
  function refreshLayout(){if(layoutDialog.open)syncPanel();}
  window.KOGGStreamDeck={load,renderLive,refreshLayout};load();
 })();

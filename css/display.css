@@ -104,39 +104,8 @@ body.overlay #screen { background: transparent !important; }
 #strongsCard :empty{display:none}
 
 /* Lower third — animated name/title banner */
-#lowerThird {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom:calc(var(--lower-tag-inset,3vh) + var(--visible-alert-height,0px));
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-#lowerThird.lt-hidden { display: none; }
-#ltBox {
-  background: linear-gradient(90deg, rgba(0,0,0,var(--lower-tag-opacity,.85)), rgba(20,30,60,var(--lower-tag-opacity,.85)));
-  border-left: 6px solid #4f8cff;
-  border-radius: 6px;
-  padding: 1.6vh 4vw;
-  text-align: left;
-  box-shadow: 0 4px 24px rgba(0,0,0,calc(.53 * var(--lower-tag-opacity,.85)));
-  max-width: 80vw;
-}
-#ltLine1 {
-  font-family: 'Nunito Sans Expanded', Georgia, serif;
-  font-size: 5.5vh;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1.2;
-  text-shadow: 0 2px 8px rgba(0,0,0,.5);
-}
-#ltLine2 {
-  font-family: 'Nunito Sans Expanded', Georgia, serif;
-  font-size: 3.4vh;
-  color: #cdd6e8;
-  margin-top: .6vh;
-}
+#lowerThird{position:fixed;inset:0;pointer-events:none}
+#lowerThird.lt-hidden{display:none}
 #lowerThird.lt-animate #ltBox {
   animation: lt-slide .5s ease-out;
 }
@@ -171,23 +140,6 @@ body.overlay #screen { background: transparent !important; }
 .has-notes-alert #slideText{height:calc(90vh - var(--notes-alert-height,8vh));max-height:calc(90vh - var(--notes-alert-height,8vh))}
 .has-notes-alert #slideLabel{bottom:calc(var(--notes-alert-height,8vh) + 1vh)}
 body.has-notes-alert{--visible-alert-height:var(--notes-alert-height,8vh)}
-#lowerThird[data-edge=top]{top:var(--lower-tag-inset,3vh);bottom:auto}
-
-/* Shared Stream designs are also understood by Notes name tags. */
-#lowerThird #ltBox{border-color:var(--lt-accent,#4f8cff);overflow-wrap:anywhere;min-width:0}
-#lowerThird[data-position=left]{justify-content:flex-start;padding-left:4vw;box-sizing:border-box}
-#lowerThird[data-position=right]{justify-content:flex-end;padding-right:4vw;box-sizing:border-box}
-#lowerThird[data-size=small] #ltLine1{font-size:4vh}#lowerThird[data-size=small] #ltLine2{font-size:2.6vh}
-#lowerThird[data-size=compact] #ltBox{padding:.8vh 1.2vw}
-#lowerThird[data-size=compact] #ltLine1{font-size:2.2vh}
-#lowerThird[data-size=compact] #ltLine2{font-size:1.55vh}
-#lowerThird[data-size=tiny] #ltBox{padding:.45vh .8vw}
-#lowerThird[data-size=tiny] #ltLine1{font-size:1.55vh}
-#lowerThird[data-size=tiny] #ltLine2{font-size:1.1vh;margin-top:.2vh}
-#lowerThird[data-size=large] #ltLine1{font-size:7vh}#lowerThird[data-size=large] #ltLine2{font-size:4.2vh}
-#lowerThird[data-style=minimal] #ltBox{background:rgba(0,0,0,var(--lower-tag-opacity,.82));border-left:0;border-bottom:3px solid var(--lt-accent,#4f8cff);border-radius:0}
-#lowerThird[data-style=centered] #ltBox{text-align:center;border-left:0;border-top:4px solid var(--lt-accent,#4f8cff);border-radius:18px}
-
 /* Keep live Scripture above an active name tag rather than behind it. */
 .has-live-tag:not(.live-tag-top) #screen{bottom:var(--live-tag-clearance,27vh)}
 .has-live-tag.live-tag-top #screen{top:var(--live-tag-clearance,27vh)}
@@ -224,9 +176,6 @@ body:is(.output-lower-background,.broadcast-lower).output-slide #screen::before{
 body[data-panel=studio] #screen::before{box-shadow:inset .6vw 0 var(--panel-accent);background-image:linear-gradient(110deg,color-mix(in srgb,var(--panel-accent) 23%,transparent),transparent 48%)!important}
 body[data-panel=ribbon] #screen::before{border-radius:0!important;clip-path:polygon(2vw 0,100% 0,calc(100% - 2vw) 100%,0 100%);box-shadow:inset 0 -.6vh var(--panel-accent);background-image:linear-gradient(112deg,transparent 60%,color-mix(in srgb,var(--panel-accent) 45%,transparent))!important}
 body[data-panel=frame] #screen::before{box-shadow:inset 0 0 0 max(1px,.25vh) var(--panel-accent);border-radius:2vh!important}
-#lowerThird[data-style=keyline] #ltBox{border:.22vh solid var(--lt-accent);border-radius:1.4vh;text-align:center}
-#lowerThird[data-style=type] #ltBox{background:none;box-shadow:none;border:none;text-shadow:0 .15vh .7vh black}
-#lowerThird[data-style=type] #ltLine2{color:var(--lt-accent)}
 #notesAlert{border-color:var(--panel-accent,#4f8cff)}
 #notesAlertTrack:not(.alert-moving)>span{overflow-wrap:anywhere;text-wrap:balance}
 body.output-clear:not(.output-lower-background):not(.broadcast-lower) :is(#slideText,#slideLabel,#strongsCard,#countdown,#logoName){text-shadow:0 2px 4px #000,0 0 10px #000!important}

@@ -61,3 +61,12 @@ test('Strong’s pages preserve the complete meaning and prefer natural breaks',
  assert.ok(pieces.length>1);assert.ok(pieces.every(s=>s.length<=166));assert.equal(pieces.join(' '),card.def);
  assert.deepEqual(M.strongsPages({def:'',kjv:'Kindness'}),['Kindness']);
 });
+
+test('custom tags preserve design, restrict extreme settings and keep old tag data compatible',()=>{
+ for(const style of ['studio','glass','pill','ledger','ribbon','bracket']){
+  const tag=M.tag({l1:'Speaker',style,x:0,y:82.5,scale:152}).lowerThird;
+  assert.deepEqual([tag.style,tag.x,tag.y,tag.scale],[style,0,82.5,152]);
+ }
+ const tag=M.look({x:-5,y:101,scale:800});assert.deepEqual([tag.x,tag.y,tag.scale],[0,100,300]);
+ assert.equal(M.look({scale:0}).scale,10);assert.equal(M.look({x:null}).x,undefined);
+});

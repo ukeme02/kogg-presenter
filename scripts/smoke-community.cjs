@@ -10,7 +10,7 @@ const templateId='12ac108d-572a-4ed4-b190-ea67bb86f633';
 const bibleId='1ca47b5c-a717-42fa-b22c-5ed910ea7a27';
 const hymnId='0e6947bd-7934-4afa-89b6-208ed29697cb';
 const submittedId='b5858053-1e9b-4681-a538-e420c4cfc299';
-const fixtureAuth='window.supabase={createClient:function(){const user={id:"'+reviewerId+'",email:"community-test@example.invalid"};let signedIn=false;const reply=(data)=>Promise.resolve({data,error:null});return {auth:{signInWithPassword(){signedIn=true;return reply({user});},getSession(){return reply({session:signedIn?{user,access_token:"fixture-session"}:null});},getUser(){return reply({user});},signOut(){signedIn=false;return reply({});}},from(table){const params=new URLSearchParams();let method="GET",body;const query={select(f){params.set("select",f);return query;},eq(k,v){params.set(k,"eq."+v);return query;},order(){return query;},range(){return query;},abortSignal(){return query;},insert(value){method="POST";body=value;return query;},update(value){method="PATCH";body=value;return query;},maybeSingle(){return run().then(({data,error})=>({data:Array.isArray(data)?data[0]:data,error}));},then(resolve,reject){return run().then(resolve,reject);}};const run=()=>fetch(window.KOGG_SUPABASE.url+"/rest/v1/"+table+"?"+params,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(async res=>({data:await res.json(),error:res.ok?null:Error("Fixture request failed")}));return query;}};}};';
+const fixtureAuth='window.supabase={createClient:function(){const user={id:"'+reviewerId+'",email:"community-test@example.invalid",user_metadata:{display_name:"Guest Music Team"}};let signedIn=false;const reply=(data)=>Promise.resolve({data,error:null});return {auth:{signInWithPassword(){signedIn=true;return reply({user});},getSession(){return reply({session:signedIn?{user,access_token:"fixture-session"}:null});},getUser(){return reply({user});},signOut(){signedIn=false;return reply({});}},from(table){const params=new URLSearchParams();let method="GET",body;const query={select(f){params.set("select",f);return query;},eq(k,v){params.set(k,"eq."+v);return query;},order(){return query;},range(){return query;},abortSignal(){return query;},insert(value){method="POST";body=value;return query;},update(value){method="PATCH";body=value;return query;},maybeSingle(){return run().then(({data,error})=>({data:Array.isArray(data)?data[0]:data,error}));},then(resolve,reject){return run().then(resolve,reject);}};const run=()=>fetch(window.KOGG_SUPABASE.url+"/rest/v1/"+table+"?"+params,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(async res=>({data:await res.json(),error:res.ok?null:Error("Fixture request failed")}));return query;}};}};';
 
 async function smokeCommunity(browser,origin) {
  const context=await browser.newContext({viewport:{width:390,height:844}});
@@ -21,13 +21,19 @@ async function smokeCommunity(browser,origin) {
  ].map(row=>({...row,status:'approved',language:'English',contributor:'Test Church',description:'A sample for the release browser smoke.',permission:'Fixture content',rights_basis:'permission'}));
  await context.route('**/supabase.min.js',route=>route.fulfill({contentType:'application/javascript',body:fixtureAuth}));
  const likes=new Set(),counts=new Map();
+ const guestId='3d7340b6-3ceb-412f-b501-f14891cd6ad7';
  await context.route('**/rest/v1/**',async route=>{
   const request=route.request(),url=new URL(request.url()), table=url.pathname.split('/').at(-1);
   const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type,apikey,authorization','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS'};
   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
   const onlyKind=url.searchParams.get('kind')?.slice(3),id=url.searchParams.get('id')?.slice(3);
   let result;
-  if(table==='community_activity'){
+  if(table==='submit_guest_pack'){
+   const {category,submission}=request.postDataJSON();
+   assert.equal(category,'hymns');assert.equal(submission.pack.contributor,'Test Church');
+   assert.equal(request.headers().authorization,undefined);
+   result=guestId;
+  }else if(table==='community_activity'){
    const {refs,liked,download_id}=request.postDataJSON();
    if(liked!==undefined){
     assert.equal(request.headers().authorization,'Bearer fixture-session');
@@ -104,6 +110,18 @@ async function smokeCommunity(browser,origin) {
   await hub.waitForFunction(()=>document.querySelector('#communityInstallStatus').textContent.includes('Fixture Bible added'));
   assert.equal(await hub.locator('#customVersionsGroup option').count(),1);
 
+  await hub.goto(origin+'/community.html?upload=hymns');
+  await hub.locator('#hubFile').setInputFiles({name:'Guest fixture.txt',mimeType:'text/plain',buffer:Buffer.from('Guest fixture\n\nOriginal test line.')});
+  for(const [name,value] of Object.entries({contributor:'Test Church',language:'English',description:'Guest fixture',permission:'Fictional test text'}))
+   await hub.locator('#hubUploadForm [name='+name+']').fill(value);
+  await hub.locator('#hubUploadForm [name=basis]').selectOption('original');
+  await hub.locator('#hubUploadForm [name=confirmed]').check();
+  await hub.getByRole('button',{name:'Submit for review'}).click();
+  await hub.getByRole('heading',{name:'My submissions on this device'}).waitFor();
+  await hub.locator('.hub-card:disabled').filter({hasText:'Guest fixture'}).waitFor();
+  await hub.goto(origin+'/community.html?upload=bible');
+  assert.equal(await hub.locator('#hubKind').inputValue(),'bible');
+  assert.ok(await hub.locator('#hubFile').isEnabled());
   await hub.goto(origin+'/community.html');
   await hub.locator('#hubUpload').click();
   await hub.locator('#hubKind').selectOption('template');
@@ -111,6 +129,8 @@ async function smokeCommunity(browser,origin) {
   await hub.locator('#hubEmail').fill('community-test@example.invalid');
   await hub.locator('#hubPassword').fill('fixture-password');
   await hub.locator('#hubAuthSubmit').click();
+  await hub.waitForFunction(()=>document.querySelector('#hubUploadForm [name=contributor]').value==='Guest Music Team');
+  console.log('PASS guest submission, Bible upload entry point and account name autofill');
   await hub.locator('#hubFile').setInputFiles({name:'New fixture template.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(template))});
   for(const [name,value] of Object.entries({contributor:'Test Church',language:'English',description:'Private pending fixture',permission:'Fictional work may be shared'}))
    await hub.locator('#hubUploadForm [name='+name+']').fill(value);

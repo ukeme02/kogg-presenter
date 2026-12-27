@@ -210,6 +210,28 @@
   if(error)throw Error('Could not load the submission list.');
   return data;
  }
+ function uploaderName(user,previous=''){
+  const profile=user?.user_metadata||{};
+  for(const name of [profile.display_name,profile.full_name,profile.name,previous]){
+   if(typeof name==='string'&&name.trim()&&!name.includes('@'))return name.trim().slice(0,200);
+  }
+  return '';
+ }
+ async function submitGuest(kind,data) {
+  if(kind!=='hymns'&&kind!=='bible')throw Error('Sign in to share templates.');
+  const {url,anonKey}=scope.KOGG_SUPABASE;
+  const response=await scope.KOGGSync.request(new URL('/rest/v1/rpc/submit_guest_pack',url),{
+   method:'POST',headers:{apikey:anonKey,'Content-Type':'application/json'},
+   body:JSON.stringify({category:kind,submission:data}),signal:AbortSignal.timeout(45000),credentials:'omit',cache:'no-store'
+  });
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||!reference(kind,result)){
+   if(result?.message==='Guest upload limit reached')throw Error('Guest uploads are busy. Try later or use your Sync account.');
+   if(result?.message==='This pack has already been submitted today')throw Error('This pack has already been sent for review today.');
+   throw Error('Could not submit the pack. Check the file format and your connection, then retry.');
+  }
+  return result;
+ }
  async function submit(client,kind,data) {
   const {error}=await client.from(kinds[kind].table).insert(data).abortSignal(AbortSignal.timeout(22000));
   if(error)throw Error(/eight packs/i.test(error.message)?error.message:'Could not submit this pack. Check your connection and try again.');
@@ -221,6 +243,6 @@
   if(error||!data?.length)throw Error('This submission could not be updated. Refresh to see its current status.');
  }
 
- const api={featured,activity,downloadEvent,kinds,rights,pageSize,packFile,submission,templateFromDeck,download,fileBytes,fileFor,reference,parseReference,safeSource,catalog,load,inbox,submit,moderate};
+ const api={uploaderName,submitGuest,featured,activity,downloadEvent,kinds,rights,pageSize,packFile,submission,templateFromDeck,download,fileBytes,fileFor,reference,parseReference,safeSource,catalog,load,inbox,submit,moderate};
  if(node)module.exports=api;else scope.KOGGCommunityLibrary=api;
 })(typeof window==='object'?window:globalThis);

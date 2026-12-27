@@ -975,3 +975,24 @@ test('theme reference edits preview separately, apply, reload, duplicate and rev
  set('themeReferenceAlign','left');elements.get('btnRevertTheme').click();assert.equal(elements.get('themeReferenceAlign').value,'right');
  assert.equal(storage.get('cp_live'),applied);
 });
+
+test('shortcut choices are independent of the full picker, preserve live output and allow a one-session override',async()=>{
+ const {context,elements,session,storage}=boot();await new Promise(r=>setImmediate(r));
+ await vm.runInContext('goLiveScripture({bookIdx:42,ch:3,vFrom:16,vTo:16})',context);
+ const before=storage.get('cp_live'),choices=elements.get('translationSelect').options.map(o=>o.value);
+ const row=elements.get('versionChips'),click=id=>elements.get(id).click();
+ const choose=value=>elements.get('shortcutChoices').handlers.change[0]({target:{type:'checkbox',checked:true,value}});
+ click('editShortcuts');click('clearShortcuts');choose('api:NIV');choose('data/kjv.json');
+ elements.get('shortcutScope').value='device';click('applyShortcuts');
+ assert.equal((row.innerHTML.match(/data-val=/g)||[]).length,2);
+ assert.ok(row.innerHTML.indexOf('api:NIV')<row.innerHTML.indexOf('data/kjv.json'));
+ click('editShortcuts');click('clearShortcuts');click('cancelShortcuts');
+ assert.equal((row.innerHTML.match(/data-val=/g)||[]).length,2);
+ click('editShortcuts');elements.get('shortcutScope').value='session';click('clearShortcuts');click('applyShortcuts');
+ assert.equal(row.hidden,true);assert.equal(storage.get('cp_live'),before);
+ assert.deepEqual(elements.get('translationSelect').options.map(o=>o.value),choices);
+ session.clear();vm.runInContext('renderVersionChips()',context);
+ assert.equal(row.hidden,false);assert.equal((row.innerHTML.match(/data-val=/g)||[]).length,2);
+ click('editShortcuts');click('defaultShortcuts');click('applyShortcuts');assert.match(row.innerHTML,/data\/bsb.json/);
+ assert.equal(storage.has('cp_bible_shortcuts'),false);
+});

@@ -8,9 +8,9 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.2.13 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.13-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.2.14 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.14-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/setup#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
-- **[KOGG Presenter v193](https://github.com/ukeme02/kogg-presenter/releases/tag/v193)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
+- **[KOGG Presenter v194](https://github.com/ukeme02/kogg-presenter/releases/tag/v194)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
 - **[KOGG Connect 0.1.18 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.18-preview)** — optional OBS 32.x plugin, installer and manual/source ZIP. Unsigned preview.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
@@ -351,3 +351,7 @@ Use `--host-only` to exercise the same check with the Windows host package when 
 ### Scripture references
 
 Open **Themes → Reference** to set the size, weight, position above or below the verse, alignment and colors for the reference and Bible code. The theme preview shows edits before you apply them. **Display layout → Scripture reference size** scales the references across themes. Long labels shrink to fit their safe area. The verse uses its own text scale. To edit a copy of an active theme, use **Manage → Duplicate**.
+
+### Bible shortcuts
+
+In **Scripture → On the projector → Edit shortcuts**, select just the editions you need. **Clear all** and then tick versions in your preferred order. **This session** overrides the row until you close Presenter or restart Base. **This device** remembers the selection between services. **Automatic** follows installed and connected versions again. Click **Save shortcuts** to update the buttons without changing the current passage, deleting files or removing editions from the translation dropdown. Online-only shortcuts require internet.

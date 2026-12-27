@@ -167,7 +167,7 @@
         <div class="dock" data-dock="text">
           <div class="dock-head"><span class="grip"><i class="dock-ico"><svg class="line-icon i-screen" width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M12 17v4m-4 0h8"/></svg></i>On the projector</span><button id="btnBookmarkScripture" class="mini-btn" title="Save this passage">☆ Save</button></div>
           <div id="liveText" class="live-text scroll"></div>
-          <div class="dock-foot ver-chips" id="versionChips" title="Switch the live passage to another version — one tap, instantly on screen"></div>
+          <div class="dock-foot ver-chips version-strip"><div id="versionChips" title="Switch the live passage to another version — one tap, instantly on screen"></div><button id="editShortcuts" type="button" aria-haspopup="dialog" aria-controls="versionShortcutDialog">Edit shortcuts</button></div>
         </div>
       </div>
     </div>
@@ -714,6 +714,22 @@
   <header><h2 id="communityInstallTitle">Community pack</h2><form method="dialog"><button type="submit">Close</button></form></header>
   <p id="communityInstallStatus" class="hint" role="status"></p>
   <button id="btnInstallCommunityPack" type="button" class="primary" hidden>Add to Presenter</button>
+</dialog>
+<dialog id="versionShortcutDialog" class="editor-dialog toolbar-dialog" aria-labelledby="shortcutTitle">
+  <header><h2 id="shortcutTitle">Bible shortcuts</h2><button id="cancelShortcuts" type="button">Cancel</button></header>
+  <p class="hint">Choose the buttons under On the projector. Hiding one keeps the Bible in the translation menu. Editing shortcuts won’t change the live passage.</p>
+  <div class="shortcut-tools">
+    <label>Save for<select id="shortcutScope"><option value="session">This session</option><option value="device">This device</option></select></label>
+    <label>Find a Bible<input type="search" id="shortcutFilter" placeholder="Name or code" autocomplete="off"></label>
+  </div>
+  <div class="shortcut-bulk">
+    <button type="button" id="defaultShortcuts" title="Include installed and connected Bibles automatically">Automatic</button>
+    <button type="button" id="clearShortcuts">Clear all</button>
+    <span id="shortcutCount" role="status"></span>
+  </div>
+  <div id="shortcutChoices" role="group" aria-label="Choose Bible shortcuts"></div>
+  <p class="hint" role="status" id="shortcutHelp"></p>
+  <button type="button" class="primary" id="applyShortcuts">Save shortcuts</button>
 </dialog>
 <dialog id="bibleImportDialog" class="editor-dialog toolbar-dialog" aria-labelledby="bibleImportTitle">
   <header><h2 id="bibleImportTitle">Add a Bible</h2><button id="closeBibleImport" type="button">Close</button></header>

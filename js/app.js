@@ -666,16 +666,93 @@ $('translationSelect').addEventListener('change', () => {
 });
 
 /* ---------- version chips — switch translation mid-show from the projector dock ---------- */
-function renderVersionChips() {
-  const box = $('versionChips');
-  if (!box) return;
-  const sel = $('translationSelect');
-  box.innerHTML = [...sel.options].filter(o=>o.parentElement!==$('freeVersionsGroup')).map(o => {
-    const active = o.value === sel.value;
-    const short = o.text.split(' — ')[0].replace("KJV with Strong's", 'KJV+Str');
-    return `<button class="vchip${active ? ' active' : ''}" data-val="${esc(o.value)}" title="${esc(o.text)}${active ? ' — loaded' : ''}"${active || o.disabled ? ' disabled' : ''}>${esc(short)}</button>`;
-  }).join('');
+const shortcutKey='cp_bible_shortcuts';
+function readShortcuts(storage){
+  try{
+    const value=JSON.parse(storage.getItem(shortcutKey));
+    if(value==='auto')return value;
+    if(Array.isArray(value)&&value.every(v=>typeof v==='string'))return value;
+  }catch{}
+  return null;
 }
+function shortcutPrefs(){
+  // A one-service override never overwrites the computer's usual shortcuts.
+  try{const session=readShortcuts(sessionStorage);if(session!==null)return {value:session,scope:'session'};}catch{}
+  const saved=LS.get(shortcutKey,null);
+  return Array.isArray(saved)?{value:saved,scope:'device'}:{value:'auto',scope:'session'};
+}
+function shortcutEditions(){
+  const seen=new Set();
+  return [...$('translationSelect').options].filter(o=>{
+    if(!o.value||seen.has(o.value)||o.disabled)return false;
+    seen.add(o.value);return true;
+  });
+}
+function shortcutCode(o){
+  return o.text.split(' — ')[0].replace("KJV with Strong's",'KJV+Str');
+}
+function visibleShortcuts(choices,prefs){
+  if(prefs==='auto')return choices.filter(o=>o.parentElement!==$('freeVersionsGroup'));
+  const available=new Map(choices.map(o=>[o.value,o]));
+  return [...new Set(prefs)].map(id=>available.get(id)).filter(Boolean);
+}
+function renderVersionChips() {
+  const box=$('versionChips');if(!box)return;
+  const visible=visibleShortcuts(shortcutEditions(),shortcutPrefs().value);
+  box.innerHTML=visible.map(o=>{
+    const active=o.value===$('translationSelect').value;
+    return `<button class="vchip${active?' active':''}" data-val="${esc(o.value)}" title="${esc(o.text)}${active?' — loaded':''}"${active?' disabled':''}>${esc(shortcutCode(o))}</button>`;
+  }).join('');
+  box.hidden=!visible.length;
+}
+let shortcutDraft=null;
+function paintShortcuts(){
+  const choices=shortcutEditions(),query=$('shortcutFilter').value.trim().toLowerCase();
+  const selected=visibleShortcuts(choices,shortcutDraft),ids=new Set(selected.map(o=>o.value));
+  $('shortcutChoices').innerHTML=choices.filter(o=>!query||(o.text+' '+shortcutCode(o)).toLowerCase().includes(query)).map(o=>{
+    const online=o.parentElement===$('freeVersionsGroup');
+    return '<label class="shortcut-option"><input type="checkbox" value="'+esc(o.value)+'" '+(ids.has(o.value)?'checked':'')+'><span>'+esc(o.text)+'</span>'+(online?'<small>Online</small>':'')+'</label>';
+  }).join('')||'<p class="hint">No matching Bibles.</p>';
+  updateShortcutSummary(selected);
+}
+function updateShortcutSummary(selected){
+  const automatic=shortcutDraft==='auto';
+  $('shortcutCount').textContent=selected.length+' selected';
+  $('defaultShortcuts').setAttribute('aria-pressed',String(automatic));
+  $('shortcutHelp').textContent=(automatic?'Installed and connected Bibles appear automatically. ':selected.length?'Buttons appear in the order you select them. ':'Only Edit shortcuts will remain. ')+
+   ($('shortcutScope').value==='session'?'Closing this tab restores the device settings.':'Applies to future sessions on this device.');
+}
+$('editShortcuts').addEventListener('click',()=>{
+  const prefs=shortcutPrefs();
+  shortcutDraft=prefs.value;
+  $('shortcutScope').value=prefs.scope;
+  $('shortcutFilter').value='';
+  paintShortcuts();$('versionShortcutDialog').showModal();$('shortcutChoices').scrollTop=0;
+});
+$('shortcutChoices').addEventListener('change',event=>{
+  const input=event.target;
+  if(input.type!=='checkbox')return;
+  const choices=shortcutEditions();
+  if(shortcutDraft==='auto')shortcutDraft=visibleShortcuts(choices,shortcutDraft).map(o=>o.value);
+  shortcutDraft=shortcutDraft.filter(id=>id!==input.value);
+  if(input.checked)shortcutDraft.push(input.value);
+  updateShortcutSummary(visibleShortcuts(choices,shortcutDraft));
+});
+$('shortcutFilter').addEventListener('input',()=>{paintShortcuts();$('shortcutChoices').scrollTop=0;});
+$('shortcutScope').addEventListener('change',()=>updateShortcutSummary(visibleShortcuts(shortcutEditions(),shortcutDraft)));
+$('defaultShortcuts').addEventListener('click',()=>{shortcutDraft='auto';$('shortcutFilter').value='';paintShortcuts();});
+$('clearShortcuts').addEventListener('click',()=>{shortcutDraft=[];paintShortcuts();});
+$('cancelShortcuts').addEventListener('click',()=>$('versionShortcutDialog').close());
+$('applyShortcuts').addEventListener('click',()=>{
+  try{
+    if($('shortcutScope').value==='device'){
+      if(shortcutDraft==='auto')localStorage.removeItem(shortcutKey);
+      else localStorage.setItem(shortcutKey,JSON.stringify(shortcutDraft));
+      sessionStorage.removeItem(shortcutKey);
+    }else sessionStorage.setItem(shortcutKey,JSON.stringify(shortcutDraft));
+  }catch{$('shortcutHelp').textContent='Could not save shortcuts. Check your browser storage and try again.';return;}
+  renderVersionChips();$('versionShortcutDialog').close();
+});
 $('versionChips').addEventListener('click', e => {
   const b = e.target.closest('button[data-val]');
   if (!b) return;
@@ -2876,7 +2953,7 @@ function restartBaseSession(){
  window.KOGGCloudRemote?.stop();window.KOGGWiFiRemote?.stop();
  pushLive({mode:'blank',slides:[],index:0,title:'',lowerThird:{on:false},alert:{on:false},countdown:null,mediaControl:null,lyricsSession:null,lyricsKey:null});
  service=service.filter(item=>!item.sessionOnly);LS.set(K.service,service);
- for(const key of ['cp_lyrics_session','cp_lyrics_sources','cp_notes_session','cp_title_slides_session','cp_stream_session','cp_media_session','cp_scripture_history_session'])sessionStorage.removeItem(key);
+ for(const key of ['cp_lyrics_session','cp_lyrics_sources','cp_notes_session','cp_title_slides_session','cp_stream_session','cp_media_session','cp_scripture_history_session',shortcutKey])sessionStorage.removeItem(key);
  window.KOGGLyricsSources.clearSessionCache();
  location.reload();
 }
@@ -4107,6 +4184,7 @@ function renderFreeEditions(){
   group.hidden=!editions.length;
   group.innerHTML=editions.map(b=>'<option value="'+esc(b.file)+'">'+esc(b.short||b.name)+'</option>').join('');
   select.value=selected;
+  renderVersionChips();
 }
 async function loadFreeEditions(){
   if(!extraBibleCatalogue){

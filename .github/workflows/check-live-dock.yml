@@ -1,0 +1,97 @@
+name: Test OBS Studio dock
+on:
+  push:
+    branches: [codex/check-native-dock-195c]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '32.0.2'
+            digest: 60b4510590140bd83625cc694d4ccd56b34fb499fc41d18c9558636a53ceabfa
+          - version: '33.0.3'
+            digest: 18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ matrix.version }}
+      SHA: 7e8e450c56f406e4359df5cc63c89c81ca290cf1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download OBS
+        run: |
+          $file="OBS-Studio-$env:VERSION-Windows-x64.zip"
+          Invoke-WebRequest "https://github.com/obsproject/obs-studio/releases/download/$env:VERSION/$file" -OutFile $file
+          if((Get-FileHash $file -Algorithm SHA256).Hash -ne '${{ matrix.digest }}'){throw 'Hash mismatch'}
+          Expand-Archive -LiteralPath $file -DestinationPath portable
+      - name: Verify packages
+        run: |
+          $verdict = gh run view 52132139227 --json headSha,conclusion | ConvertFrom-Json
+          if($verdict.conclusion -ne 'success' -or $verdict.headSha -ne $env:SHA){throw 'Unverified build'}
+          gh run download 52132139227 --name "kogg-presenter-$env:SHA" --dir verified
+          if ($LASTEXITCODE) { throw 'No build' }
+          $zip = Get-ChildItem verified/obs/kogg-connect-*-windows-x64.zip | Select-Object -First 1
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath package
+          $exe=Get-ChildItem -LiteralPath portable -Filter obs64.exe -File -Recurse | Select-Object -First 1
+          if (!$exe){throw 'Missing test executable'}
+          $root=$exe.Directory.Parent.Parent.FullName
+          Write-Output "root $root"
+          Get-ChildItem $root -Name
+          if('${{ runner.environment }}' -ne 'github-hosted'){throw 'Disposable CI runner required'}
+          "ROOT=$root" >> $env:GITHUB_ENV
+          $dest="$env:ProgramData/obs-studio/plugins/kogg-connect"
+          if(Test-Path $dest){throw 'Runner already has KOGG Connect'}
+          New-Item -Force -ItemType Directory -Path "$dest/bin/64bit","$dest/data"
+          Copy-Item -LiteralPath 'package/kogg-connect/bin/64bit/kogg-connect.dll' -Destination "$dest/bin/64bit/"
+          Copy-Item -Path 'package/kogg-connect/data/*' -Exclude 'KOGG Update.exe' -Destination "$dest/data" -Recurse
+          if(!(Test-Path -LiteralPath "$dest/data/KOGG Live.dll")){throw 'Missing KOGG Live library'}
+          if(Test-Path "$env:AppData/obs-studio/user.ini"){throw 'Expected a new profile'}
+          New-Item -Force -ItemType Directory -Path "$env:AppData/obs-studio"
+          Set-Content -LiteralPath "$env:AppData/obs-studio/global.ini" -Encoding ascii -Value "[General]`nFirstRun=false`nLastVersion=553648131`n"
+          Set-Content -LiteralPath "$env:AppData/obs-studio/user.ini" -Encoding ascii -Value "[Basic]`nProfile=Test`nProfileDir=Test`nSceneCollection=Test`nSceneCollectionFile=Test`n[BasicWindow]`nExtraBrowserDocks=[]`n"
+      - name: Open a fresh OBS profile and check native dock registration
+        run: |
+          $root=$env:ROOT
+          $bin=Resolve-Path "$root/bin/64bit"
+          $obs=Start-Process -FilePath "$bin/obs64.exe" -WorkingDirectory $bin -ArgumentList '--multi','--disable-updater','--disable-shutdown-check' -WindowStyle Hidden -PassThru
+          try {
+            for($i=0;$i -lt 50 -and !$obs.HasExited;$i++){
+              Start-Sleep -Seconds 1
+              $logs=Get-ChildItem "$env:AppData/obs-studio/logs/*.txt" -ErrorAction SilentlyContinue
+              if($logs -and (Select-String -Path $logs.FullName -Pattern 'KOGG Live panel opened' -Quiet)) {break}
+            }
+            if ($obs.HasExited){throw "OBS exited $($obs.ExitCode)"}
+            if (!$logs -or !(Select-String -Path $logs.FullName -Pattern 'KOGG Live panel opened' -Quiet)){throw 'Initial panel missing'}
+            $state=Invoke-RestMethod 'http://127.0.0.1:8767/v1/status' -TimeoutSec 5
+            if(!$state.nativeDock -or $state.connected -or $state.sources -ne 0){throw 'Unexpected status'}
+            Write-Output "OBS $env:VERSION registered KOGG Live $($state.release) on a fresh profile"
+            Start-Sleep -Seconds 5
+            if ($obs.HasExited){throw "Unexpected exit $($obs.ExitCode)"}
+            if($obs.CloseMainWindow() -and $obs.WaitForExit(15000)){
+              Write-Output "OBS exited $($obs.ExitCode)"
+              if ($obs.ExitCode -ne 0){throw 'Unclean exit'}
+              $saved=Get-Content -LiteralPath "$env:AppData/obs-studio/user.ini" -Raw
+              if($saved -notmatch 'LiveIntroduced=true' -or $saved -notmatch 'DockState=' -or $saved.Contains('/dock.html')){throw 'OBS did not save the native workspace cleanly'}
+              $obs=Start-Process -FilePath "$bin/obs64.exe" -WorkingDirectory $bin -ArgumentList '--multi','--disable-updater','--disable-shutdown-check' -WindowStyle Hidden -PassThru
+              $restored=$false
+              for($j=0;$j -lt 35 -and !$obs.HasExited;$j++){
+                Start-Sleep -Seconds 1
+                $latest=Get-ChildItem "$env:AppData/obs-studio/logs/*.txt" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+                if($latest -and $latest.FullName -notin $logs.FullName -and (Select-String -LiteralPath $latest.FullName -Pattern 'KOGG Live panel opened' -Quiet)){$restored=$true;break}
+              }
+              if (!$restored){throw 'KOGG Live did not restore on restart'}
+              Write-Output 'PASS KOGG Live reopened in the saved OBS workspace'
+              if($obs.CloseMainWindow()){[void]$obs.WaitForExit(12000)}
+
+            }
+          } finally {
+            Get-ChildItem "$env:AppData/obs-studio/logs/*.txt" -ErrorAction SilentlyContinue | Select-String -Pattern '\[KOGG\]|error|failed|Startup complete|Shutdown|kogg-connect.dll|browser.dll|D3D11' | ForEach-Object { if($_.Line -notmatch 'http|[0-9a-f]{30}'){Write-Output $_.Line} }
+            if (!$obs.HasExited){$obs.Kill()}
+          }

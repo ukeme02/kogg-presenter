@@ -1,0 +1,4 @@
+- On the [phone view](https://kogg-presenter.pages.dev/mobile/), switch decks at the bottom. Expand a live preview by tapping its title. See more of the library on smaller screens and search while keeping live controls within reach.
+- Next and Back preserve your private search, upcoming slide or lyrics draft. You will be asked before discarding unsaved lyric edits.
+- The [Android preview](https://kogg-presenter.pages.dev/landing#downloads) brings the same phone controls to the APK and adds a compact eight-deck Full Presenter layout.
+- The Windows installer is now 0.2.21 preview. KOGG Connect stays at 0.1.21 preview.

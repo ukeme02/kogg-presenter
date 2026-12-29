@@ -1,5 +1,5 @@
 /* KOGG Presenter — lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v200';
+const CACHE = 'kogg-presenter-v201';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/vmix.js', './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
@@ -42,11 +42,11 @@ const ASSET_HASHES = {
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
   "./js/community.js": "d16cb1957758c6f73461c0db4bb4ee99b3091332af07121d3d570a31c67e1159",
   "./js/community-library.js": "cf6e98102ac35b71b5d87c3c4ad51be08fa603d16e5ee1326eee1b8818682abc",
-  "./": "4e92047fd4693585b723795c63d78f93c33f053d404e4c46863b4bbdea5366a1",
-  "./index.html": "4e92047fd4693585b723795c63d78f93c33f053d404e4c46863b4bbdea5366a1",
+  "./": "f3ed3e07846935519040254ecc0c4d78325d987523ba0256a3fe957629a12dd1",
+  "./index.html": "f3ed3e07846935519040254ecc0c4d78325d987523ba0256a3fe957629a12dd1",
   "./display.html": "ed508f7d2cc51a3bc31f2202d5c5fd650662e236c487ef5b5188642940ce65df",
-  "./landing.html": "fa7e76e851d2c6c6d6f4a29127a543122cfc30896ff06891bf4ae8f77d6af4b7",
-  "./setup.html": "1bc5ddfea06e8258cf73e7698c39f91cb8de72e36bce804e7fc9d191375862bc",
+  "./landing.html": "aefd91e82b834f4a9c9223368fd8ec6747ef214c32b3ea60737d6ae99e0135e8",
+  "./setup.html": "eaebb0d756c0c8344c077e9bbafb1e2722dc2803618723bb58910927dc945133",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
@@ -61,10 +61,10 @@ const ASSET_HASHES = {
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "8a4d866acedef434b9301f064d6a7700d1594917ccb26f6a26f47bef8c169f74",
-  "./css/studio.css": "ba82b405c1264ed45797193e9b6536732f5e3f4d38148c333717e08863c2818a",
+  "./css/studio.css": "80ef00be0f14a0a46bc8440d29343d6c1831d6992e2be412699623c5170575f8",
   "./css/display.css": "f4f8cc9c90a1a86d6c7fd9e782c69c2cdae0273eb7bfd486f2a85d2db0ea5f16",
   "./css/name-tags.css": "8831839fb28246661225ae74bc6e1f8b624c7b483d2cd464814183d837cc0542",
-  "./js/app.js": "41f9f944eed6c4f328617c36f23c4f8024ed312081ef9302b138008a01690b78",
+  "./js/app.js": "669820847be409ca4662f40bf3117bf4337e4d8ad4f2a38fdd4104cac0bb34b1",
   "./js/theme-studio.js": "e556168c0c7f4052aa298cbb32126ef243fb229bbaa6a616ad2ef186a1a8471c",
   "./js/display.js": "9733b1178843abc2d56a9f81d67005966f2a691ed5dedbb2dbf6328f42e1f9c6",
   "./try.html": "18bd885f95acb46a0a435dbce6643b96dc0797bc5adefe9791af5abfe8eb35e5",

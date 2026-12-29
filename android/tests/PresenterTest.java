@@ -240,10 +240,16 @@ public final class PresenterTest extends Instrumentation {
         until(doc+".getElementById('offlineStatus').textContent.includes('Ready offline')");
         require("true".equals(eval(doc+".getElementById('startGate').hidden")),"Mode gate blocked");
         pass("Full console opened in Local Mode with network disabled");
+        action(doc+".getElementById('apkMore').click()");
+        until(doc+".getElementById('btnDisplayLayout').offsetWidth>0");
+        action("window.koggBack()");
+        until(doc+".getElementById('apkActions').hidden&&!el('studio').hidden");
+        pass("More opens layout controls and Back stays in Presenter");
         for(String deck:new String[]{"scripture","songs","notes","slides","service","stream","themes","tools"}){
             stage="Deck "+deck;
             String selector=doc+".querySelector('.tab[data-tab="+deck+"]')";
             until(selector+".offsetWidth>0");
+            require("true".equals(eval(selector+".offsetHeight>=44&&"+selector+".getBoundingClientRect().bottom<=el('operator').clientHeight+1")),"Deck outside phone dock");
             action(selector+".click()");
             until(doc+".getElementById('tab-"+deck+"').offsetWidth>0");
             require("true".equals(eval(doc+".documentElement.scrollWidth<=el('operator').clientWidth+1")),"Console too wide");
@@ -255,6 +261,11 @@ public final class PresenterTest extends Instrumentation {
         until(doc+".querySelector('.quickgo-item.selected')!=null");
         action(doc+".querySelector('.quickgo-item.selected').click()");
         until("JSON.parse(localStorage.cp_live).mode==='normal'");
+        action(doc+".getElementById('apkNext').click()");
+        until(doc+".getElementById('apkCue').textContent.includes('John 3:17')");
+        action(doc+".getElementById('apkPrev').click()");
+        until(doc+".getElementById('apkCue').textContent.includes('John 3:16')");
+        pass("Live bar Next and Back");
         action(doc+".getElementById('btnOpenDisplay').click()");
         until("!el('studioMirror').hidden&&el('studioMirror').contentDocument.getElementById('slideLabel').textContent.includes('John 3:16')");
         press("endStudioOutput");

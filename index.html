@@ -48,6 +48,11 @@
     <button id="btnAppUpdate" class="ctrl toolbar-trigger" type="button" aria-haspopup="dialog" aria-controls="appUpdateDialog">Refresh app</button>
   </div>
 </header>
+<div id="apkLiveBar" hidden>
+  <button class="ctrl" id="apkPrev" aria-label="Previous live slide">‹ Back</button>
+  <strong id="apkCue" role="status"></strong>
+  <button class="ctrl" id="apkNext" aria-label="Next live slide">Next ›</button>
+</div>
 
 <button id="btnObsRejoin" class="primary" type="button" hidden title="Send the current projector cue to OBS and resume shared control">OBS only · Rejoin</button>
 <nav class="tabs" aria-label="Presenter decks">

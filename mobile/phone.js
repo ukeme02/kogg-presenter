@@ -22,7 +22,32 @@
   }finally{clearTimeout(id);}
  }
  const msg=t=>{clearTimeout(timer);$('toast').textContent=t;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3500);};
+ let editing=null,slideText='',previewOpen=false;
+ const stagePanel=document.querySelector('.stage');
  const useTab=t=>{cancelSongSearch();tab=t;pick=[];draft=null;query.value='';selectIndex=-1;draw();};
+ function allowLeavingEditor(){
+  if(!editing)return true;
+  if(editing.changed()&&!confirm('Discard unsaved lyrics?'))return false;
+  editing=null;return true;
+ }
+ function compactForTyping(){
+  // resizes-content covers Android. Safari only shrinks the visual viewport.
+  const viewport=window.visualViewport;
+  const height=viewport&&viewport.scale===1?Math.min(innerHeight,viewport.height):innerHeight;
+  document.documentElement.style.setProperty('--phone-height',Math.round(height)+'px');
+  const typing=main.contains(document.activeElement)&&document.activeElement.matches('input,textarea');
+  main.classList.toggle('typing',typing);
+  main.classList.toggle('low-space',height<300||(innerWidth<560&&height<520));
+ }
+ // Do not move a tapped result between pointer-down and click as the field blurs.
+ document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))compactForTyping();});
+ document.addEventListener('focusout',()=>requestAnimationFrame(compactForTyping));
+ window.visualViewport?.addEventListener('resize',compactForTyping);
+ window.addEventListener('resize',compactForTyping);
+ compactForTyping();
+ $('togglePreview').onclick=()=>{previewOpen=!previewOpen;preview();};
+ let fitPreview;
+ if(window.ResizeObserver)new ResizeObserver(()=>fitPreview?.()).observe($('preview'));
  const frame=()=>!live||blank?null:{text:live.text,label:live.label,look:live.look,size:live.size,
   refSize:live.refSize,refTop:live.refTop,...(live.image?{image:live.image}:{})};
  const reading=(b,c,v)=>{
@@ -43,15 +68,20 @@
  }
  function preview(){
   const slide=frame();
+  stagePanel.dataset.state=!live?'idle':blank?'blank':'live';
+  stagePanel.classList.toggle('expanded',previewOpen&&!!slide);
+  $('togglePreview').disabled=!slide;
+  $('togglePreview').setAttribute('aria-expanded',String(!!slide&&previewOpen));
+  $('togglePreview').title=slide?(previewOpen?'Shrink preview':'Enlarge preview'):'';
   $('onAir').textContent=blank?(live?'Blank · '+(live.label||'Slide'):'Standby'):(live.label||'Text slide');
   $('blank').textContent=$('cover').textContent=blank&&live?'Resume':'Blank';
   $('blank').disabled=$('cover').disabled=!live;
-  $('undo').disabled=!undo.length;
+  $('undo').disabled=$('mirrorUndo').disabled=!undo.length;
   for(const [name,dir] of [['next',1],['prev',-1]])$(name).disabled=!adjacent(dir);
-  window.KOGGScreen($('preview'),slide,!live?'Choose a passage to begin':blank?'Screen blank':'');
+  fitPreview=window.KOGGScreen($('preview'),slide,!live?'Choose a passage to begin':blank?'Screen blank':'');
   fitMirror=window.KOGGScreen($('projection'),slide);
  }
- function take(cue,index=-1,remember=true){
+ function take(cue,index=-1,remember=true,keepWorkspace=false){
   if(!cue?.text?.trim()&&!cue?.image)return;
   // Queue positions change during a service. Restore the actual entry, even
   // when several copies of the same verse have been queued.
@@ -60,7 +90,7 @@
    refSize:Number($('refSize').value),refTop:$('refTop').value};
   activeIndex=index;blank=false;send();
   if(mode)hide();
-  useTab(tab);
+  if(!keepWorkspace)useTab(tab);
  }
  function cover(){
   if(!live)return;
@@ -79,7 +109,7 @@
  }
  function step(dir){
   const cue=adjacent(dir);
-  if(cue)take(cue,activeIndex>=0?activeIndex+dir:-1);
+  if(cue)take(cue,activeIndex>=0?activeIndex+dir:-1,true,true);
  }
  function stage(cue,index=-1){if(!cue)return;draft=cue;selectIndex=index;draw();}
  function stageVerse(b,c,v){const cue=reading(b,c,v);if(cue)stage(cue);else msg('Verse unavailable in this edition.');}
@@ -171,10 +201,11 @@
   songRequest?.abort();songRequest=null;onlineSongs=null;
  }
  function searchSongs(){
-  if(tab!=='hymn'||draft||pick.length)return;
+  if(tab!=='hymn'||draft||pick.length||editing)return;
   const q=query.value.trim();
   if(q.length<3||q.length>200){query.focus();return msg('Enter 3–200 characters of a song title or artist.');}
   cancelSongSearch();query.blur();
+  if(!navigator.onLine){draw();return msg('Offline. Search saved songs or add lyrics.');}
   const controller=songRequest=new AbortController();
   const results=onlineSongs={q,items:[],status:'Searching online…'};
   draw();
@@ -217,7 +248,8 @@
   }catch{}
   const matches=[...myHymns,...saved,...hymns].filter(s=>{
    if(!q)return true;
-   const line=fold(s.title+' '+(s.author||'')+' '+s.lyrics);
+   let line=songIndex.get(s);
+   if(!line){line=fold(s.title+' '+(s.author||'')+' '+s.lyrics);songIndex.set(s,line);}
    return words.every(w=>line.includes(w));
   });
   if(text)matches.sort((a,b)=>Number(fold(b.title).includes(text))-Number(fold(a.title).includes(text)));
@@ -231,13 +263,23 @@
    if(matches.length)section('On this phone');
   }else if(q&&!matches.length)list.append(make('p','No matches on this phone. Tap Online to search by title or artist.','online-note'));
   else if(!q)list.append(make('p','Search saved songs by title or words. Tap Online for more songs.','online-note'));
-  for(const song of matches)item(song.title,()=>{songRequest?.abort();pick=[song];draw();},song.author);
+  let start=0;
+  function more(){
+   const end=Math.min(start+32,matches.length);
+   for(const song of matches.slice(start,end))item(song.title,()=>{songRequest?.abort();pick=[song];draw();},song.author);
+   start=end;
+   if(start<matches.length)list.append(button('More songs · '+(matches.length-start)+' left',event=>{event.currentTarget.remove();more();}));
+  }
+  more();
   actions.append(button('+ Add lyrics',()=>{cancelSongSearch();editSong();}));
  }
+ const songIndex=new WeakMap();
  function draw(){
   clearTimeout(wait);
+  if(editing)return;
+  main.classList.remove('song-editing');
   const q=query.value.trim(),search=!draft&&!pick.length&&['bible','hymn'].includes(tab);
-  $('qTab').textContent='Queue'+(queue.length?' '+queue.length:'');
+  $('qTab').querySelector('span').textContent='Queue'+(queue.length?' '+queue.length:'');
   document.querySelectorAll('[data-tab]').forEach(el=>el.setAttribute('aria-selected',String(el.dataset.tab===tab)));
   $('lookup').hidden=!search;$('mic').hidden=tab!=='bible';
   $('songOnline').hidden=tab!=='hymn';
@@ -270,9 +312,10 @@
    }
   }else if(tab==='slide'){
    const input=make('textarea','');input.placeholder='Write an announcement or a lyric…';input.maxLength=650;
+   input.value=slideText;input.oninput=()=>{slideText=input.value;};
    list.append(input,button('Save & preview',()=>{
     const text=input.value.trim();if(!text)return msg('Type a slide first.');
-    const cue={label:'',text};slides=[cue,...slides].slice(0,60);save('slides',slides);stage(cue);
+    const cue={label:'',text};slides=[cue,...slides].slice(0,60);save('slides',slides);slideText='';stage(cue);
    }));
    actions.append(button('+ Image slide',()=>window.KOGGPickPhoto(image=>{
     const cue={text:'',label:'',image};slides=[cue,...slides].slice(0,60);save('slides',slides);tab='slide';stage(cue);
@@ -285,18 +328,21 @@
   if(mode)clampPanel();
  }
  function editSong(song){
+  clearTimeout(wait);cancelSongSearch();main.classList.add('song-editing');
   const name=make('input'),sheet=make('textarea');
   name.placeholder='Song title';name.maxLength=120;name.value=song?.title||'';
   sheet.placeholder='Paste lyrics. Leave a blank line between slides.';sheet.maxLength=20000;sheet.value=song?.lyrics||'';
   const index=myHymns.indexOf(song);
+  editing={changed:()=>name.value!==(song?.title||'')||sheet.value!==(song?.lyrics||'')};
+  $('title').textContent=song?'Edit lyrics':'Add lyrics';$('back').hidden=true;
   list.replaceChildren(name,sheet,make('small','Blank lines split slides. Long sections split every four lines.'));
-  actions.replaceChildren(button('Cancel',draw),button(index<0?'Save a copy':'Save edits',()=>{
+  actions.replaceChildren(button('Cancel',()=>{if(allowLeavingEditor())draw();}),button(index<0?'Save a copy':'Save edits',()=>{
    const next={title:name.value.trim(),lyrics:sheet.value.trim(),author:'My songs'};
    if(!next.title||!hymnParts(next).length)return msg('Enter a title and lyrics.');
    if(index<0)myHymns.unshift(next);else myHymns[index]=next;
-   save('songs',myHymns);pick=[next];query.value='';draw();
+   save('songs',myHymns);editing=null;pick=[next];query.value='';draw();
   },'primary'));
-  if(index>=0)actions.append(button('Delete',()=>{if(confirm('Remove this song from this phone?')){myHymns.splice(index,1);save('songs',myHymns);useTab('hymn');}}));
+  if(index>=0)actions.append(button('Delete',()=>{if(confirm('Remove this song from this phone?')){myHymns.splice(index,1);save('songs',myHymns);editing=null;useTab('hymn');}}));
   $('lookup').hidden=true;name.focus();
  }
  function row(cue,i,arr){
@@ -455,6 +501,7 @@
   try{if(!document.hidden&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null);}}catch{}
  }
  function mirror(){
+  if(editing){if(!allowLeavingEditor())return;draw();}
   $('options').close();mode=true;document.body.classList.add('mirror');screen.hidden=false;hide();preview();
   if(!live)open();
   document.documentElement.requestFullscreen?.().catch(()=>{});native?.immersive(true);keepAwake();
@@ -531,7 +578,7 @@
   $('options').querySelector('h2').textContent=remote?'KOGG Remote':settings?'Settings':'Display';
   $('options').showModal();
  }
- $('mirror').onclick=$('connect').onclick=()=>options(false);$('settings').onclick=()=>options(true);
+ $('mirror').onclick=$('connect').onclick=()=>options(false);$('mirrorSettings').onclick=$('settings').onclick=()=>options(true);
  if(native?.studioOutput){
   const panel=$('studio'),operator=$('operator'),mirror=$('studioMirror');
   $('fullStudio').hidden=false;$('browserStudio').hidden=true;
@@ -558,6 +605,7 @@
   $('fullStudio').onclick=()=>{
    if(live&&!blank)return msg('Blank the phone output before switching to Full Presenter.');
    if(!$('disconnect').hidden)return msg('Disconnect the paired TV before switching to Full Presenter.');
+   if(!allowLeavingEditor())return;
    cancelSongSearch();
    try{
     const settings=JSON.parse(localStorage.getItem('cp_settings')||'{}');
@@ -588,8 +636,12 @@
   window.koggBack=()=>{
    if($('options').open){$('options').close();return;}
    if(!mirror.hidden){stopOutput();return;}
-   if(!panel.hidden){$('quickReturn').click();return;}
+   if(!panel.hidden){
+    try{if(operator.contentWindow.koggDismissMenu?.())return;}catch{}
+    $('quickReturn').click();return;
+   }
    if(!$('remoteScreen').hidden){$('leaveRemote').click();return;}
+   if(editing){if(allowLeavingEditor())draw();return;}
    if(mode){quit();return;}
    if(draft||pick.length){$('back').click();return;}
    native.minimize();
@@ -622,7 +674,8 @@
     const newer=info.code>native.releaseCode();
     state.textContent=newer?'Android '+info.version+' is available. Update after the service.':'You have the latest Android preview.';
     link.hidden=!newer;
-    $('settings').textContent=newer?'Update':'Settings';
+    $('settings').classList.toggle('update-ready',newer);
+    $('settings').title=newer?'Settings · update available':'Settings';
     if(newer&&!live&&!mode)msg('Android update available in Settings.');
    }catch{state.textContent='Could not check for updates. Reconnect and try again.';}
    finally{check.disabled=false;}
@@ -631,11 +684,16 @@
   window.addEventListener('online',()=>{if(!live&&!mode)check.onclick();});
  }
  $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('blank').onclick=$('cover').onclick=cover;
- $('undo').onclick=()=>{const prior=undo.pop();if(prior)take(prior.live,queue.indexOf(prior.entry),false);};
+ $('mirrorUndo').onclick=$('undo').onclick=()=>{const prior=undo.pop();if(prior)take(prior.live,queue.indexOf(prior.entry),false,true);};
  $('back').onclick=()=>{if(draft)draft=null;else pick.pop();draw();};
- document.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>useTab(el.dataset.tab));
+ document.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>{if(allowLeavingEditor())useTab(el.dataset.tab);});
  $('songOnline').onclick=searchSongs;
- query.onkeydown=e=>{if(tab==='hymn'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();searchSongs();}};
+ query.onkeydown=e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  e.preventDefault();
+  if(tab==='hymn')searchSongs();
+  else{query.blur();draw();}
+ };
  query.oninput=()=>{cancelSongSearch();clearTimeout(wait);wait=setTimeout(draw,140);};
  const addr=$('tvAddress');if(native)addr.href='https://kogg-presenter.pages.dev/tv';
  if(native)addr.closest('p').lastChild.textContent=' on your TV. Tap Scan TV code here. Both devices need internet.';

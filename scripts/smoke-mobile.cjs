@@ -36,7 +36,21 @@ const server=http.createServer((req,res)=>{
   if(process.env.KOGG_CAPTURE)await p.screenshot({path:'work/phone-home.png'});
   await c.setOffline(true);await p.reload();await select('John',3,16);
   if(process.env.KOGG_CAPTURE)await p.screenshot({path:'work/phone-draft.png'});assert.match(await preview(),/begin/);
+  assert.ok(await p.locator('.stage').evaluate(el=>el.offsetHeight<100),'Compact standby');
+  assert.ok(await p.locator('nav').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
   await tap('Go live');assert.match(await preview(),/God so loved/);
+  await p.locator('#togglePreview').tap();
+  assert.equal(await p.locator('#togglePreview').getAttribute('aria-expanded'),'true');
+  await p.locator('#togglePreview').tap();
+  await tap('Lyrics');await tap('+ Add lyrics');
+  const editor=p.locator('#list textarea');
+  await editor.fill('Unfinished rehearsal');
+  await tap('Next');assert.match(await preview(),/3:17/);
+  await tap('Previous');assert.match(await preview(),/3:16/);
+  assert.equal(await editor.inputValue(),'Unfinished rehearsal');
+  await tap('Scripture'); // Playwright dismisses the discard confirmation.
+  assert.equal(await editor.inputValue(),'Unfinished rehearsal');
+  await editor.fill('');await tap('Cancel');await tap('Scripture');
   if(process.env.KOGG_CAPTURE)await p.screenshot({path:'work/phone-live.png'});
   await tap('Next');assert.match(await preview(),/3:17/);
   await tap('Blank');assert.match(await preview(),/Screen blank/);await tap('Resume');

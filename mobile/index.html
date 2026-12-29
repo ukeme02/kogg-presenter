@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#f2f5fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="KOGG Mobile">
@@ -44,17 +44,23 @@
 </div>
 <main>
  <header><div class="brand"><img src="../icons/icon-192.png" alt="" width="34" height="34"><div>KOGG Presenter<small id="ready">Opening library…</small></div></div>
- <button id="remoteMode">Remote</button>
- <button id="connect"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span id="out">Display</span></button></header>
- <section class="stage">
-   <div class="headline"><strong id="onAir">Standby</strong><button id="mirror">Mirror mode ↗</button></div>
+ <button id="remoteMode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 18h2"/><rect x="6" y="2" width="12" height="20" rx="3"/></svg>Remote</button>
+ <button id="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 17v4m-4 0h8"/><rect x="2" y="4" width="20" height="13" rx="2"/></svg><span id="out">Display</span></button>
+ <button id="settings" aria-label="Settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></header>
+ <button id="fullStudio" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><strong>Full Presenter</strong><span>All 8 decks</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+ <section class="stage" data-state="idle">
+   <div class="headline"><button id="togglePreview" aria-controls="preview" aria-expanded="false" disabled><strong id="onAir">Standby</strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button id="mirror">Mirror mode ↗</button></div>
    <div id="preview" class="canvas"></div>
-   <div class="transport"><button id="prev" aria-label="Previous">‹ Back</button><button id="blank" disabled>Blank</button><button id="next" aria-label="Next">Next ›</button></div>
+   <div class="transport"><button id="undo" aria-label="Undo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button id="prev" aria-label="Previous">‹ Back</button><button id="blank" disabled>Blank</button><button id="next" aria-label="Next">Next ›</button></div>
  </section>
  <section id="console">
-  <button id="fullStudio" hidden><strong>Full Presenter</strong><span>All 8 decks · Local Mode ›</span></button>
   <button id="handle" aria-label="Drag panel or tap to hide">━ &nbsp; Close &nbsp; ━</button>
-  <nav><button data-tab="bible">Scripture</button><button data-tab="hymn">Lyrics</button><button data-tab="slide">Slides</button><button data-tab="queue" id="qTab">Queue</button></nav>
+  <nav aria-label="Phone decks">
+   <button data-tab="bible"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>Scripture</button>
+   <button data-tab="hymn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></svg>Lyrics</button>
+   <button data-tab="slide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 18 5-5 3 3 5-6 6 7"/><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="10" r="1.5"/></svg>Slides</button>
+   <button data-tab="queue" id="qTab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg><span>Queue</span></button>
+  </nav>
   <div id="lookup" class="row"><input id="query" type="search" inputmode="search" autocomplete="off" placeholder="John 3:16 or a phrase…" aria-label="Find a passage or song">
   <button id="mic" aria-label="Speak a scripture reference"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button>
   <button id="songOnline" class="primary" hidden>Online</button></div>
@@ -64,7 +70,7 @@
   </select></div>
   <section id="list"></section>
   <div id="actions"></div>
-  <div class="row extra"><button id="undo">Undo</button><button id="settings">Settings</button><button id="quit">Exit mirror</button><button id="cover">Blank</button></div>
+  <div class="row extra"><button id="mirrorUndo">Undo</button><button id="mirrorSettings">Settings</button><button id="quit">Exit mirror</button><button id="cover">Blank</button></div>
  </section>
 </main>
 <dialog id="options">

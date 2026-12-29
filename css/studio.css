@@ -485,15 +485,46 @@ body main .stream-methods button[aria-pressed=true],.phone-methods button[aria-p
 #voiceChoices button{min-height:40px}
 @media(max-width:440px){#versionShortcutDialog[open]{padding:14px}#tab-scripture .version-strip{flex-wrap:wrap}#tab-scripture #versionChips:not([hidden]){flex-basis:100%}}
 
-/* Android embeds the console under its own permanent Output and return controls. */
 .apk-console #btnScreens,.apk-console #btnOpenDisplay,.apk-console #projectorControls,.apk-console #outputStatus{display:none!important}
-@media(max-width:700px){
- .apk-console body nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px 8px;height:auto;max-height:none;overflow:visible;position:static}
- .apk-console body nav.tabs .tab{min-width:0;min-height:40px;height:auto;padding:6px 1px;font-size:clamp(10px,2.8vw,13px);justify-content:center}
- .apk-console .tabs .tab svg{display:none}
- .apk-console body nav.tabs .community-nav-link{grid-column:1/4;justify-content:center}
- .apk-console body nav.tabs #studioTheme{margin:0;min-height:38px;justify-self:stretch;width:auto}
- .apk-console body .quick-actions{overflow-x:auto;max-width:100%;flex-wrap:nowrap}
- .apk-console .quick-actions>button{flex-shrink:0}
- .apk-console input,.apk-console textarea{font-size:16px}
+/* Android owns Output in the outer shell. A deck scrolls independently of live controls. */
+.apk-console body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;min-height:0}
+.apk-console body>main{flex:1;min-height:0;height:auto;overflow:auto;overscroll-behavior-y:contain;scroll-padding-block:12px}
+.apk-console body .topbar{flex:none;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:5px;align-items:center;padding:5px 8px;overflow:visible}
+.apk-console .topbar .brand :is(.brand-symbol,.brand-wordmark){display:none}
+.apk-console body .topbar>:is(.brand,.quickgo,#btnBlank,#apkMore){order:0;min-width:0;margin:0;max-width:none;width:auto}
+.apk-console body .topbar .brand #modeChip{max-width:21vw;font-size:11px;overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap}
+.apk-console body .topbar :is(.ctrl,#modeChip){min-height:44px;padding:6px 9px;font-size:12px}
+.apk-console body #quickGo{width:100%;font-size:16px;height:44px;padding:6px 7px 6px 29px}
+.apk-console #quickGoForm>.line-icon{inset-inline-start:8px}
+.apk-console #quickGoResults{left:auto;right:auto;position:fixed;inset-inline:8px;top:53px;width:auto;max-height:calc(100dvh - 66px);overflow:auto}
+.apk-console #apkActions[hidden],.apk-console #apkLiveBar[hidden]{display:none!important}
+.apk-console body #apkActions:not([hidden]){position:absolute;top:100%;inset-inline:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:7px;max-height:calc(100dvh - 66px);padding:10px;overflow:auto;border:1px solid var(--hairline);border-radius:16px;background:var(--panel);box-shadow:var(--shadow)}
+.apk-console #apkActions>:is(button,a):not([hidden]){display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;margin:0;font-size:12px;color:var(--text);background:var(--panel2);border:1px solid var(--hairline);border-radius:12px;text-decoration:none;padding:7px 3px;text-align:center;font-weight:700;width:auto}
+.apk-console #apkActions .line-icon{width:16px;height:16px}
+.apk-console .topbar:has(#apkMore[aria-expanded=true]){z-index:301}
+.apk-console body #apkActions{width:auto}
+.apk-console body #apkActions>:is(button,a){grid-column:auto}
+.apk-console #studioTheme span{display:inline}
+.apk-console #btnFloatEditToggle::after{content:"Quick settings"}
+#apkLiveBar:not([hidden]){display:flex;gap:5px;align-items:center;padding:3px 8px;background:var(--panel);flex:none;border-block:1px solid var(--hairline)}
+#apkLiveBar button{flex:none;min-height:44px;font-size:12px;padding:5px 12px}
+#apkCue{flex:1;min-width:0;text-align:center;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:12px}
+.apk-console body nav.tabs{order:5;flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px 7px max(5px,env(safe-area-inset-bottom));height:auto;width:100%;max-height:none;overflow:visible;position:static;box-shadow:0 -1px 0 var(--hairline)}
+.apk-console body nav.tabs :is(.tab,#studioTheme){min-width:0;min-height:44px;height:auto;padding:6px 1px;font-size:clamp(10px,2.95vw,13px);justify-content:center;border-radius:12px}
+.apk-console body nav.tabs .tab.active{background:var(--action);color:#fff}
+.apk-console .tabs .tab svg{display:none}
+.apk-console body main :is(input:not([type]),input[type=search],input[type=text],textarea){font-size:16px}
+.apk-console body main :is(.lyrics-source-tabs button,#songSearch,.song-row button,.book-chip,.dot-dot,#btnMoreBibles,#btnDocks,#bibleVersion){min-height:44px}
+.apk-console body .chip-grid.dots{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+@media(min-width:660px){
+ .apk-console body nav.tabs{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media(max-width:375px){
+ .apk-console body .topbar :is(.ctrl,#modeChip){padding-inline:6px;font-size:11px}
+ .apk-console body #quickGoForm>.line-icon{display:none}
+ .apk-console body #quickGo{padding-inline:8px}
+}
+@media(max-height:470px) and (max-width:659px){
+ .apk-console body nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto}
+ .apk-console body nav.tabs .tab{flex:0 0 23%;font-size:11px}
 }

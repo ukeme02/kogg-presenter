@@ -195,6 +195,7 @@ function renderActiveDeck() {
 }
 function renderPreview() {
   $('btnBlank').setAttribute('aria-pressed', String(live.mode === 'blank'));
+  if (isPhoneConsole()) refreshPhoneBar();
   $('btnLogo').setAttribute('aria-pressed', String(live.mode === 'logo'));
   renderActiveDeck();
   refreshBookmarkButton();
@@ -3369,8 +3370,43 @@ const outputPlacedScreens = new Map();   // popup -> screen key, for picker badg
 // The Windows host owns these windows. Never run DOM fullscreen or popup
 // placement against a native projector. Only the mode goes to a paired phone.
 const nativeProjector = typeof window.KOGGDesktop?.projector === 'function';
-if(window.KOGGAndroid && window.parent!==window && window.parent.koggStudioOutput){
+function refreshPhoneBar(){
+ const current=live.slides?.[live.index];
+ $('apkLiveBar').hidden=!current;
+ $('btnBlank').textContent=current&&live.mode==='blank'?'Resume':'Blank';
+ if(!current)return;
+ const status=live.mode==='blank'?'Blank':live.mode==='logo'?'Logo':'Live';
+ $('apkCue').textContent=status+' · '+(current.label||('Slide '+(live.index+1)+' of '+live.slides.length));
+ $('apkPrev').disabled=!live.scripture&&live.index<=0;
+ $('apkNext').disabled=!live.scripture&&live.index>=live.slides.length-1;
+}
+function isPhoneConsole(){
+ return !!window.KOGGAndroid && window.parent!==window && typeof window.parent.koggStudioOutput==='function';
+}
+if(isPhoneConsole()){
  document.documentElement.classList.add('apk-console');
+ const top=document.querySelector('.topbar'), tray=top.querySelector('.quick-actions');
+ const more=document.createElement('button');
+ more.type='button';more.id='apkMore';more.className='ctrl';more.textContent='More';
+ tray.id='apkActions';more.setAttribute('aria-controls',tray.id);
+ top.insertBefore($('btnBlank'),tray);top.insertBefore(more,tray);
+ tray.append($('btnRestartBase'),$('btnAbout'),document.querySelector('.community-nav-link'),$('studioTheme'));
+ $('quickGo').placeholder='Verse or song…';
+ const toggle=open=>{
+  tray.hidden=!open;
+  more.textContent=open?'Close':'More';
+  more.setAttribute('aria-expanded',String(open));
+ };
+ toggle(false);
+ more.addEventListener('click',()=>toggle(tray.hidden));
+ document.addEventListener('click',event=>{
+  if(!tray.hidden&&!more.contains(event.target)&&!event.target.closest('#studioTheme'))toggle(false);
+ });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tray.hidden){toggle(false);more.focus();}});
+ window.koggDismissMenu=()=>{if(tray.hidden)return false;toggle(false);more.focus();return true;};
+ $('apkPrev').addEventListener('click',prev);
+ $('apkNext').addEventListener('click',next);
+ refreshPhoneBar();
  window.koggPhoneStep=direction=>direction===1?next():prev();
 }
 let projectorState = null;

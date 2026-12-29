@@ -1,0 +1,2 @@
+- KOGG Live in OBS can control Scriptures, Lyrics and Slides. A fresh connection starts clear. Send a fresh cue to display content. Blank clears the overlay so the camera can show through.
+- Close OBS before updating and rehearse in a test scene. This is an unsigned Windows x64 preview.

@@ -1,0 +1,4 @@
+- Try Presenter on a phone and pair a TV using the private code. Pairing needs the internet. Keep the phone awake.
+- Android 8+ preview supports offline KJV and BSB after preparation, hymns, slides and landscape controls. Swipe to move between verses. Use the edge arrow to choose another book or chapter.
+- Review spoken references and alternatives before going live. Speech support depends on the device and network.
+- Screen setup and preview downloads are available on the [landing page](https://kogg-presenter.pages.dev/landing#downloads).

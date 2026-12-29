@@ -1,0 +1,3 @@
+- The Windows preview includes a local, read-only browser feed for vMix. Choose Stream, expand vMix and start output. Copy the input URL into a vMix Web Browser input on the same PC. Select a fresh cue to display content.
+- The separate control desk supports private cueing and Blank. The optional overlay controls require the vMix Web Controller and an explicit selection.
+- Test on your production PC before a service. This is an unsigned Windows x64 preview.

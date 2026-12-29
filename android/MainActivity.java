@@ -21,6 +21,7 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
  private DisplayManager displays;
  private volatile Audience audience;
  private PermissionRequest camera;
+ private ValueCallback<Uri[]> imageResult;
  private boolean presenting;
  private static boolean internal(Uri u){
   return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;
@@ -41,7 +42,7 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
   phone.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
     Uri u=req.getUrl();
-    if(!req.isForMainFrame())return true;
+    if(!req.isForMainFrame())return !internal(u)||!"/cloud-remote.html".equals(u.getPath());
     if(u.toString().equals(HOME))return false;
     if(req.hasGesture()&&"https".equals(u.getScheme())&&Arrays.asList("kogg-presenter.pages.dev","mobile-test.kogg-presenter.pages.dev").contains(u.getHost())){
      try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException ignored){}
@@ -65,6 +66,14 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
    }
   });
   phone.setWebChromeClient(new WebChromeClient(){
+   @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params){
+    if(!HOME.equals(view.getUrl())||imageResult!=null)return false;
+    imageResult=callback;
+    Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+     .setType("image/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});
+    try{startActivityForResult(choose,33);}catch(ActivityNotFoundException e){callback.onReceiveValue(null);imageResult=null;}
+    return true;
+   }
    @Override public void onPermissionRequest(PermissionRequest request){
     if(camera!=null||!internal(request.getOrigin())||!Arrays.equals(request.getResources(),new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE})){request.deny();return;}
     if(checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)request.grant(request.getResources());
@@ -98,7 +107,7 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
   }
   @JavascriptInterface public void show(String json){
    Audience target=audience;
-   if(target!=null&&json!=null&&json.length()<16000)runOnUiThread(()->{if(target==audience)target.render(json);});
+   if(target!=null&&json!=null&&json.length()<130000)runOnUiThread(()->{if(target==audience)target.render(json);});
   }
   @JavascriptInterface public void speak(String locale){
    if(!locale.matches("en-(NG|GH|ZA|GB|US|IN)"))return;
@@ -112,9 +121,14 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
+  if(request==33&&imageResult!=null){
+   Uri pick=result==RESULT_OK&&data!=null?data.getData():null;
+   ValueCallback<Uri[]> callback=imageResult;imageResult=null;
+   callback.onReceiveValue(pick!=null&&"content".equals(pick.getScheme())?new Uri[]{pick}:null);return;
+  }
   if(request==21&&result==RESULT_OK&&data!=null){
    List<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-   if(words!=null)phone.evaluateJavascript("window.koggSpeech("+new JSONArray(words).toString()+")",null);
+   phone.evaluateJavascript("window.koggSpeech("+(words==null?"[]":new JSONArray(words).toString())+")",null);
   }
  }
  @Override protected void onStart(){super.onStart();presenting=true;displays.registerDisplayListener(this,null);refresh();}
@@ -167,16 +181,37 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
    frame.setBackgroundColor(Color.BLACK);text.setText("");reference.setText("");
    try{
     JSONObject s=new JSONObject(json);String words=s.getString("text");if(words.length()>2400)return;
-    boolean light="paper".equals(s.optString("look"));
+    boolean light="paper".equals(s.optString("look"))&&!s.has("image");
     frame.setBackgroundColor(light?0xfff8f2e6:"blue".equals(s.optString("look"))?0xff10294d:Color.BLACK);
     text.setTextColor(light?0xff231e16:Color.WHITE);reference.setTextColor(light?0xff694321:0xffb0cdff);
     int w=Math.max(320,frame.getWidth()),h=Math.max(200,frame.getHeight());
+    String image=s.optString("image");
+    if(image.startsWith("data:image/jpeg;base64,")&&image.length()<=112000){
+     byte[] raw=android.util.Base64.decode(image.substring(23),android.util.Base64.DEFAULT);
+     BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;
+     BitmapFactory.decodeByteArray(raw,0,raw.length,opts);
+     if(opts.outWidth>0&&opts.outWidth<=1280&&opts.outHeight>0&&opts.outHeight<=1280){
+      Bitmap source=BitmapFactory.decodeByteArray(raw,0,raw.length);
+      if(source!=null){
+       Bitmap surface=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+       Canvas canvas=new Canvas(surface);canvas.drawColor(Color.BLACK);
+       float x=(float)w/source.getWidth(),y=(float)h/source.getHeight();
+       float factor=words.isEmpty()?Math.min(x,y):Math.max(x,y);
+       float dx=(w-source.getWidth()*factor)/2,dy=(h-source.getHeight()*factor)/2;
+       canvas.drawBitmap(source,null,new RectF(dx,dy,w-dx,h-dy),new Paint(Paint.FILTER_BITMAP_FLAG));
+       if(!words.isEmpty())canvas.drawColor(0x99000000);
+       frame.setBackground(new android.graphics.drawable.BitmapDrawable(getContext().getResources(),surface));
+      }
+     }
+    }
+    boolean top="top".equals(s.optString("refTop"));
+    if((frame.indexOfChild(reference)==0)!=top){frame.removeView(reference);frame.addView(reference,top?0:1);}
     frame.setPadding(w/18,h/15,w/18,h/15);
     int size=Math.min(8,Math.max(5,s.optInt("size",6)));
     text.setAutoSizeTextTypeUniformWithConfiguration(4,w*size/100,1,android.util.TypedValue.COMPLEX_UNIT_PX);
-    reference.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.min(w*.037f,h*.065f));
+    reference.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.min(w*(float)Math.max(3.7,Math.min(5.5,s.optDouble("refSize",3.7)))/100,h*.095f));
     text.setText(words);reference.setText(s.optString("label"));
-   }catch(JSONException ignored){}
+   }catch(JSONException|IllegalArgumentException ignored){}
   }
  }
 }

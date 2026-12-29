@@ -30,6 +30,7 @@ public final class PresenterTest extends Instrumentation {
     private ImageReader sink;
     private String stage="launch";
     private boolean receiverTest;
+    private boolean remoteTest;
     private boolean onlineTest,updateTest;
     private int passed;
     private static final String TARGET="africa.kogg.presenter.mobile";
@@ -37,6 +38,7 @@ public final class PresenterTest extends Instrumentation {
     @Override public void onCreate(Bundle args){
         super.onCreate(args);
         receiverTest=args!=null&&"yes".equals(args.getString("receiver"));
+        remoteTest=args!=null&&"yes".equals(args.getString("remote"));
         onlineTest=args!=null&&"yes".equals(args.getString("online"));
         updateTest=args!=null&&"yes".equals(args.getString("update"));
         start();
@@ -144,6 +146,20 @@ public final class PresenterTest extends Instrumentation {
             "const devices=navigator.mediaDevices;Object.defineProperty(devices,'getUserMedia',{value:fake});"+
             "if(navigator.mediaDevices.getUserMedia!==fake)throw Error();window.fixtureReady=true");
         until("window.fixtureReady===true");
+        if(remoteTest){
+            stage="Remote code";
+            press("remoteMode");press("remoteScan");until("!el('remoteScreen').hidden");
+            pass("Bundled scanner recognises the operator code");
+            stage="Remote connected";
+            String next="el('remoteFrame').contentDocument.querySelector('[data-command=next]')";
+            until(next+"?.disabled===false");
+            action(next+".click()");
+            pass("Remote sent Next");
+            SystemClock.sleep(1200);
+            press("leaveRemote");until("el('remoteScreen').hidden&&el('remoteLink').value===''");
+            pass("Returned to standalone without retaining the link");
+            return;
+        }
         press("connect");press("scan");
         try{until("el('out').textContent==='TV linked'");}
         catch(AssertionError e){
@@ -181,7 +197,7 @@ public final class PresenterTest extends Instrumentation {
         require("false".equals(eval("KOGGAndroid.connected()")),"Native output connected to inactive display");
         log("WebView viewport "+eval("innerWidth+'x'+innerHeight"));
         pass("APK library, 66 books, native bridge and viewport");
-        if(receiverTest){receiver();return;}
+        if(receiverTest||remoteTest){receiver();return;}
         if(onlineTest){
             stage="Online Bible";
             action("el('query').value='John 3:16';el('edition').value='ibibio';el('edition').dispatchEvent(new Event('change'))");

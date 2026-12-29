@@ -22,7 +22,8 @@
   const deckToggle=$('remoteDeckToggle'),deckPanel=$('remoteDecks'),deckSearch=$('remoteDeckSearch');
   const results=$('remoteDeckList'),deckPrev=$('remoteDeckPrev'),deckNext=$('remoteDeckNext');
   const jumpInput=$('remoteJumpInput'),Recognition=scope.SpeechRecognition||scope.webkitSpeechRecognition;
-  const voiceAvailable=!!Recognition&&scope.isSecureContext!==false;
+  const nativeVoice=scope.KOGGAndroid?.speak&&scope.parent!==scope;
+  const voiceAvailable=(!!Recognition||!!nativeVoice)&&scope.isSecureContext!==false;
   let interactive=false,navigation=false,lastState=null,speech=null,deckQuery='',catalog=null;
   speak.hidden=!voiceAvailable;
   const navigationActions=['next','previous','blank','resume','logo'];
@@ -95,6 +96,20 @@
    if(speech){stopVoice();return;}
    if(!interactive||!voiceAvailable)return;
    workspace?.pauseLookups();
+   if(nativeVoice){
+    const current={};speech=current;
+    const finish=words=>{
+     if(speech!==current)return;
+     stopVoice();
+     if(words?.length&&interactive)applySpeech(words[0],words.slice(1));
+     else voiceMessage('No words heard. Try again.');
+    };
+    scope.koggRemoteSpeech=finish;
+    current.timer=scope.setTimeout(()=>finish([]),20000);
+    speak.textContent='Cancel voice';speak.setAttribute('aria-pressed','true');
+    scope.KOGGAndroid.speak(scope.parent.document.getElementById('language')?.value||'en-NG');
+    return;
+   }
    try{
     const rec=new Recognition(),current={rec,heard:[]};speech=current;
     rec.lang=/^en\b/i.test(scope.navigator.language)?scope.navigator.language:'en-US';

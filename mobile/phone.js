@@ -7,7 +7,9 @@
  const list=$('list'),actions=$('actions'),query=$('query'),main=document.querySelector('main');
  let timer,wait,tab='bible',pick=[],draft,live,blank=true,mode=false,books,hymns=[],rec,wake,moveTimer,gesture,lastTap=0;
  let queue=read('queue',[]),slides=read('slides',[]),undo=[],activeIndex=-1,selectIndex=-1,edition='',loadId=0;
- const opts=['language','look','size'];
+ const opts=['language','look','size','refSize','refTop'];
+ let background=read('background','');
+ const myHymns=read('songs',[]);
  const site='https://kogg-presenter.pages.dev';
  const online={ibibio:'Ibibio',hausa:'Hausa',igbo:'Igbo',yoruba:'Yoruba',web:'WEB',asv:'ASV',darby:'Darby',bbe:'BBE',ylt:'YLT',akjv:'AKJV',lsv:'LSV',webster:'Webster',msb:'MSB',geneva1599:'Geneva 1599',erv:'ERV'};
  for(const [id,label] of Object.entries(online))$('onlineBibles').append(new Option(label,id));
@@ -21,7 +23,8 @@
  }
  const msg=t=>{clearTimeout(timer);$('toast').textContent=t;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3500);};
  const useTab=t=>{tab=t;pick=[];draft=null;query.value='';selectIndex=-1;draw();};
- const frame=()=>!live||blank?null:{text:live.text,label:live.label,look:live.look,size:live.size};
+ const frame=()=>!live||blank?null:{text:live.text,label:live.label,look:live.look,size:live.size,
+  refSize:live.refSize,refTop:live.refTop,...(live.image?{image:live.image}:{})};
  const reading=(b,c,v)=>{
   const book=books[b],text=book?.chapters[c-1]?.[v-1];
   if(!text?.trim())return null;
@@ -49,11 +52,12 @@
   fitMirror=window.KOGGScreen($('projection'),slide);
  }
  function take(cue,index=-1,remember=true){
-  if(!cue?.text?.trim())return;
+  if(!cue?.text?.trim()&&!cue?.image)return;
   // Queue positions change during a service. Restore the actual entry, even
   // when several copies of the same verse have been queued.
   if(remember&&live)undo=[...undo.slice(-19),{live,entry:queue[activeIndex]}];
-  live={...cue,look:$('look').value,size:Number($('size').value)};
+  live={...cue,look:$('look').value,size:Number($('size').value),image:cue.image||background,
+   refSize:Number($('refSize').value),refTop:$('refTop').value};
   activeIndex=index;blank=false;send();
   if(mode)hide();
   useTab(tab);
@@ -171,11 +175,13 @@
   $('edition').hidden=tab!=='bible'||!!draft||!!pick.length;
   $('back').hidden=!draft&&!pick.length;
   $('back').setAttribute('aria-label','Back to selection');
-  $('title').textContent=({bible:'Choose a book',hymn:'Hymns',slide:'Text slides',queue:'Service queue'})[tab];
+  $('title').textContent=({bible:'Choose a book',hymn:'Songs & hymns',slide:'Slides',queue:'Service queue'})[tab];
   list.className='';list.replaceChildren();actions.replaceChildren();list.scrollTop=0;
   if(draft){
-   $('title').textContent=draft.label||'Text slide';
-   list.append(make('div',draft.text,'draft'));
+   $('title').textContent=draft.label||(draft.image?'Image slide':'Text slide');
+   if(draft.image){
+    const image=make('img','','photo-draft');image.alt='Image preview';image.src=draft.image;list.append(image);
+   }else list.append(make('div',draft.text,'draft'));
    if(selectIndex<0)actions.append(button('+ Queue',()=>{
     if(queue.length>=100)return msg('Queue full. Remove a reading first.');
     queue.push(draft);save('queue',queue);msg('Added to the service queue');useTab(tab);
@@ -184,13 +190,15 @@
   }else if(tab==='bible')library(q);
   else if(tab==='hymn'){
    if(pick.length){
-    const song=hymns[pick[0]],parts=hymnParts(song);
+    const song=pick[0],parts=hymnParts(song);
     $('title').textContent=song.title;
     parts.forEach((t,i)=>item(t,()=>stage(songPart(song.title,parts,i)),'Slide '+(i+1)));
+    actions.append(button('Edit lyrics',()=>editSong(song)));
    }else{
-    const found=hymns.filter(h=>(h.title+' '+h.lyrics).toLowerCase().includes(q.toLowerCase()));
-    for(const h of found)item(h.title,()=>{pick=[hymns.indexOf(h)];draw();},h.author);
+    const found=[...myHymns,...hymns].filter(h=>(h.title+' '+h.lyrics).toLowerCase().includes(q.toLowerCase()));
+    for(const h of found)item(h.title,()=>{pick=[h];draw();},h.author);
     if(!found.length)list.append(make('p','No hymns found.'));
+    actions.append(button('+ Add lyrics',()=>editSong()));
    }
   }else if(tab==='slide'){
    const input=make('textarea','');input.placeholder='Write an announcement or a lyric…';input.maxLength=650;
@@ -198,6 +206,9 @@
     const text=input.value.trim();if(!text)return msg('Type a slide first.');
     const cue={label:'',text};slides=[cue,...slides].slice(0,60);save('slides',slides);stage(cue);
    }));
+   actions.append(button('+ Image slide',()=>window.KOGGPickPhoto(image=>{
+    const cue={text:'',label:'',image};slides=[cue,...slides].slice(0,60);save('slides',slides);tab='slide';stage(cue);
+   },msg)));
    for(const [i,s] of slides.entries())row(s,i,slides);
   }else{
    if(!queue.length)list.append(make('p','Prepare your readings, songs and announcements here. Choose an item in another tab and tap + Queue.'));
@@ -205,9 +216,25 @@
   }
   if(mode)clampPanel();
  }
+ function editSong(song){
+  const name=make('input'),sheet=make('textarea');
+  name.placeholder='Song title';name.maxLength=120;name.value=song?.title||'';
+  sheet.placeholder='Paste lyrics. Leave a blank line between slides.';sheet.maxLength=20000;sheet.value=song?.lyrics||'';
+  const index=myHymns.indexOf(song);
+  list.replaceChildren(name,sheet,make('small','Blank lines split slides. Long sections split every four lines.'));
+  actions.replaceChildren(button('Cancel',draw),button(index<0?'Save a copy':'Save edits',()=>{
+   const next={title:name.value.trim(),lyrics:sheet.value.trim(),author:'My songs'};
+   if(!next.title||!hymnParts(next).length)return msg('Enter a title and lyrics.');
+   if(index<0)myHymns.unshift(next);else myHymns[index]=next;
+   save('songs',myHymns);pick=[next];query.value='';draw();
+  },'primary'));
+  if(index>=0)actions.append(button('Delete',()=>{if(confirm('Remove this song from this phone?')){myHymns.splice(index,1);save('songs',myHymns);useTab('hymn');}}));
+  $('lookup').hidden=true;name.focus();
+ }
  function row(cue,i,arr){
   const container=make('div','','queueitem'),inQueue=arr===queue;
-  const label=cue.label||cue.text.slice(0,50);
+  const label=cue.label||cue.text.slice(0,50)||'Image slide';
+  if(cue.image){const thumbnail=make('img','','thumb');thumbnail.src=cue.image;thumbnail.alt='';container.append(thumbnail);}
   container.append(button((inQueue?(i+1)+'. ':'')+label,()=>stage(cue,inQueue?i:-1)));
   if(inQueue&&i>0){
    const up=button('↑',()=>{[arr[i],arr[i-1]]=[arr[i-1],arr[i]];if(activeIndex===i)activeIndex--;else if(activeIndex===i-1)activeIndex++;save('queue',queue);preview();draw();});
@@ -251,7 +278,10 @@
   if(!cues.size)return msg('Check the words and choose a match.');
   list.replaceChildren();for(const cue of cues.values())item(cue.label,()=>stage(cue),cue.text.slice(0,85));
  }
- window.koggSpeech=speak;
+ window.koggSpeech=words=>{
+  if(!$('remoteScreen').hidden){$('remoteFrame').contentWindow?.koggRemoteSpeech?.(words);return;}
+  speak(words);
+ };
  $('mic').onclick=()=>{
   if(native)return native.speak($('language').value);
   const API=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -417,7 +447,7 @@
  };
  screen.oncontextmenu=e=>e.preventDefault();
  document.addEventListener('keydown',e=>{
-  if(e.repeat||$('options').open||e.target.closest('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.repeat||$('options').open||!$('remoteScreen').hidden||e.target.closest('input,textarea,select')||e.ctrlKey||e.metaKey||e.altKey)return;
   if(['PageDown','ArrowRight'].includes(e.key))step(1);
   else if(['PageUp','ArrowLeft'].includes(e.key))step(-1);
   else if(e.key.toLowerCase()==='b')cover();
@@ -428,12 +458,23 @@
  window.addEventListener('resize',()=>{preview();clampPanel();positionBar();if(mode)layoutMirror();});
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&mode)open();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(live||mode))keepAwake();});
- function options(settings){
-  $('preferences').hidden=!settings;$('outputs').hidden=settings;
-  $('options').querySelector('h2').textContent=settings?'Settings':'Display';
+ function options(settings,remote=false){
+  $('pairRemote').hidden=!remote;$('preferences').hidden=!settings||remote;$('outputs').hidden=settings||remote;
+  $('options').querySelector('h2').textContent=remote?'KOGG Remote':settings?'Settings':'Display';
   $('options').showModal();
  }
  $('mirror').onclick=$('connect').onclick=()=>options(false);$('settings').onclick=()=>options(true);
+ $('remoteMode').onclick=()=>{
+  if(live&&!blank)return msg('Blank your phone output before switching to Remote.');
+  options(false,true);
+ };
+ function showPhoto(){
+  $('backgroundSample').hidden=!background;
+  if(background)$('bgThumb').src=background;else $('bgThumb').removeAttribute('src');
+ }
+ $('setPhoto').onclick=()=>window.KOGGPickPhoto(image=>{background=image;save('background',image);showPhoto();},msg);
+ $('clearPhoto').onclick=()=>{background='';save('background','');showPhoto();};
+ showPhoto();
  for(const k of opts){const field=$(k);field.value=read(k,k==='size'?'6':field.value);field.onchange=()=>save(k,field.value);}
  $('edition').value=read('edition','kjv')==='bsb'?'bsb':'kjv';$('edition').onchange=load;
  if(native?.releaseCode){

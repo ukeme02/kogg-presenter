@@ -77,6 +77,9 @@ test('public Windows downloads match the build versions and the web package matc
  assert.ok(navigation.includes('href="#downloads"'));
  assert.ok(navigation.includes('href="https://github.com/ukeme02/kogg-presenter"'));
  const downloads=landing.match(/<nav class="release-list" id="downloads"[\s\S]*?<\/nav>/)[0];
+ const plugin=downloads.match(/<div class="connect-release">[\s\S]*?<\/div>/)[0];
+ assert.ok(plugin.includes(connect+'exe')&&plugin.includes(connect+'zip'));
+ assert.match(plugin,/<details>\s*<summary>Manual installation<\/summary>[\s\S]+\.zip"/);
  for(const link of [presenter,connect+'exe'])assert.ok(downloads.includes('href="'+link+'"'),link);
  assert.equal((landing.match(/id="downloads"/g)||[]).length,1);
  for(const link of [presenter,connect+'exe',root+'tag/kogg-connect-v'+obs,root+'tag/'+web]){

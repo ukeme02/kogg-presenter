@@ -19,6 +19,7 @@
 <script defer src="./pair.js"></script>
 <script defer src="./cast.js"></script>
 <script defer src="./speech.js"></script>
+<script defer src="./companion.js"></script>
 <script defer src="./phone.js"></script>
 </head>
 <body>
@@ -41,6 +42,7 @@
 </div>
 <main>
  <header><div class="brand"><img src="../icons/icon-192.png" alt="" width="34" height="34"><div>KOGG Presenter<small id="ready">Opening library…</small></div></div>
+ <button id="remoteMode">Remote</button>
  <button id="connect"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span id="out">Display</span></button></header>
  <section class="stage">
    <div class="headline"><strong id="onAir">Standby</strong><button id="mirror">Mirror mode ↗</button></div>
@@ -63,6 +65,15 @@
 </main>
 <dialog id="options">
  <form method="dialog"><h2>Display</h2><button aria-label="Close">×</button></form>
+ <div id="pairRemote" hidden>
+  <p>On the computer, choose <strong>Connect phone</strong>. Scan its online code here or paste the private link. Keep the operator open.</p>
+  <button class="primary" id="remoteScan">Scan operator code</button>
+  <video id="operatorCamera" hidden muted playsinline></video>
+  <label>Private pairing link<input id="remoteLink" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <button id="remoteOpen">Connect remote</button>
+  <p id="scanStatus" role="status"></p>
+  <a href="https://kogg-presenter.pages.dev/wifi-remote/" target="_blank" rel="noopener">Direct Wi-Fi setup ↗</a>
+ </div>
  <div id="outputs">
   <button class="primary" id="enter">Start mirror mode</button>
   <p>Connect screen mirroring on your phone first. Open controls and notifications will also appear on the TV. Enable Do Not Disturb before a service.</p>
@@ -77,6 +88,12 @@
   <button id="disconnect" hidden>Disconnect TV</button>
  </div>
  <div id="preferences">
+  <h3>Background</h3>
+  <button id="setPhoto">Choose custom image</button>
+  <div id="backgroundSample" hidden><img id="bgThumb" alt="Custom background"><button id="clearPhoto">Remove image</button></div>
+  <p>Applies on the next Go live. Images are fitted for the display and shared with your paired TV when live.</p>
+  <label>Reference size<select id="refSize"><option value="3.7">Standard</option><option value="4.6">Large</option><option value="5.5">Extra large</option></select></label>
+  <label>Reference position<select id="refTop"><option value="bottom">Bottom</option><option value="top">Top</option></select></label>
   <div id="appUpdates" hidden>
    <p id="updateState" role="status"></p>
    <button id="checkUpdate">Check for updates</button>
@@ -88,9 +105,15 @@
   <p>Voice opens a preview. Tap Go live to send it. Speech recognition may use the internet.</p>
   <p id="install">On iPhone, tap Share → Add to Home Screen. On Android, choose Install app from your browser menu. Wait for Ready offline before leaving Wi-Fi.</p>
   <p>Supports arrow keys, Page Up and Page Down. Press B to blank or resume.</p>
+  <p><a href="https://kogg-presenter.pages.dev/index.html" target="_blank" rel="noopener">Open full Presenter in your browser ↗</a> for Community, Sync, themes and advanced tools. The browser has a separate library.</p>
   <p><a href="../data/bible-sources.txt">Bible credits</a> · <a href="../data/hymnary-sources.txt">Hymn sources</a></p>
  </div>
 </dialog>
+<input hidden id="pickImage" type="file" accept="image/jpeg,image/png,image/webp">
+<section id="remoteScreen" hidden>
+ <div class="row"><strong>KOGG Remote</strong><button id="leaveRemote">End &amp; return</button></div>
+ <iframe id="remoteFrame" title="KOGG Remote" allow="microphone" referrerpolicy="no-referrer"></iframe>
+</section>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

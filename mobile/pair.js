@@ -1,8 +1,9 @@
-/* A separate TV can see confirmed, plain-text frames only. The pairing
+/* A separate TV can see confirmed frames only. The pairing
    secret stays in a short-lived QR fragment, outside browser storage. */
 (()=>{'use strict';
  const $=id=>document.getElementById(id),tv=$('tv'),transport=window.KOGGCloudTransport;
  const id=()=>crypto.randomUUID();
+ let partial=null;
  let session,interval,ackTimer,side,peer,link,expires,gen=0,frame,order=0,seen=0,last=0,connected=false;
  const notify=msg=>{
   if(tv)$('pairStatus').textContent=msg;
@@ -16,7 +17,7 @@
   gen++;clearInterval(interval);clearTimeout(ackTimer);
   const goodbye=leave&&peer&&link?{kind:'leave',from:side,to:peer,link}:null;
   const s=session;session=null;connected=false;peer=null;order=seen=0;link=null;
-  paint(null);
+  partial=null;paint(null);
   if(tv){$('pair').hidden=false;$('qr').replaceChildren();}
   notify(msg);
   if(!s||!goodbye){s?.close();return;}
@@ -53,7 +54,23 @@
   }
   if(!connected)return;
   if(packet.kind==='pulse'){last=Date.now();return;}
+  if(tv&&packet.kind==='part'&&Number.isSafeInteger(packet.order)&&packet.order>seen){
+   const {order:n,total,index,chunk}=packet;
+   if(!Number.isInteger(total)||total<1||total>12||!Number.isInteger(index)||index<0||index>=total||
+      typeof chunk!=='string'||chunk.length>11000||n<(partial?.n||0))return;
+   if(partial?.n!==n)partial={n,total,pieces:new Map()};
+   if(partial.total!==total)return;
+   partial.pieces.set(index,chunk);last=Date.now();
+   if(partial.pieces.size!==total)return;
+   try{
+    const slide=JSON.parse(Array.from({length:total},(_,i)=>partial.pieces.get(i)).join(''));
+    if(typeof slide?.image!=='string'||slide.image.length>112000)return;
+    packet={kind:'frame',order:n,slide};
+   }catch{return;}
+  }
   if(tv&&packet.kind==='frame'&&Number.isSafeInteger(packet.order)&&packet.order>seen){
+   if(partial?.n>packet.order)return;
+   partial=null;
    seen=packet.order;last=Date.now();paint(packet.slide);send('ack',{order:seen});
   }
   if(!tv&&packet.kind==='ack'&&packet.order===order){last=Date.now();clearTimeout(ackTimer);notify('TV received the latest change.');}
@@ -99,8 +116,12 @@
    // pending acknowledgement before arming the current frame's timeout.
    const n=++order,owner=gen;
    clearTimeout(ackTimer);
-   ackTimer=setTimeout(()=>{if(owner===gen&&connected&&n===order)end('No confirmation from TV. Pair again before sending.');},4600);
-   send('frame',{order:n,slide});
+   ackTimer=setTimeout(()=>{if(owner===gen&&connected&&n===order)end('No confirmation from TV. Pair again before sending.');},slide?.image?9500:4600);
+   if(!slide?.image)return send('frame',{order:n,slide});
+   const json=JSON.stringify(slide),total=Math.ceil(json.length/11000);
+   for(let index=0;index<total;index++)setTimeout(()=>{
+    if(owner===gen&&n===order&&connected)send('part',{order:n,total,index,chunk:json.slice(index*11000,(index+1)*11000)});
+   },index*155);
   }};
   $('disconnect').onclick=()=>end('TV disconnected.',true);
   if(window.KOGGAndroid){

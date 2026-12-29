@@ -27,7 +27,26 @@ const installed=async name=>{
  let added=false;
  try{
   const tv=await browser.newPage({viewport:{width:1280,height:720}});
-  await tv.goto(process.argv.includes('--production')?'https://kogg-presenter.pages.dev/tv':'https://mobile-test.kogg-presenter.pages.dev/tv');
+  const remote=process.argv.includes('--remote');
+  if(remote){
+   await tv.goto('https://kogg-presenter.pages.dev/mobile/');
+   for(const file of ['js/cloud-remote-session.js','js/vendor/qrcode.js'])await tv.addScriptTag({path:path.join(root,file)});
+   await tv.evaluate(async()=>{
+    const live={mode:'normal',index:0,slides:[{text:'First'},{text:'Second'}]};
+    const target=document.createElement('div');target.id='qr';document.body.prepend(target);
+    const host=window.rehearsalHost=KOGGCloudSession.createOperator({
+     transport:KOGGCloudTransport,snapshot:()=>KOGGCloudSession.snapshot(live),currentSlides:()=>live.slides,
+     execute:async action=>{window.phoneAction=action;},
+     onLink:pair=>{
+      if(!pair)return;
+      const qr=qrcode(0,'M');
+      qr.addData('https://kogg-presenter.pages.dev/cloud-remote.html#pair='+encodeURIComponent(btoa(JSON.stringify(pair))));
+      qr.make();target.innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});
+     }
+    });
+    await host.start();
+   });
+  }else await tv.goto(process.argv.includes('--production')?'https://kogg-presenter.pages.dev/tv':'https://mobile-test.kogg-presenter.pages.dev/tv');
   await tv.locator('#qr svg').waitFor({timeout:21000});
   const png=await tv.evaluate(async()=>{
    const code=document.querySelector('#qr svg').cloneNode(true);
@@ -42,6 +61,15 @@ const installed=async name=>{
   await run('python',['android/tests/build.py'],{env:{...process.env,KOGG_TEST_QR:qr}});
   const result=await adb('install','--no-incremental','-t',path.join(folder,'receiver-test.apk'));
   added=result.includes('Success');assert.ok(added,'Cannot install test runner');
+  if(remote){
+   const logs=await adb('shell','am','instrument','-w','-r','-e','remote','yes',runner+'/.PresenterTest');
+   console.log(logs.split(/\r?\n/).filter(s=>/^(PASS |INSTRUMENTATION_RESULT: )/.test(s)).join('\n'));
+   assert.match(logs,/success=true/);
+   assert.equal(await tv.evaluate(()=>window.phoneAction),'next');
+   await tv.evaluate(()=>window.rehearsalHost.stop());
+   console.log('PASS Android remote delivered Next to a separate operator session');
+   return;
+  }
   await tv.evaluate(()=>{
    const out=document.getElementById('tv'),pair=document.getElementById('pair');
    const events=window.rehearsal=[];

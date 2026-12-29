@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),http=require('node:http'),fs=require('nod
 const root=path.resolve(process.argv[2]||'.'),hosted=process.argv.includes('--hosted'),real=hosted||process.argv.includes('--online');
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost'),file=decodeURIComponent(url.pathname.slice(1))+(url.pathname.endsWith('/')?'index.html':'');
- if(!/^(mobile|js|data|icons|fonts)\/|^tv\.html$/.test(file)||file.includes('..')||file.includes('\\'))return res.writeHead(404).end();
+ if(!/^(mobile|css|js|data|icons|fonts)\/|^(tv|cloud-remote)\.html$/.test(file)||file.includes('..')||file.includes('\\'))return res.writeHead(404).end();
  const type={'.css':'text/css','.js':'text/javascript','.html':'text/html','.json':'application/json','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'}[path.extname(file)];
  fs.readFile(path.join(root,file),(err,buf)=>{if(err)return res.writeHead(404).end();res.writeHead(200,{'Content-Type':type||'text/plain'});res.end(buf);});
 });
@@ -134,6 +134,34 @@ const server=http.createServer((req,res)=>{
   await p.waitForFunction(()=>!document.getElementById('edition').disabled);
   await c.setOffline(false);
   console.log('PASS online Bible search, private results and offline fallback');
+  await tap('Blank');
+  await tap('Remote');
+  await p.locator('#remoteLink').fill('https://example.org/cloud-remote.html#pair=invalid');
+  await tap('Connect remote');assert.ok(await p.locator('#remoteScreen').isHidden());
+  await p.addScriptTag({url:origin+'/js/cloud-remote-session.js'});
+  await p.evaluate(async()=>{
+   const live={mode:'normal',index:0,slides:[{text:'First'},{text:'Second'}]};
+   const host=window.remoteTestHost=KOGGCloudSession.createOperator({
+    transport:KOGGCloudTransport,snapshot:()=>KOGGCloudSession.snapshot(live),currentSlides:()=>live.slides,
+    execute:async action=>{window.hostCommand=action;},
+    onLink:pair=>{if(pair)document.getElementById('remoteLink').value='https://kogg-presenter.pages.dev/cloud-remote.html#pair='+encodeURIComponent(btoa(JSON.stringify(pair)));}
+   });
+   await host.start();
+  });
+  await tap('Connect remote');
+  const remote=p.frameLocator('#remoteFrame');
+  await remote.locator('[data-command="next"]').tap({timeout:18000});
+  await p.waitForFunction(()=>window.hostCommand==='next');
+  await tap('End & return');
+  await p.evaluate(()=>window.remoteTestHost.stop());
+  assert.ok(await p.locator('#remoteScreen').isHidden());
+  assert.equal(await p.locator('#remoteLink').inputValue(),'');
+  await tap('Lyrics');await tap('+ Add lyrics');
+  await p.getByPlaceholder('Song title').fill('Mobile rehearsal');
+  await p.locator('#list textarea').fill('First line\nSecond line\n\nChorus');
+  await tap('Save a copy');assert.equal(await p.locator('#list .item').count(),2);
+  await tap('Scripture');
+  console.log('PASS embedded operator remote, command delivery, return and local lyrics editor');
   const tvContext=real?await b.newContext({viewport:{width:1280,height:720}}):c;
   const t=await tvContext.newPage();await t.goto(origin+'/tv.html');
   try{await t.waitForSelector('#qr svg',{timeout:18000});}catch{throw Error(await t.locator('#pairStatus').innerText());}
@@ -159,6 +187,22 @@ const server=http.createServer((req,res)=>{
   await tap('Next');await tap('Next');await tap('Blank');
   await t.waitForFunction(()=>!document.querySelector('#tv').innerText);
   await tap('Resume');await t.getByText(/John 3:18/).waitFor();
+  await tap('Slides');
+  const photo=path.join(root,'icons/icon-512.png');
+  const upload=async title=>{
+   const chooser=p.waitForEvent('filechooser');
+   await tap(title);await (await chooser).setFiles(photo);
+  };
+  await upload('+ Image slide');await p.locator('.photo-draft').waitFor();
+  assert.match(await t.locator('#tv').innerText(),/John 3:18/);
+  await tap('Go live');
+  await t.waitForFunction(()=>document.querySelector('#tv').style.backgroundImage.includes('data:image'));
+  await tap('Blank');await t.waitForFunction(()=>!document.querySelector('#tv').style.backgroundImage);
+  await tap('Settings');await upload('Choose custom image');await p.locator('#bgThumb').waitFor();
+  await p.selectOption('#refTop','top');await tap('Close');
+  await tap('Scripture');await select('John',3,18);await tap('Go live');
+  await t.waitForFunction(()=>document.querySelector('#tv .ref:first-child')&&document.querySelector('#tv').style.backgroundImage.includes('data:image'));
+  console.log('PASS image slide, photo background, reference position and Blank on paired TV');
   if(process.argv.includes('--drop')){
    await c.setOffline(true);
    await t.waitForFunction(()=>!document.querySelector('#tv').innerText&&!document.querySelector('#pair').hidden,null,{timeout:16000});

@@ -1,6 +1,7 @@
 /* The phone prepares only the two supplied Bibles and hymn book. */
-const CACHE='kogg-mobile-1de393f13b04db11';
-const FILES=['./','./index.html','./phone.webmanifest','./phone.css','./phone.js','./screen.js','./speech.js','./pair.js','./cast.js',
+const CACHE='kogg-mobile-c209bf582bfd92d9';
+const FILES=['./','./index.html','./phone.webmanifest','./phone.css','./phone.js','./screen.js','./speech.js','./pair.js','./cast.js','./companion.js',
+ '../cloud-remote.html','../css/remote.css','../js/cloud-remote-session.js','../js/remote-workspace.js','../js/remote-tools.js','../js/cloud-remote.js','../js/vendor/jsqr.js',
  '../icons/icon-192.png','../icons/icon-512.png','../icons/apple-touch-icon.png','../icons/icon-maskable-512.png',
  '../fonts/NunitoSans-Variable.woff2','../js/scripture-tools.js','../js/cloud-transport.js','../js/supabase-config.js',
  '../js/vendor/supabase.min.js','../data/kjv.json','../data/bsb.json','../data/hymns.json','../data/bible-sources.txt','../data/hymnary-sources.txt'];

@@ -8,9 +8,9 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.2.17 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.18-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.2.19 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.19-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/setup#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
-- **[KOGG Presenter v198](https://github.com/ukeme02/kogg-presenter/releases/tag/v198)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
+- **[KOGG Presenter v199](https://github.com/ukeme02/kogg-presenter/releases/tag/v199)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
 - **[KOGG Connect 0.1.21 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.21-preview)** — optional OBS 32–33 plugin, installer and manual/source ZIP. Unsigned preview.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
@@ -168,7 +168,7 @@ Chrome/Edge shows an "Install app" prompt. That installed web app *is* the Windo
 
 ### 3. Android
 
-Open [Mobile](https://kogg-presenter.pages.dev/mobile/) or download the [Android 8+ preview APK](https://github.com/ukeme02/kogg-presenter/releases/download/android-v0.1.6-preview/kogg-presenter-0.1.6-preview.apk). The APK is a standalone preview distributed through GitHub. The browser app needs one online visit to prepare the offline library.
+Open [Mobile](https://kogg-presenter.pages.dev/mobile/) or download the [Android 8+ preview APK](https://github.com/ukeme02/kogg-presenter/releases/download/android-v0.1.7-preview/kogg-presenter-0.1.7-preview.apk). The APK is a standalone preview distributed through GitHub. The browser app needs one online visit to prepare the offline library.
 
 Mirroring shows the controls when you open them. Swipe to change verses, or tap the edge arrow to change the book, chapter or verse. For private controls, open the [TV display](https://kogg-presenter.pages.dev/tv) on a second device and scan its code. Both devices must stay online.
 

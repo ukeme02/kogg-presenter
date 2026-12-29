@@ -75,3 +75,15 @@ dialog h3{margin:24px 0 4px}dialog a{color:var(--blue);overflow-wrap:anywhere}di
 @media(hover:hover){button:enabled:hover{filter:brightness(.93)}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 #edition{max-width:46%;min-width:0;padding-inline:8px}#appUpdates{border-bottom:1px solid #849abe44;padding-bottom:12px}#appUpdates a:not([hidden]){display:block;margin-top:12px;font-weight:800}
+#remoteMode{margin-left:auto;color:var(--blue);background:var(--soft);padding:8px 12px}
+.remote-active{overflow:hidden}
+#remoteScreen:not([hidden]){display:flex;position:fixed;inset:0;z-index:20;flex-direction:column;background:#101725;color:white;padding-top:env(safe-area-inset-top)}
+#remoteScreen .row{padding:6px 14px;justify-content:space-between}
+#leaveRemote{color:white;background:#263453;padding-inline:14px}
+#remoteFrame{width:100%;min-height:0;flex:1;border:0;background:#101725}
+#operatorCamera,.photo-draft,#bgThumb{max-width:100%;width:100%;max-height:30vh;object-fit:contain;border-radius:12px}
+#pairRemote button,#pairRemote input,#setPhoto,#clearPhoto{width:100%;margin-block:5px}
+#pairRemote input,#list input{min-width:0;padding:12px;font-size:16px}
+#list textarea{font-size:16px}
+#list img.thumb{width:45px;height:36px;object-fit:cover;border-radius:7px}
+@media(max-width:460px){header .brand img,#connect svg{display:none}header .brand{font-size:13px}#connect,#remoteMode{padding:7px;font-size:12px}}

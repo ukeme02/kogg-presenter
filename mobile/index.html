@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="./phone.css">
 <title>KOGG Presenter Mobile</title>
 <script defer src="../js/scripture-tools.js"></script>
+<script defer src="../js/lyrics.js"></script>
+<script defer src="../js/lyrics-sources.js"></script>
 <script defer src="../js/supabase-config.js"></script>
 <script defer src="../js/vendor/supabase.min.js"></script>
 <script defer src="../js/cloud-transport.js"></script>
@@ -50,10 +52,12 @@
    <div class="transport"><button id="prev" aria-label="Previous">‹ Back</button><button id="blank" disabled>Blank</button><button id="next" aria-label="Next">Next ›</button></div>
  </section>
  <section id="console">
+  <button id="fullStudio" hidden><strong>Full Presenter</strong><span>All 8 decks · Local Mode ›</span></button>
   <button id="handle" aria-label="Drag panel or tap to hide">━ &nbsp; Close &nbsp; ━</button>
   <nav><button data-tab="bible">Scripture</button><button data-tab="hymn">Lyrics</button><button data-tab="slide">Slides</button><button data-tab="queue" id="qTab">Queue</button></nav>
   <div id="lookup" class="row"><input id="query" type="search" inputmode="search" autocomplete="off" placeholder="John 3:16 or a phrase…" aria-label="Find a passage or song">
-  <button id="mic" aria-label="Speak a scripture reference"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button></div>
+  <button id="mic" aria-label="Speak a scripture reference"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button>
+  <button id="songOnline" class="primary" hidden>Online</button></div>
   <div class="row" id="heading"><button id="back">‹</button><strong id="title">Choose a book</strong><select id="edition" aria-label="Bible translation">
    <optgroup label="Available offline"><option value="kjv">KJV</option><option value="bsb">BSB</option></optgroup>
    <optgroup label="Online · choose to load" id="onlineBibles"></optgroup>
@@ -105,7 +109,7 @@
   <p>Voice opens a preview. Tap Go live to send it. Speech recognition may use the internet.</p>
   <p id="install">On iPhone, tap Share → Add to Home Screen. On Android, choose Install app from your browser menu. Wait for Ready offline before leaving Wi-Fi.</p>
   <p>Supports arrow keys, Page Up and Page Down. Press B to blank or resume.</p>
-  <p><a href="https://kogg-presenter.pages.dev/index.html" target="_blank" rel="noopener">Open full Presenter in your browser ↗</a> for Community, Sync, themes and advanced tools. The browser has a separate library.</p>
+  <p id="browserStudio"><a href="https://kogg-presenter.pages.dev/index.html" target="_blank" rel="noopener">Open full Presenter in your browser ↗</a> for Community, Sync, themes and advanced tools. The browser has a separate library.</p>
   <p><a href="../data/bible-sources.txt">Bible credits</a> · <a href="../data/hymnary-sources.txt">Hymn sources</a></p>
  </div>
 </dialog>
@@ -113,6 +117,12 @@
 <section id="remoteScreen" hidden>
  <div class="row"><strong>KOGG Remote</strong><button id="leaveRemote">End &amp; return</button></div>
  <iframe id="remoteFrame" title="KOGG Remote" allow="microphone" referrerpolicy="no-referrer"></iframe>
+</section>
+<section id="studio" hidden>
+ <div class="row"><button id="quickReturn">‹ Phone</button><strong>Full Presenter</strong><button id="studioOutput">Output</button></div>
+ <iframe id="operator" title="Full Presenter" allow="camera; microphone; fullscreen"></iframe>
+ <iframe id="studioMirror" title="Full Presenter output" hidden></iframe>
+ <button id="endStudioOutput" hidden aria-label="Return to decks">‹</button>
 </section>
 <div id="toast" role="status" hidden></div>
 </body>

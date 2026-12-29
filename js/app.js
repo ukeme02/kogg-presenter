@@ -1665,7 +1665,11 @@ function saveLyricSession(){try{sessionStorage.setItem('cp_lyrics_session',JSON.
 saveLyricSession();
 // Expired Base lyrics must never reappear when a new browser session starts.
 if(live.lyricsSession && live.lyricsSession!==lyricSession.id)pushLive({mode:'blank',slides:[],index:0,lyricsSession:null});
-function allLyricsSongs(){return [...songs,...lyricSession.songs];}
+function allLyricsSongs(){
+ const phone=window.KOGGAndroid&&workMode()==='local'?LS.get('mobile-songs',[]):[];
+ const saved=Array.isArray(phone)?phone.filter(h=>h?.title&&h.lyrics).map((h,i)=>({...h,id:'phone-'+i,phoneCopy:true})):[];
+ return [...songs,...lyricSession.songs,...saved];
+}
 function editorSong(){return {id:editingSongId,...lyricsDraft,title:lyricsDraft.title||'Untitled',order:[...lyricsOrder],source:lyricsSource,displayLayout:LY.layout($('lyricsDisplayLayout').value),linesPerSlide:Number($('lyricsLineCount').value)||4};}
 function lyricsSignature(song=editorSong()){const value=JSON.stringify([song.title,song.lyrics,song.order]);let n=2166136261;for(let i=0;i<value.length;i++)n=Math.imul(n^value.charCodeAt(i),16777619);return String(n>>>0);}
 function refreshLyricsMode(){
@@ -1693,7 +1697,7 @@ function renderSongList(){
  if(!q){$('songList').innerHTML='<li class="search-wait">Type a title or remembered words to find saved songs and offline hymns.</li>';return;}
  const scope=$('lyricsLocalFilter').value||'all';
  const matches=allLyricsSongs().filter(s=>(scope==='all'||(scope==='hymns')===isHymnSong(s))&&[s.title,s.author||'',s.lyrics].join(' ').toLowerCase().includes(q));
- $('songList').innerHTML=matches.slice(0,lyricsListLimit).map(s=>{const temporary=lyricSession.songs.some(t=>t.id===s.id);return `<li data-id="${esc(s.id)}"><button class="song-result-main" data-act="live" title="Display the first slide"><b>${esc(s.title)}</b><span class="item-meta">${esc(s.author||'')} • ${isHymnSong(s)?'Offline hymn':temporary?'Session song':'Saved song'}</span><small class="song-display-hint">▶ Display first slide</small></button><button data-act="edit" title="Review and edit this song without displaying">Review</button><button data-act="add">+ Service</button>${!baseLyrics()||temporary?'<button data-act="del" class="danger" title="Delete song">×</button>':''}</li>`;}).join('')||'<li>No library match. Check Online, or paste lyrics.</li>';
+ $('songList').innerHTML=matches.slice(0,lyricsListLimit).map(s=>{const temporary=lyricSession.songs.some(t=>t.id===s.id);return `<li data-id="${esc(s.id)}"><button class="song-result-main" data-act="live" title="Display the first slide"><b>${esc(s.title)}</b><span class="item-meta">${esc(s.author||'')} • ${isHymnSong(s)?'Offline hymn':temporary?'Session song':s.phoneCopy?'Phone song':'Saved song'}</span><small class="song-display-hint">▶ Display first slide</small></button><button data-act="edit" title="Review and edit this song without displaying">Review</button><button data-act="add">+ Service</button>${(!baseLyrics()||temporary)&&!s.phoneCopy?'<button data-act="del" class="danger" title="Delete song">×</button>':''}</li>`;}).join('')||'<li>No library match. Check Online, or paste lyrics.</li>';
  if(matches.length>lyricsListLimit)$('songList').innerHTML+=`<li><button data-more="1">Show more (${matches.length-lyricsListLimit} remaining)</button></li>`;
 }
 function openSongEditor(song){
@@ -3341,6 +3345,7 @@ for (const [id, action] of [['wifiStart', 'start'], ['wifiPrepare', 'prepare']])
 }
 
 function openPresentationOutput() {
+  if(window.KOGGAndroid && window.parent!==window && window.parent.koggStudioOutput)return window.parent.koggStudioOutput();
   if(window.KOGGOBS) void window.KOGGOBS.output();
   else if(/^win/i.test(navigator.userAgentData?.platform||navigator.platform||'')) {
     loadObsTools().then(obs=>obs.output()).catch(()=>setObsOutputStatus('OBS controls could not load. Click Output to retry.'));
@@ -3364,6 +3369,10 @@ const outputPlacedScreens = new Map();   // popup -> screen key, for picker badg
 // The Windows host owns these windows. Never run DOM fullscreen or popup
 // placement against a native projector. Only the mode goes to a paired phone.
 const nativeProjector = typeof window.KOGGDesktop?.projector === 'function';
+if(window.KOGGAndroid && window.parent!==window && window.parent.koggStudioOutput){
+ document.documentElement.classList.add('apk-console');
+ window.koggPhoneStep=direction=>direction===1?next():prev();
+}
 let projectorState = null;
 function projectorMode() {
   if (!nativeProjector || !projectorState) return '';

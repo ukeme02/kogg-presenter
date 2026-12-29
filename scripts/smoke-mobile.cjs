@@ -156,7 +156,37 @@ const server=http.createServer((req,res)=>{
   await p.evaluate(()=>window.remoteTestHost.stop());
   assert.ok(await p.locator('#remoteScreen').isHidden());
   assert.equal(await p.locator('#remoteLink').inputValue(),'');
-  await tap('Lyrics');await tap('+ Add lyrics');
+  await tap('Lyrics');
+  if(!real){
+   const before=await preview();
+   await p.evaluate(()=>{
+    const original=window.fetch;
+    window.songRequests=[];
+    window.fetch=async(url,opts)=>{
+     if(!String(url).startsWith('/api/lyrics?'))return original(url,opts);
+     const params=new URL(url,location.href).searchParams;
+     const q=params.get('q');window.songRequests.push(q);
+     if(q==='Late search')await new Promise(resolve=>setTimeout(resolve,450));
+     return Response.json({items:[{title:q,author:'Rehearsal',lyrics:'First original line\nAnother original line\n\nA new verse for rehearsal'}]});
+    };
+   });
+   const input=p.locator('#query');
+   await input.fill('Late search');
+   assert.deepEqual(await p.evaluate(()=>window.songRequests),[]);
+   await tap('Online');
+   await input.fill('Phone rehearsal');
+   await input.press('Enter');
+   await p.locator('.song-hit').filter({hasText:'Phone rehearsal'}).first().tap();
+   await p.locator('#list .item').first().tap();
+   await p.getByRole('button',{name:'Go live',exact:true}).waitFor();
+   assert.equal(await preview(),before);
+   await tap('Lyrics');
+   await input.fill('Amazing Grace');
+   await p.locator('#list .item').first().waitFor();
+   assert.equal(await p.locator('.song-hit').count(),0);
+   console.log('PASS private song search, explicit online query, stale response protection and slide review');
+  }
+  await tap('+ Add lyrics');
   await p.getByPlaceholder('Song title').fill('Mobile rehearsal');
   await p.locator('#list textarea').fill('First line\nSecond line\n\nChorus');
   await tap('Save a copy');assert.equal(await p.locator('#list .item').count(),2);

@@ -29,20 +29,32 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
  private static WebResourceResponse missing(){
   return new WebResourceResponse("text/plain","UTF-8",404,"Not found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
  }
- @Override public void onCreate(Bundle state){
-  super.onCreate(state);
-  displays=(DisplayManager)getSystemService(DISPLAY_SERVICE);
-  phone=new WebView(this);
-  phone.setBackgroundColor(Color.BLACK);
-  phone.getSettings().setJavaScriptEnabled(true);
-  phone.getSettings().setDomStorageEnabled(true);
-  phone.getSettings().setAllowFileAccess(false);
-  phone.getSettings().setAllowContentAccess(false);
-  phone.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-  phone.setWebViewClient(new WebViewClient(){
+ // The production lyrics function is same-origin on the web. In the APK keep the
+ // origin local and forward only an explicit, read-only lookup to that one route.
+ private static WebResourceResponse lyrics(Uri u){
+  String query=u.getEncodedQuery();
+  if(query==null||query.length()>4096||!Arrays.asList("source-search","search","lookup","import","christian-search").contains(u.getQueryParameter("action")))return missing();
+  java.net.HttpURLConnection connection=null;
+  try{
+   connection=(java.net.HttpURLConnection)new java.net.URL("https://kogg-presenter.pages.dev/api/lyrics?"+query).openConnection();
+   connection.setInstanceFollowRedirects(false);connection.setUseCaches(false);
+   connection.setConnectTimeout(4800);connection.setReadTimeout(10000);
+   connection.setRequestProperty("Accept","application/json");
+   int code=connection.getResponseCode();
+   if((code>=300&&code<400)||connection.getContentType()==null||!connection.getContentType().toLowerCase(Locale.ROOT).contains("application/json"))return missing();
+   try(InputStream in=code>=400?connection.getErrorStream():connection.getInputStream()){
+    if(in==null)return missing();
+    ByteArrayOutputStream body=new ByteArrayOutputStream();byte[] buffer=new byte[8192];
+    for(int n;(n=in.read(buffer))!=-1;){if(body.size()+n>2000000)return missing();body.write(buffer,0,n);}
+    return new WebResourceResponse("application/json","UTF-8",code,code<400?"OK":"Unavailable",Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(body.toByteArray()));
+   }
+  }catch(IOException e){return missing();}finally{if(connection!=null)connection.disconnect();}
+ }
+ private WebViewClient bundledClient(){
+  return new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
     Uri u=req.getUrl();
-    if(!req.isForMainFrame())return !internal(u)||!"/cloud-remote.html".equals(u.getPath());
+    if(!req.isForMainFrame())return !internal(u)||!Arrays.asList("/cloud-remote.html","/index.html","/display.html","/community.html","/wifi-remote/index.html","/wifi-remote/").contains(u.getPath());
     if(u.toString().equals(HOME))return false;
     if(req.hasGesture()&&"https".equals(u.getScheme())&&Arrays.asList("kogg-presenter.pages.dev","mobile-test.kogg-presenter.pages.dev").contains(u.getHost())){
      try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException ignored){}
@@ -55,22 +67,51 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
    }
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){
     Uri u=req.getUrl();
-    // Only public, read-only data from our production origin may leave the APK.
-    if(!req.isForMainFrame() && "GET".equals(req.getMethod()) &&
-       u.toString().matches("https://kogg-presenter[.]pages[.]dev/(mobile/android|data/(ibibio|hausa|yoruba|igbo|web|asv|darby|bbe|ylt|akjv|lsv|webster|msb|geneva1599|erv))[.]json"))return null;
+    if(!req.isForMainFrame()&&"https".equals(u.getScheme())&&u.getUserInfo()==null&&u.getPort()==-1){
+     if("ibzbtthorsjtkvlmzsps.supabase.co".equals(u.getHost())&&u.getPath().matches("/(auth|rest|storage|functions)/v1/.*"))return null;
+     if("kogg-presenter.pages.dev".equals(u.getHost())&&"/api/scripture".equals(u.getPath()))return null;
+     if("GET".equals(req.getMethod())){
+      if(internal(u)&&"/api/lyrics".equals(u.getPath()))return lyrics(u);
+      if(u.toString().matches("https://kogg-presenter[.]pages[.]dev/(mobile/android|data/(ibibio|hausa|yoruba|igbo|web|asv|darby|bbe|ylt|akjv|lsv|webster|msb|geneva1599|erv))[.]json"))return null;
+      if(("lrclib.net".equals(u.getHost())&&u.getPath().startsWith("/api/"))||("api.lyrics.ovh".equals(u.getHost())&&u.getPath().matches("/(suggest|v1)/.*")))return null;
+     }
+    }
     if(!internal(u))return missing();
     String name=u.getPath().substring(1);
+    if(name.endsWith("/")||name.isEmpty())name+="index.html";
     if(name.contains("..")||!name.matches("[A-Za-z0-9_./-]+"))return missing();
-    String type=name.endsWith(".js")?"application/javascript":name.endsWith(".css")?"text/css":name.endsWith(".html")?"text/html":name.endsWith(".woff2")?"font/woff2":name.endsWith(".png")?"image/png":name.endsWith(".json")?"application/json":"text/plain";
+    String type=name.endsWith(".js")?"application/javascript":name.endsWith(".css")?"text/css":name.endsWith(".html")?"text/html":name.endsWith(".woff2")?"font/woff2":name.endsWith(".png")?"image/png":name.endsWith(".svg")?"image/svg+xml":name.endsWith(".webp")?"image/webp":name.endsWith(".json")?"application/json":"text/plain";
     try{return new WebResourceResponse(type,"UTF-8",getAssets().open(name));}catch(IOException err){return missing();}
    }
-  });
+  };
+ }
+ @Override public void onCreate(Bundle state){
+  super.onCreate(state);
+  displays=(DisplayManager)getSystemService(DISPLAY_SERVICE);
+  phone=new WebView(this);
+  phone.setBackgroundColor(Color.BLACK);
+  phone.getSettings().setJavaScriptEnabled(true);
+  phone.getSettings().setDomStorageEnabled(true);
+  phone.getSettings().setAllowFileAccess(false);
+  phone.getSettings().setAllowContentAccess(false);
+  phone.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+  phone.setWebViewClient(bundledClient());
   phone.setWebChromeClient(new WebChromeClient(){
+   @Override public boolean onJsConfirm(WebView view,String url,String message,JsResult result){
+    if(!internal(Uri.parse(url)))return false;
+    new AlertDialog.Builder(MainActivity.this).setTitle("KOGG Presenter").setMessage(message)
+     .setPositiveButton(android.R.string.ok,(dialog,choice)->result.confirm())
+     .setNegativeButton(android.R.string.cancel,(dialog,choice)->result.cancel())
+     .setOnCancelListener(dialog->result.cancel()).show();
+    return true;
+   }
    @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params){
     if(!HOME.equals(view.getUrl())||imageResult!=null)return false;
     imageResult=callback;
     Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-     .setType("image/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});
+     .setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
+    String[] types=params.getAcceptTypes();
+    if(types.length>0&&Arrays.stream(types).allMatch(t->t.matches("[A-Za-z0-9.+-]+/[A-Za-z0-9.*+-]+")))choose.putExtra(Intent.EXTRA_MIME_TYPES,types);
     try{startActivityForResult(choose,33);}catch(ActivityNotFoundException e){callback.onReceiveValue(null);imageResult=null;}
     return true;
    }
@@ -97,6 +138,11 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
   }
  }
  private final class Controls {
+  @JavascriptInterface public void minimize(){runOnUiThread(()->moveTaskToBack(true));}
+  @JavascriptInterface public void studioOutput(boolean on){
+   Audience target=audience;
+   if(target!=null)runOnUiThread(()->{if(target==audience)target.studio(on);});
+  }
   @JavascriptInterface public boolean connected(){return audience!=null;}
   @JavascriptInterface public int releaseCode(){
    try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}
@@ -124,7 +170,16 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
   if(request==33&&imageResult!=null){
    Uri pick=result==RESULT_OK&&data!=null?data.getData():null;
    ValueCallback<Uri[]> callback=imageResult;imageResult=null;
-   callback.onReceiveValue(pick!=null&&"content".equals(pick.getScheme())?new Uri[]{pick}:null);return;
+   ArrayList<Uri> selected=new ArrayList<>();
+   if(pick!=null&&"content".equals(pick.getScheme()))selected.add(pick);
+   else if(result==RESULT_OK&&data!=null&&data.getClipData()!=null){
+    ClipData clip=data.getClipData();
+    for(int i=0;i<clip.getItemCount();i++){
+     Uri uri=clip.getItemAt(i).getUri();
+     if(uri!=null&&"content".equals(uri.getScheme()))selected.add(uri);
+    }
+   }
+   callback.onReceiveValue(selected.isEmpty()?null:selected.toArray(new Uri[0]));return;
   }
   if(request==21&&result==RESULT_OK&&data!=null){
    List<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
@@ -133,6 +188,7 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
  }
  @Override protected void onStart(){super.onStart();presenting=true;displays.registerDisplayListener(this,null);refresh();}
  @Override protected void onStop(){displays.unregisterDisplayListener(this);presenting=false;refresh();super.onStop();}
+ @Override public void onBackPressed(){phone.evaluateJavascript("if(window.koggBack)window.koggBack();else KOGGAndroid.minimize()",null);}
  @Override protected void onDestroy(){phone.destroy();super.onDestroy();}
  @Override public void onDisplayAdded(int id){refresh();}
  @Override public void onDisplayChanged(int id){refresh();}
@@ -155,7 +211,7 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
   Display screen=activeScreen();
   if((audience==null&&screen==null)||(audience!=null&&screen!=null&&audience.isShowing()&&screen.getDisplayId()==audience.getDisplay().getDisplayId()))return;
   if(audience!=null){
-   audience.dismiss();audience=null;
+   audience.studio(false);audience.dismiss();audience=null;
   }
   if(screen!=null){
    try{Audience next=new Audience(this,screen);next.show();audience=next;}
@@ -163,7 +219,21 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
   }
   phone.evaluateJavascript("window.koggExternal?.("+(audience!=null)+")",null);
  }
- private static final class Audience extends Presentation {
+ private final class Audience extends Presentation {
+  private WebView output;
+  void studio(boolean on){
+   if(output!=null){
+    WebView old=output;output=null;
+    setContentView(frame);old.destroy();render("null");
+   }
+   if(!on)return;
+   output=new WebView(getContext());output.setBackgroundColor(Color.BLACK);
+   output.getSettings().setJavaScriptEnabled(true);output.getSettings().setDomStorageEnabled(true);
+   output.getSettings().setAllowFileAccess(false);output.getSettings().setAllowContentAccess(false);
+   output.getSettings().setMediaPlaybackRequiresUserGesture(false);
+   output.setWebViewClient(bundledClient());setContentView(output);
+   output.loadUrl("https://"+HOST+"/display.html?native=1");
+  }
   private final TextView text,reference;
   private final LinearLayout frame;
   Audience(Context context,Display screen){

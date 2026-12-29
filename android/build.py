@@ -2,7 +2,7 @@
 Set JAVA_HOME and ANDROID_HOME or put unpacked archives in work/phone.
 The preview signature is local and must not be used for the Play Store.
 """
-import hashlib,os,pathlib,re,secrets,shutil,subprocess,zipfile
+import hashlib,json,os,pathlib,re,secrets,shutil,subprocess,zipfile
 root=pathlib.Path(__file__).resolve().parents[1]
 work=root/'work/phone'
 work.mkdir(parents=True,exist_ok=True)
@@ -24,6 +24,22 @@ java=jdk/'bin'/('java'+exe)
 lib=tools/'lib'
 aapt=tools/('aapt2'+exe)
 run('node',root/'scripts/update-asset-manifest.cjs')
+# Ship the real operator including lazy decks, display, fonts and offline data.
+# Never copy a working directory, server functions or a development config.
+web=(root/'sw.js').read_text(encoding='utf-8')
+assets=json.JSONDecoder().raw_decode(web.split('const ASSET_HASHES = ',1)[1])[0]
+for url,digest in assets.items():
+ assert url.startswith('./')
+ src=(root/url).resolve()
+ if src==root:continue
+ rel=src.relative_to(root)
+ if rel.parts[0]=='images' and len(rel.parts)>1 and rel.parts[1]=='landing':continue
+ assert hashlib.sha256(src.read_bytes()).hexdigest()==digest,rel
+ dest=out/'assets'/rel
+ dest.parent.mkdir(parents=True,exist_ok=True)
+ shutil.copyfile(src,dest)
+for name in ['index.html','display.html','js/app.js','js/lyrics-sources.js','data/kjvs.json','js/slides-deck.js','js/stream-deck.js']:
+ assert (out/'assets'/name).is_file(),name
 worker=(root/'mobile/sw.js').read_text()
 files=re.findall("'([^']+)'",re.search(r'const FILES=\[([^\]]+)\]',worker).group(1))
 for name in files+['../js/vendor/jsqr.js','../js/vendor/jsqr-LICENSE.txt','../js/vendor/supabase-LICENSE.txt']:

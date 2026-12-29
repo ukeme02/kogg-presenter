@@ -93,6 +93,15 @@
   async function start() {
     if (started) return;
     started = true;
+    if(window.KOGGAndroid && window.parent!==window){
+      readyState=true;
+      show('Ready offline · installed with Android');
+      const update=$('btnAppUpdate');
+      update.textContent='Updates';
+      update.onclick=()=>window.parent.koggStudioUpdate?.();
+      listeners.forEach(fn=>fn());
+      return;
+    }
     wireUpdateDialog();
     retry().addEventListener('click', async () => {
       show('Preparing offline…');

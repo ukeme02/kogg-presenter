@@ -31,7 +31,7 @@ public final class PresenterTest extends Instrumentation {
     private String stage="launch";
     private boolean receiverTest;
     private boolean remoteTest;
-    private boolean onlineTest,updateTest;
+    private boolean onlineTest,updateTest,studioTest;
     private int passed;
     private static final String TARGET="africa.kogg.presenter.mobile";
 
@@ -41,6 +41,7 @@ public final class PresenterTest extends Instrumentation {
         remoteTest=args!=null&&"yes".equals(args.getString("remote"));
         onlineTest=args!=null&&"yes".equals(args.getString("online"));
         updateTest=args!=null&&"yes".equals(args.getString("update"));
+        studioTest=args!=null&&"yes".equals(args.getString("studio"));
         start();
     }
     private void log(String msg){
@@ -187,6 +188,89 @@ public final class PresenterTest extends Instrumentation {
         until("el('out').textContent==='TV linked'&&el('linkStatus').textContent.includes('received')");
         SystemClock.sleep(950);
     }
+    private void checkStudioDisplay(String expected)throws Exception{
+        java.lang.reflect.Field field=activity.getClass().getDeclaredField("audience");
+        field.setAccessible(true);
+        WebView operator=view;
+        try{
+            AtomicReference<WebView> screenView=new AtomicReference<>();
+            for(int i=0;i<40&&screenView.get()==null;i++){
+                runOnMainSync(()->{
+                    try{
+                        Presentation p=(Presentation)field.get(activity);
+                        if(p!=null&&p.isShowing()){
+                            ViewGroup group=p.findViewById(android.R.id.content);
+                            if(group.getChildAt(0) instanceof WebView)screenView.set((WebView)group.getChildAt(0));
+                        }
+                    }catch(Exception ignored){}
+                });
+                SystemClock.sleep(100);
+            }
+            require(screenView.get()!=null,"Missing audience renderer");
+            view=screenView.get();
+            until(expected);
+        }finally{view=operator;}
+    }
+    private void studio()throws Exception{
+        stage="Online lyrics on phone";
+        tap("Lyrics");
+        action("el('query').value='Way Maker';el('query').dispatchEvent(new Event('input'));el('songOnline').click()");
+        until("Array.from(document.querySelectorAll('.song-hit')).some(b=>b.innerText.includes('Lyrics ready'))");
+        action("Array.from(document.querySelectorAll('.song-hit')).find(b=>b.innerText.includes('Lyrics ready')).click()");
+        until("!!find('Edit lyrics')&&el('list').children.length>0");
+        action("el('list').querySelector('button').click()");
+        until("!!find('Go live')&&el('onAir').textContent==='Standby'");
+        pass("Online title search, loaded words, slide review and no automatic take");
+        press("back");press("back");
+        stage="Studio lyrics";
+        press("fullStudio");
+        String doc="el('operator').contentDocument";
+        until(doc+".getElementById('modeChip').innerText==='Local'");
+        action(doc+".querySelector('.tab[data-tab=songs]').click()");
+        until(doc+".getElementById('songSearch').offsetWidth>0");
+        action("const d="+doc+";d.getElementById('songSearch').value='Way Maker';d.getElementById('btnSearchLyricsOnline').click()");
+        until(doc+".getElementById('lyricsOnlineResults').innerText.toLowerCase().includes('way maker')");
+        pass("Full Presenter online lyrics with Local Mode selected");
+        stage="Local Mode";
+        runOnMainSync(()->{view.getSettings().setBlockNetworkLoads(true);view.setNetworkAvailable(false);});
+        action("el('operator').contentWindow.location.reload()");
+        SystemClock.sleep(1000);
+        until("!el('operator').contentWindow.navigator.onLine");
+        until(doc+".getElementById('modeChip').innerText==='Local'");
+        until(doc+".getElementById('offlineStatus').textContent.includes('Ready offline')");
+        require("true".equals(eval(doc+".getElementById('startGate').hidden")),"Mode gate blocked");
+        pass("Full console opened in Local Mode with network disabled");
+        for(String deck:new String[]{"scripture","songs","notes","slides","service","stream","themes","tools"}){
+            stage="Deck "+deck;
+            String selector=doc+".querySelector('.tab[data-tab="+deck+"]')";
+            until(selector+".offsetWidth>0");
+            action(selector+".click()");
+            until(doc+".getElementById('tab-"+deck+"').offsetWidth>0");
+            require("true".equals(eval(doc+".documentElement.scrollWidth<=el('operator').clientWidth+1")),"Console too wide");
+            pass("Offline "+deck);
+        }
+        stage="Console output";
+        action(doc+".querySelector('.tab[data-tab=scripture]').click()");
+        action("const q="+doc+".getElementById('quickGo');q.value='John 3:16';q.dispatchEvent(new Event('input',{bubbles:true}))");
+        until(doc+".querySelector('.quickgo-item.selected')!=null");
+        action(doc+".querySelector('.quickgo-item.selected').click()");
+        until("JSON.parse(localStorage.cp_live).mode==='normal'");
+        action(doc+".getElementById('btnOpenDisplay').click()");
+        until("!el('studioMirror').hidden&&el('studioMirror').contentDocument.getElementById('slideLabel').textContent.includes('John 3:16')");
+        press("endStudioOutput");
+        pass("Offline John 3:16 on built-in Output");
+        stage="Full console projector";
+        simulateDisplay();until("KOGGAndroid.connected()");
+        press("studioOutput");
+        checkStudioDisplay("el('slideLabel').textContent.includes('John 3:16')&&el('slideContent').textContent.includes('God so loved')");
+        action(doc+".getElementById('btnBlank').click()");
+        checkStudioDisplay("!el('slideContent').innerText.trim()||el('slideContent').offsetWidth===0");
+        press("studioOutput");closeDisplay();until("!KOGGAndroid.connected()");
+        pass("Full console external 720p renderer, verse, Blank, close");
+        action("const old=window.confirm;window.confirm=()=>true;try{el('quickReturn').click()}finally{window.confirm=old}");
+        until("el('studio').hidden&&el('studioMirror').hidden&&el('fullStudio').offsetWidth>0");
+        pass("In-app Output and return to phone");
+    }
     private void exercise()throws Exception{
         displays=(DisplayManager)getTargetContext().getSystemService(Context.DISPLAY_SERVICE);
         safeDisplay();
@@ -198,6 +282,7 @@ public final class PresenterTest extends Instrumentation {
         log("WebView viewport "+eval("innerWidth+'x'+innerHeight"));
         pass("APK library, 66 books, native bridge and viewport");
         if(receiverTest||remoteTest){receiver();return;}
+        if(studioTest){studio();return;}
         if(onlineTest){
             stage="Online Bible";
             action("el('query').value='John 3:16';el('edition').value='ibibio';el('edition').dispatchEvent(new Event('change'))");

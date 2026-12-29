@@ -22,7 +22,7 @@
   }finally{clearTimeout(id);}
  }
  const msg=t=>{clearTimeout(timer);$('toast').textContent=t;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3500);};
- const useTab=t=>{tab=t;pick=[];draft=null;query.value='';selectIndex=-1;draw();};
+ const useTab=t=>{cancelSongSearch();tab=t;pick=[];draft=null;query.value='';selectIndex=-1;draw();};
  const frame=()=>!live||blank?null:{text:live.text,label:live.label,look:live.look,size:live.size,
   refSize:live.refSize,refTop:live.refTop,...(live.image?{image:live.image}:{})};
  const reading=(b,c,v)=>{
@@ -165,12 +165,83 @@
   }
   if(!list.children.length)list.append(make('p','No match in '+(online[edition]||edition.toUpperCase())+'. Try fewer words or choose another Bible above.'));
  }
+ // Device matches stay private. Only the Online button or the Search key sends a title.
+ let songRequest,onlineSongs;
+ function cancelSongSearch(){
+  songRequest?.abort();songRequest=null;onlineSongs=null;
+ }
+ function searchSongs(){
+  if(tab!=='hymn'||draft||pick.length)return;
+  const q=query.value.trim();
+  if(q.length<3||q.length>200){query.focus();return msg('Enter 3–200 characters of a song title or artist.');}
+  cancelSongSearch();query.blur();
+  const controller=songRequest=new AbortController();
+  const results=onlineSongs={q,items:[],status:'Searching online…'};
+  draw();
+  const update=batch=>{
+   if(controller.signal.aborted)return;
+   results.items=batch.items;
+   const count=batch.items.length;
+   results.status=batch.completed<batch.total?'Searching online…':!batch.available?'Sources unavailable. Check your internet and try again.':
+     count?count+' online matches'+(batch.partial?' · One source unavailable':''):'No online matches. Try the title or artist.';
+   if(!pick.length&&!draft&&!results.loading)draw();
+  };
+  window.KOGGLyricsSources.search(q,{scope:'worship',signal:controller.signal,onUpdate:update,verify:true})
+   .then(update).catch(()=>{if(!controller.signal.aborted)update({items:results.items,available:false});});
+ }
+ async function openSong(song){
+  const results=onlineSongs;
+  songRequest?.abort();
+  const controller=songRequest=new AbortController();
+  if(results){results.loading=true;results.status='Opening '+song.title+'…';draw();}
+  try{
+   const found=await window.KOGGLyricsSources.lookup(song,{signal:controller.signal});
+   if(controller.signal.aborted)return;
+   if(!hymnParts(found).length)throw Error();
+   if(results)results.status='Online results';
+   pick=[found];draw();
+  }catch{
+   if(!controller.signal.aborted&&results){
+    results.status='Words unavailable for this recording. Try another result or add lyrics.';
+    song.unavailable=true;draw();
+   }
+  }finally{if(results)results.loading=false;}
+ }
+ function songList(q){
+  const text=fold(q),words=text.split(' ');
+  let saved=[];
+  if(native)try{
+   const data=JSON.parse(localStorage.getItem('cp_songs')||'[]');
+   const settings=JSON.parse(localStorage.getItem('cp_settings')||'{}');
+   if(settings.mode==='local'&&Array.isArray(data))saved=data.filter(h=>typeof h?.title==='string'&&typeof h.lyrics==='string');
+  }catch{}
+  const matches=[...myHymns,...saved,...hymns].filter(s=>{
+   if(!q)return true;
+   const line=fold(s.title+' '+(s.author||'')+' '+s.lyrics);
+   return words.every(w=>line.includes(w));
+  });
+  if(text)matches.sort((a,b)=>Number(fold(b.title).includes(text))-Number(fold(a.title).includes(text)));
+  if(onlineSongs?.q===q){
+   const note=make('p',onlineSongs.status,'online-note');note.setAttribute('role','status');list.append(note);
+   for(const song of onlineSongs.items){
+    const label=song.unavailable?'Unavailable':song.pending?'Check words':'Lyrics ready';
+    const el=item(song.title,()=>openSong(song),[song.author,song.source?.name||song.provider,label].filter(Boolean).join(' · '));
+    el.classList.add('song-hit');
+   }
+   if(matches.length)section('On this phone');
+  }else if(q&&!matches.length)list.append(make('p','No matches on this phone. Tap Online to search by title or artist.','online-note'));
+  else if(!q)list.append(make('p','Search saved songs by title or words. Tap Online for more songs.','online-note'));
+  for(const song of matches)item(song.title,()=>{songRequest?.abort();pick=[song];draw();},song.author);
+  actions.append(button('+ Add lyrics',()=>{cancelSongSearch();editSong();}));
+ }
  function draw(){
   clearTimeout(wait);
   const q=query.value.trim(),search=!draft&&!pick.length&&['bible','hymn'].includes(tab);
   $('qTab').textContent='Queue'+(queue.length?' '+queue.length:'');
   document.querySelectorAll('[data-tab]').forEach(el=>el.setAttribute('aria-selected',String(el.dataset.tab===tab)));
   $('lookup').hidden=!search;$('mic').hidden=tab!=='bible';
+  $('songOnline').hidden=tab!=='hymn';
+  query.enterKeyHint='search';
   query.placeholder=tab==='hymn'?'Search title or lyrics…':'John 3:16 or a phrase…';
   $('edition').hidden=tab!=='bible'||!!draft||!!pick.length;
   $('back').hidden=!draft&&!pick.length;
@@ -195,10 +266,7 @@
     parts.forEach((t,i)=>item(t,()=>stage(songPart(song.title,parts,i)),'Slide '+(i+1)));
     actions.append(button('Edit lyrics',()=>editSong(song)));
    }else{
-    const found=[...myHymns,...hymns].filter(h=>(h.title+' '+h.lyrics).toLowerCase().includes(q.toLowerCase()));
-    for(const h of found)item(h.title,()=>{pick=[h];draw();},h.author);
-    if(!found.length)list.append(make('p','No hymns found.'));
-    actions.append(button('+ Add lyrics',()=>editSong()));
+    songList(q);
    }
   }else if(tab==='slide'){
    const input=make('textarea','');input.placeholder='Write an announcement or a lyric…';input.maxLength=650;
@@ -464,6 +532,70 @@
   $('options').showModal();
  }
  $('mirror').onclick=$('connect').onclick=()=>options(false);$('settings').onclick=()=>options(true);
+ if(native?.studioOutput){
+  const panel=$('studio'),operator=$('operator'),mirror=$('studioMirror');
+  $('fullStudio').hidden=false;$('browserStudio').hidden=true;
+  mirror.onload=()=>{
+   if(mirror.hidden)return;
+   const surface=mirror.contentDocument;
+   let start;
+   surface.addEventListener('touchstart',e=>{
+    start=e.touches.length===1?e.touches[0]:null;
+   },{passive:true});
+   surface.addEventListener('touchend',e=>{
+    if(!start||!e.changedTouches.length)return;
+    const end=e.changedTouches[0],dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+    start=null;
+    if(Math.abs(dx)>52&&Math.abs(dx)>Math.abs(dy)*1.4)operator.contentWindow.koggPhoneStep?.(dx<0?1:-1);
+   },{passive:true});
+  };
+  let projecting=false;
+  const stopOutput=()=>{
+   native.studioOutput(false);native.immersive(false);projecting=false;
+   mirror.hidden=$('endStudioOutput').hidden=true;mirror.removeAttribute('src');
+   $('studioOutput').textContent='Output';
+  };
+  $('fullStudio').onclick=()=>{
+   if(live&&!blank)return msg('Blank the phone output before switching to Full Presenter.');
+   if(!$('disconnect').hidden)return msg('Disconnect the paired TV before switching to Full Presenter.');
+   cancelSongSearch();
+   try{
+    const settings=JSON.parse(localStorage.getItem('cp_settings')||'{}');
+    if(!settings.mode)localStorage.setItem('cp_settings',JSON.stringify({...settings,mode:'local'}));
+    // A stale live cue, notice or name tag must never follow a previous session.
+    localStorage.setItem('cp_live',JSON.stringify({mode:'blank',slides:[],index:0}));
+   }catch{return msg('Cannot open saved work. Check available storage.');}
+   main.hidden=true;panel.hidden=false;
+   operator.src='../index.html?android=1';
+  };
+  $('studioOutput').onclick=window.koggStudioOutput=()=>{
+   if(panel.hidden)return;
+   if(projecting)return stopOutput();
+   if(native.connected()){
+    native.studioOutput(true);projecting=true;$('studioOutput').textContent='Stop output';
+   }else{
+    native.immersive(true);mirror.src='../display.html?native=1';
+    mirror.hidden=$('endStudioOutput').hidden=false;
+   }
+  };
+  $('endStudioOutput').onclick=stopOutput;
+  $('quickReturn').onclick=()=>{
+   if(!confirm('Return to phone controls? Output will close. Save edits in Full Presenter before leaving.'))return;
+   stopOutput();operator.removeAttribute('src');panel.hidden=true;main.hidden=false;
+   draw();
+  };
+  window.koggStudioUpdate=()=>{options(true);$('checkUpdate').click();$('appUpdates').scrollIntoView();};
+  window.koggBack=()=>{
+   if($('options').open){$('options').close();return;}
+   if(!mirror.hidden){stopOutput();return;}
+   if(!panel.hidden){$('quickReturn').click();return;}
+   if(!$('remoteScreen').hidden){$('leaveRemote').click();return;}
+   if(mode){quit();return;}
+   if(draft||pick.length){$('back').click();return;}
+   native.minimize();
+  };
+  window.addEventListener('kogg-output-lost',stopOutput);
+ }
  $('remoteMode').onclick=()=>{
   if(live&&!blank)return msg('Blank your phone output before switching to Remote.');
   options(false,true);
@@ -502,13 +634,16 @@
  $('undo').onclick=()=>{const prior=undo.pop();if(prior)take(prior.live,queue.indexOf(prior.entry),false);};
  $('back').onclick=()=>{if(draft)draft=null;else pick.pop();draw();};
  document.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>useTab(el.dataset.tab));
- query.oninput=()=>{clearTimeout(wait);wait=setTimeout(draw,140);};
+ $('songOnline').onclick=searchSongs;
+ query.onkeydown=e=>{if(tab==='hymn'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();searchSongs();}};
+ query.oninput=()=>{cancelSongSearch();clearTimeout(wait);wait=setTimeout(draw,140);};
  const addr=$('tvAddress');if(native)addr.href='https://kogg-presenter.pages.dev/tv';
  if(native)addr.closest('p').lastChild.textContent=' on your TV. Tap Scan TV code here. Both devices need internet.';
  addr.textContent=addr.href.replace(/^https?:\/\//,'');
  if(native){
   $('install').hidden=true;
   $('hdmi').hidden=false;window.koggExternal=on=>{
+   if(!on&&!$('studio').hidden)window.dispatchEvent(new Event('kogg-output-lost'));
    $('hdmi').textContent=on?'External display ready. Send a slide to begin.':'Connect a compatible external screen for a private display.';
    $('out').textContent=on?'HDMI linked':'Display';
   };window.koggExternal(native.connected());

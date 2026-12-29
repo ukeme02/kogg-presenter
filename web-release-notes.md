@@ -1,0 +1,4 @@
+- Find every app at the top of the [landing page](https://kogg-presenter.pages.dev/landing), including the [vMix guide](https://kogg-presenter.pages.dev/landing#vmix). The Windows installer includes vMix output. KOGG Connect is the OBS plugin and includes KOGG Live.
+- Search online lyrics in the phone view on Android and the mobile web app. Review results before taking a slide live. Search saved songs offline.
+- The separate Android 0.1.8 preview now bundles the eight-deck console with Local Mode, including saved songs, Notes, Service and Themes. Choose Full Presenter to open it.
+- Includes Windows 0.2.20 preview support. KOGG Connect remains at 0.1.21 preview.

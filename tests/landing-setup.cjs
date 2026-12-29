@@ -78,6 +78,9 @@ test('public Windows downloads match the build versions and the web package matc
  assert.ok(navigation.includes('href="https://github.com/ukeme02/kogg-presenter"'));
  const downloads=landing.match(/<nav class="release-list" id="downloads"[\s\S]*?<\/nav>/)[0];
  const plugin=downloads.match(/<div class="connect-release">[\s\S]*?<\/div>/)[0];
+ const hero=landing.match(/<div class="installer-links"[\s\S]*?<\/div>/)[0];
+ for(const url of [presenter,connect+'exe','#vmix',apk,'mobile/','tv.html',webZip,root.slice(0,-1)])assert.ok(hero.includes('href="'+url+'"'),url);
+ assert.ok(landing.match(/<aside id="vmix"[\s\S]*?<\/aside>/)[0].includes(presenter));
  assert.ok(plugin.includes(connect+'exe')&&plugin.includes(connect+'zip'));
  assert.match(plugin,/<details>\s*<summary>Manual installation<\/summary>[\s\S]+\.zip"/);
  for(const link of [presenter,connect+'exe'])assert.ok(downloads.includes('href="'+link+'"'),link);

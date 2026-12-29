@@ -727,3 +727,23 @@ body:has(.shot-viewer[open]){overflow:hidden}
 .connect-release details{padding:0 20px 13px;font-size:13px;line-height:1.55}
 .connect-release summary{cursor:pointer;color:var(--blue);font-weight:770;padding:6px 0}
 .connect-release details a{display:block;padding:12px}
+.room-actions{flex-direction:column}
+.installer-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,830px);gap:4px;padding:6px;border-radius:24px}
+.installer-links::before{display:none}
+.installer-links a{min-height:56px;justify-content:flex-start;padding:8px 12px;border-radius:17px}
+.installer-links svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#vmix{scroll-margin-top:16px}
+#vmix ol{max-width:62ch;text-align:left;line-height:1.55;padding-left:22px;font-size:14px}
+#vmix li+li{margin-top:8px}
+#vmix .mobile-downloads{display:grid;gap:8px;text-align:center}
+@media(max-width:810px){
+ .installer-links{grid-template-columns:repeat(2,minmax(0,1fr));max-width:500px}
+ .installer-links a{padding:6px 10px;min-height:48px;font-size:12px}
+ .installer-links small{font-size:10px}
+}
+@media(max-width:480px){
+ .room-intro{padding:26px 0 20px}
+ .installer-links a{font-size:11px;padding:5px;justify-content:center;text-align:center}
+ .installer-links svg{display:none}
+ .installer-links small{font-size:9.5px}
+}

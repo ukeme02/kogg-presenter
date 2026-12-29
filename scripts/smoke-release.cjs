@@ -58,7 +58,8 @@ async function checkLayouts(browser, origin) {
       await assertFit('.story-brand, .story-nav a, .header-action, .site-theme-toggle, .room-actions a, .dock-demo button, .studio-switch button, .mobile-downloads a');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'Page overflows at '+width);
       const links=page.locator('.installer-links a');
-      assert.equal(await links.count(),2);
+      assert.equal(await links.count(),8);
+      assert.equal(await links.locator('small').count(),8);
       assert.ok(await links.evaluateAll(items=>items.every(el=>{
         const r=el.getBoundingClientRect();
         return r.height>=44 && el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));

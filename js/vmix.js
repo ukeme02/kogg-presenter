@@ -4,14 +4,21 @@
  const gate=createOutputGate(),note=msg=>$('vmixMessage').textContent=msg||'';
  let state={},seq=0,job=0,timer,desk,child,session=0;
  const current=()=>desk.output()||live;
+ const inputs=$('vmixInput');
+ function clearInputs(){
+  inputs.replaceChildren(new Option('Find inputs first',''));
+  inputs.disabled=$('vmixOn').disabled=$('vmixOff').disabled=true;
+ }
+ inputs.onchange=()=>{$('vmixOn').disabled=$('vmixOff').disabled=!inputs.value;};
  function sync(next){
   if(next.epoch!==state.epoch||!!next.readers!==!!state.readers){
+   clearInputs();
    gate.reset();desk.reset();job++;seq++;
   }
   state=next;
   $('vmixStart').hidden=state.active;$('vmixRunning').hidden=!state.active;
   $('vmixTake').disabled=$('vmixBlank').disabled=!state.readers;
-  $('vmixUrl').value=state.url;
+  if($('vmixUrl').value!==state.url)$('vmixUrl').value=state.url||'';
   $('vmixStatus').textContent=!state.active?'Output stopped':!state.readers?'Waiting for Web Browser input':
    state.readers+' connected · '+(gate.view(current()).mode==='blank'?'Clear':'Sending')+(desk.output()?' · vMix only':' · Shared');
  }
@@ -71,14 +78,17 @@
   session++;clearTimeout(timer);child?.close();sync(await invoke('stop'));
  });
  $('vmixList').onclick=run(async()=>{
-  const list=$('vmixInput');list.replaceChildren();
+  clearInputs();
+  const {epoch,readerId}=state;
   const doc=new DOMParser().parseFromString(await invoke('inputs'),'application/xml');
+  if(!state.active||state.epoch!==epoch||state.readerId!==readerId)return;
   for(const el of doc.querySelectorAll('inputs input')){
-   if(!/^(WebBrowser|Browser)$/i.test(el.getAttribute('type')))continue;
-   list.add(new Option(el.getAttribute('number')+' · '+el.getAttribute('title'),el.getAttribute('key')));
+   if(!/^(WebBrowser|Browser)$/i.test(el.getAttribute('type'))||!el.getAttribute('key'))continue;
+   inputs.add(new Option(el.getAttribute('number')+' · '+el.getAttribute('title'),el.getAttribute('key')));
   }
-  if(!list.length)throw Error('No browser inputs found. Add the copied URL to vMix first.');
-  list.selectedIndex=-1;note('Select your KOGG input before showing it.');
+  if(inputs.length===1)throw Error('No browser inputs found. Add the copied URL to vMix first.');
+  inputs.options[0].text='Choose the KOGG input';
+  inputs.disabled=false;note('Select your KOGG input before showing it.');
  });
  for(const [id,show] of [['vmixOn',true],['vmixOff',false]])$(id).onclick=run(async()=>{
   await invoke('overlay',{key:$('vmixInput').value,slot:Number($('vmixSlot').value),show});note('Overlay command sent. Check vMix.');

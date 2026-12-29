@@ -703,5 +703,18 @@ body:has(.shot-viewer[open]){overflow:hidden}
  .feature-grid article:hover svg{transform:scale(1.1) rotate(-6deg)}
 }
 @media(max-width:950px){.story-nav{gap:10px}.feature-search{justify-self:start}}
-@media(max-width:800px){.story-nav a[href="#projector"]{display:none}.feature-grid{gap:12px}}
-@media(max-width:480px){.story-nav{gap:4px}.story-nav a[href="setup.html"]{display:none}.feature-index{scroll-margin-top:38px}}
+@media(max-width:960px){
+  .feature-grid{gap:12px}
+  .header-inner{grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;border-radius:24px;padding:6px 10px 3px}
+  .story-nav{grid-column:1/-1;grid-row:2;justify-content:space-evenly;gap:0 8px;flex-wrap:wrap}
+  .story-nav a{font-size:11px;min-height:36px;white-space:nowrap}
+}
+@media(max-width:560px){
+  html{scroll-padding-top:140px}
+  .story-nav{display:grid;grid-template-columns:repeat(4,auto);gap:0 4px}
+  .story-nav a{justify-content:center;font-size:clamp(10px,2.65vw,12px)}
+  .story-nav .github-button{grid-column:3/-1;justify-self:center;padding-inline:12px}
+  .phone-launch .mobile-downloads{display:grid;width:100%;gap:8px}
+  .mobile-downloads a{min-height:48px;text-align:center;display:grid;place-content:center;border:1px solid #829ac766;border-radius:16px}
+}
+.mobile-downloads a.story-button{color:white}

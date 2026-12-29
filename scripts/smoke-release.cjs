@@ -55,7 +55,7 @@ async function checkLayouts(browser, origin) {
         const f=el.getBoundingClientRect(),box=el.parentElement.getBoundingClientRect();
         return f.height>=1.95*f.width&&f.top>=box.top&&f.bottom<=box.bottom&&f.left>=box.left&&f.right<=box.right;
       }), 'Keep the entire remote in its frame at '+width);
-      await assertFit('.story-brand, .story-nav a, .header-action, .site-theme-toggle, .room-actions a, .dock-demo button, .studio-switch button');
+      await assertFit('.story-brand, .story-nav a, .header-action, .site-theme-toggle, .room-actions a, .dock-demo button, .studio-switch button, .mobile-downloads a');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'Page overflows at '+width);
       const links=page.locator('.installer-links a');
       assert.equal(await links.count(),2);

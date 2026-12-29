@@ -1,6 +1,6 @@
 # KOGG Presenter v198 beta test
 
-**Ready for a supervised rehearsal.** Keep the public downloads unchanged pending the hardware checks below.
+**Preview scope.** The 0.1.5 Android build passed 13 checks on the connected MEL-LX2, including landscape controls and reconnecting a virtual 720p display. Phone, TV and vMix remain previews for rehearsal. The earlier results below describe the builds tested at each stage.
 
 ## Phone and TV
 
@@ -63,7 +63,7 @@ The phone test separately supplied speech transcripts. “John chapter tree vers
 
 The Windows vMix companion passed browser input, independent control, Go live, Blank, reload and room-isolation checks. The feed ran on the real local server with a simulated Electron connection. vMix itself was unavailable.
 
-## Before public release
+## Before relying on these previews during a service
 
 1. Rehearse on an iPhone Home Screen installation. Check screen lock, backgrounding, physical HDMI and wireless mirroring. Scan a fresh code with the phone camera. Google Cast requires a registered receiver.
 2. Have several speakers read the same references through the intended microphones with normal room noise. Include numbered books and unrelated speech. Keep manual confirmation enabled.

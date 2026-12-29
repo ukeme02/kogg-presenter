@@ -22,7 +22,8 @@ const host=http.createServer((req,res)=>{
   c.setDefaultTimeout(18000);
   const p=await c.newPage();
   await p.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:8768/')?route.continue():route.abort());
-  await p.exposeFunction('vmixTest',(a,v)=>feed.command(a,v));
+  await p.exposeFunction('vmixTest',(a,v)=>a==='inputs'?
+   '<vmix><inputs><input type="Camera" key="one"/><input type="WebBrowser" key="two" number="2" title="KOGG"/></inputs></vmix>':feed.command(a,v));
   await p.addInitScript(()=>{window.KOGGDesktop={vmix:window.vmixTest,projector:async()=>({displays:[]}),onProjectorChange:()=>{},version:async()=>'0.2.18-preview'};});
   await p.goto('http://127.0.0.1:8768/index.html');
   await p.locator('#startGate [data-mode=base]').click();await p.waitForFunction(()=>!!bible);
@@ -32,6 +33,14 @@ const host=http.createServer((req,res)=>{
   try{await p.locator('#vmixUrl').waitFor();}catch(e){console.log(await p.locator('#vmixMessage').innerText());throw e;}
   const url=await p.locator('#vmixUrl').inputValue(),view=await c.newPage();await view.goto(url);
   await p.waitForFunction(()=>!document.getElementById('vmixTake').disabled);
+    await p.locator('#vmixRunning summary').click();
+    await p.locator('#vmixList').click();
+    await p.waitForFunction(()=>!document.getElementById('vmixInput').disabled);
+    assert.equal(await p.locator('#vmixInput option').count(),2);
+    assert.ok(await p.locator('#vmixOn').isDisabled() && await p.locator('#vmixOff').isDisabled());
+    await p.locator('#vmixInput').selectOption('two');
+    assert.ok(await p.locator('#vmixOn').isEnabled());
+    await p.locator('#vmixRunning summary').click();
   const read=()=>view.evaluate(()=>window.KOGGOBSState?.live);
   assert.equal((await read()).mode,'blank');
   await p.locator('#vmixTake').click();

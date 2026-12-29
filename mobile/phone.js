@@ -103,6 +103,28 @@
   return [...results.values()];
  }
  function grid(keys,choose,cls){list.className=cls;for(const key of keys)list.append(button(String(key),()=>choose(key)));}
+ const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ let searchIndex;
+ function matches(q){
+  const phrase=fold(q),terms=phrase.split(' ');
+  if(!phrase)return [];
+  if(!searchIndex){
+   searchIndex=[];
+   books.forEach((book,b)=>book.chapters.forEach((ch,c)=>ch.forEach((text,v)=>{
+    if(text)searchIndex.push([fold(text),b,c+1,v+1]);
+   })));
+  }
+  const groups=[[],[],[],[]];
+  for(const row of searchIndex){
+   const line=row[0],start=line.indexOf(phrase);
+   if(start!==-1){groups[line===phrase?0:start===0?1:2].push(row);continue;}
+   if(terms.length<2)continue;
+   let pos=0;
+   for(const word of terms){pos=line.indexOf(word,pos);if(pos<0)break;pos+=word.length;}
+   if(pos!==-1)groups[3].push(row);
+  }
+  return [].concat(...groups);
+ }
  function library(q){
   if(!books||$('edition').disabled){list.append(make('p','Opening Bible…'));return;}
   if(pick.length){
@@ -125,18 +147,17 @@
    }else list.append(bookBtn(i));
   }
   if(q.length>=3){
-   let count=0;
-   const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-   const terms=fold(q).split(' ').filter(Boolean);
-   if(!terms.length){list.append(make('p','Type a book or a few words.'));return;}
-   outer:for(const [b,book] of books.entries())for(const [c,ch] of book.chapters.entries())for(const [v,text] of ch.entries()){
-    const line=fold(text);
-    let pos=0;
-    for(const word of terms){pos=line.indexOf(word,pos);if(pos<0)break;pos+=word.length;}
-    if(pos<0)continue;
-    const cue=reading(b,c+1,v+1);item(cue.label,()=>stage(cue),text.slice(0,95));
-    if(++count===24)break outer;
+   const hits=matches(q);
+   let index=0;
+   function more(){
+    const end=Math.min(hits.length,index+24);
+    for(;index<end;index++){
+     const [,b,c,v]=hits[index],cue=reading(b,c,v);
+     if(cue)item(cue.label,()=>stage(cue),cue.text.slice(0,95));
+    }
+    if(index<hits.length)list.append(button('More results · '+(hits.length-index)+' left',e=>{e.currentTarget.remove();more();}));
    }
+   if(hits.length){section(hits.length+(hits.length===1?' verse':' verses'));more();}
   }
   if(!list.children.length)list.append(make('p','No match in '+(online[edition]||edition.toUpperCase())+'. Try fewer words or choose another Bible above.'));
  }
@@ -206,7 +227,7 @@
    const data=online[name]?await fetchData('/data/'+name+'.json'):await (await fetch('../data/'+name+'.json')).json();
    if(!S.bibleData(data))throw Error();
    if(ticket!==loadId)return;
-   books=data.books;edition=name;
+   books=data.books;edition=name;searchIndex=null;
    if(!online[name])save('edition',edition);
    if(tab==='bible'){pick=[];draft=null;}
    preview();

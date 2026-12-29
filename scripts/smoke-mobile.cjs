@@ -120,7 +120,10 @@ const server=http.createServer((req,res)=>{
   await p.selectOption('#edition','ibibio');
   await p.locator('#list button').filter({hasText:/Abasi/}).first().waitFor();
   await p.locator('#query').fill('Sia Abasi');
+  await p.locator('#list h3').filter({hasText:/verses/}).waitFor();
   await p.locator('#list button').filter({hasText:/John 3:16/}).waitFor();
+  await p.getByRole('button',{name:/More results/}).tap();
+  assert.equal(await p.locator('#list .item').count(),48);
   assert.equal(await preview(),priorOutput);
   await c.setOffline(true);
   await p.selectOption('#edition','web');

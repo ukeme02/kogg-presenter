@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>KOGG Presenter · TV</title><link rel="stylesheet" href="mobile/phone.css">
+<style>#pair{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:2vh;background:#071831;color:white;padding:5vw;z-index:6}#qr{width:min(43vh,58vw);background:white;border-radius:16px;padding:8px}#qr:empty{display:none}#qr svg{stroke:none;fill:#000;display:block;width:100%;height:auto}#pair p{max-width:42ch}#pair h1{margin:0}#pair button{color:#164486;background:white}</style>
+<script defer src="js/supabase-config.js"></script><script defer src="js/vendor/supabase.min.js"></script>
+<script defer src="js/cloud-transport.js"></script><script defer src="js/vendor/qrcode.js"></script>
+<script defer src="mobile/screen.js"></script><script defer src="mobile/pair.js"></script></head>
+<body class="tv"><div class="canvas" id="tv"></div>
+<div id="pair"><h1>KOGG Presenter</h1><div id="qr"></div><p id="pairStatus">Connecting…</p>
+<button id="retry">New code</button><p>Press Enter for fullscreen. Press R to reset pairing.</p></div>
+</body></html>

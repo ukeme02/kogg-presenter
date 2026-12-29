@@ -17,7 +17,13 @@
   $(id).replaceChildren(...items.map(o=>new Option(o.label||o.name,o.id)));
   if(value!==undefined)$(id).value=value;
  }
+ const vmix=location.pathname==='/vmix.html'&&location.port==='8768';
+ if(vmix){show('mic',false);text('status','Looking for vMix…');}
  async function api(path,body){
+  if(vmix){
+   if(!window.opener||window.opener.closed)throw Error('Open this control window from Presenter.');
+   return window.opener.KOGGVMix.request(path,body);
+  }
   const post=body!==undefined;
   const r=await fetch('/v1/'+path,{method:post?'POST':'GET',cache:'no-store',signal:AbortSignal.timeout(2300),
    ...(post?{headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,'X-Kogg-Client':client},body:JSON.stringify(body)}:{})});
@@ -44,10 +50,13 @@
   show('desk',false);show('monitor');text('status',msg);
  }
  function update(s){
+  // Poll replies include the complete, flat status object even when the
+  // operator hasn't touched anything. Avoid rebuilding unchanged controls.
+  if(state&&Object.keys(s).length===Object.keys(state).length&&Object.keys(s).every(k=>state[k]===s[k]))return;
   const justBlanked=state?.mode==='normal'&&s.mode==='blank';
   const first=!state,changed=state&&state.route!==s.route,edition=state&&state.edition!==s.edition;
   state=s;show('monitor',false);show('desk');
-  text('route',s.isolated?'OBS only':'Shared');$('route').dataset.solo=s.isolated;
+  text('route',s.isolated?(vmix?'vMix only':'OBS only'):'Shared');$('route').dataset.solo=s.isolated;
   $('full').classList.toggle('active',s.layout.startsWith('full'));
   $('lower').classList.toggle('active',s.layout.startsWith('lower'));
   $('surface').value=s.auto?'auto':s.layout.endsWith('transparent')?'transparent':'background';
@@ -70,9 +79,9 @@
     text('sources',s.sources);
     if(!s.connected||!s.hasState){revision=null;text('signal','—');}
     else if(s.revision!==revision){revision=s.revision;text('signal',new Date().toLocaleTimeString());}
-    if(!s.sources){text('hint','In OBS, choose Sources → + → KOGG Presenter. Then click Output in Presenter.');lost('Add KOGG Presenter');return;}
+    if(!s.sources){text('hint',vmix?'Paste the input URL into Add Input → Web Browser.':'In OBS, choose Sources → + → KOGG Presenter. Then click Output in Presenter.');lost(vmix?'Waiting for vMix':'Add KOGG Presenter');return;}
     if(!s.connected||!s.hasState){text('hint','Open KOGG Presenter on this computer and click Output. Approve the first connection in OBS.');lost('Waiting for Presenter');return;}
-    if(!/^[0-9a-f]{64}$/.test(key)){
+    if(!vmix&&!/^[0-9a-f]{64}$/.test(key)){
      lost('Receiving output');text('hint','Open Docks → KOGG Live in OBS for controls.');return;
     }
    }
@@ -88,7 +97,7 @@
     if(r.ok)p.resolve(r.data);else p.reject(Error(r.error||'Check Presenter.'));
    }
    if(pending&&Date.now()-pending.time>19000){pending.reject(Error('Timed out. Check output before retrying.'));pending=null;}
-   delay=pending?85:365;
+   delay=pending?85:document.hidden?1300:365;
   }catch(e){
    // Only the explicit "busy" response guarantees that the command was never queued.
    if(state&&e.message.includes('busy')){

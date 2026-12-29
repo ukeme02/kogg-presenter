@@ -1,0 +1,42 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createFeed}=require('../desktop/windows/vmix.cjs');
+const root=require('node:path').resolve(__dirname,'..');
+const key='00112233-aabb-ccdd-eeff-001122334455';
+test('vMix serves only the display on loopback, starts clear, never replays, and rejects stale sends',async t=>{
+ const feed=createFeed(root,0);t.after(()=>feed.stop());
+ const api=feed.command;
+ const {url,epoch}=await api('start');
+ const origin=new URL(url).origin;
+ assert.equal((await fetch(url)).status,200);
+ assert.equal((await fetch(origin+'/index.html')).status,404);
+ assert.equal((await fetch(origin+'/v1/state')).status,404);
+ assert.equal((await fetch(origin+'/events',{method:'POST'})).status,405);
+ assert.equal((await fetch(origin+'/events',{headers:{Origin:'https://external.example'}})).status,403);
+ const reader=async()=>{
+  const s=await fetch(origin+'/events',{headers:{Accept:'text/event-stream'}});
+  const input=s.body.getReader();
+  const read=async()=>Buffer.from((await input.read()).value).toString();
+  assert.equal(await read(),'event: clear\ndata: {}\n\n');
+  return read;
+ };
+ const first=await reader();
+ const send=async(n,readerId=1)=>api('send',{epoch,n,readerId,snapshot:{live:{mode:'normal',slides:[{text:'slide '+n}]}}});
+ await send(2);assert.match(await first(),/slide 2/);
+ const second=await reader();await send(1);await send(3);await send(4,2);
+ assert.match(await second(),/^data: .*slide 4/);
+ await api('stop');await api('start');
+ assert.equal((await send(5)).revision,3);
+});
+test('optional vMix API controls only the selected browser and never remove an occupied overlay',async t=>{
+ let active='2',calls=[];
+ const feed=createFeed(root,0,async url=>{calls.push(url);return new Response('<vmix><inputs><input key="'+key+'" number="4" type="Browser"/></inputs><overlays><overlay number="1">'+active+'</overlay></overlays></vmix>');});
+ t.after(()=>feed.stop());
+ const {url}=await feed.command('start');
+ await fetch(new URL('/events',url),{headers:{Accept:'text/event-stream'}});
+ const command=(show,slot=1)=>feed.command('overlay',{slot,show,key});
+ await assert.rejects(command(true));await assert.rejects(command(false));
+ await assert.rejects(command(false,7));assert.equal(calls.filter(x=>x.includes('Function')).length,0);
+ active='';await command(true);
+ assert.ok(calls.at(-1).endsWith('Function=OverlayInput1In&Input='+key));
+ active='4';await command(false);assert.ok(calls.at(-1).endsWith('Function=OverlayInput1Out'));
+});

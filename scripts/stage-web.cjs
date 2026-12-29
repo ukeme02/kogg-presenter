@@ -1,8 +1,8 @@
 /* Stage only committed web runtime files; never include local work or credentials. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
-const TOP=new Set(['index.html','display.html','landing.html','try.html','setup.html','tour.html','community.html','remote.html','cloud-remote.html','sw.js','manifest.webmanifest','.nojekyll']);
-function runtimePath(name){return TOP.has(name)||/^(?:css|js|data|fonts|icons|images|downloads|functions|wifi-remote)\//.test(name);}
+const TOP=new Set(['index.html','display.html','landing.html','try.html','setup.html','tour.html','community.html','tv.html','remote.html','cloud-remote.html','sw.js','manifest.webmanifest','.nojekyll']);
+function runtimePath(name){return TOP.has(name)||/^(?:css|js|data|fonts|icons|images|downloads|functions|wifi-remote|mobile)\//.test(name);}
 function stage(root,destination){
  root=path.resolve(root);destination=path.resolve(destination);
  const work=path.join(root,'work')+path.sep;

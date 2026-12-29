@@ -31,6 +31,8 @@ run('python','desktop/windows/build.py',...(iscc ? ['--iscc',iscc] : []));
 run('python','desktop/windows/test_host.py');
 node('--test','tests/*.cjs');
 node('scripts/smoke-release.cjs',web);
+node('scripts/smoke-mobile.cjs',web);
+node('scripts/smoke-vmix.cjs');
 
 fs.mkdirSync(windows);
 const desktop = path.join(root,'work','desktop-build');

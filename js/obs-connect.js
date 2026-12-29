@@ -1,7 +1,36 @@
 /* Native OBS connection, loaded on demand or when a saved pairing resumes. */
 (function(scope){'use strict';
  const BASE='http://127.0.0.1:8767',KEY='cp_obs_connection';
- function create({fetch,storage,crypto,onStatus=()=>{},snapshot,getDesk,setTimer=setTimeout,clearTimer=clearTimeout}){
+ // Pairing grants transport access only. Remember which layers the operator
+ // actually sent during this connection, never what happened to be in storage.
+ function createOutputGate(){
+  let slides,graphics,special;
+  function reset(){slides=new WeakSet();graphics=new WeakSet();special=null;}
+  reset();
+  function accept(state,patch){
+   if(!patch)return;
+   if(state.mode==='blank'){graphics=new WeakSet();special=null;return;}
+   if((patch.slides?.length||patch.index!==undefined)&&state.slides?.length)slides.add(state.slides);
+   for(const key of ['lowerThird','alert']){
+    if(patch[key]?.on&&state[key]?.on)graphics.add(state[key]);
+   }
+   if(patch.mode&&!patch.lowerThird&&!patch.alert)special=patch.mode;
+  }
+  function view(state){
+   const normal=state.mode==='normal'&&slides.has(state.slides);
+   const other=['logo','countdown'].includes(state.mode)&&special===state.mode;
+   const lowerThird=graphics.has(state.lowerThird)?state.lowerThird:{on:false};
+   const alert=graphics.has(state.alert)?state.alert:{on:false};
+   if(normal)return {...state,lowerThird,alert};
+   const base={slides:[],index:0,lowerThird,alert,themeId:state.themeId,
+    broadcast:state.broadcast,lowerThirdSettings:state.lowerThirdSettings};
+   if(other)return {...base,mode:state.mode,until:state.until,outputLayout:state.outputLayout};
+   const overlays=state.mode!=='blank'&&(lowerThird.on||alert.on);
+   return {...base,mode:overlays?'normal':'blank',outputLayout:'full-transparent'};
+  }
+  return {accept,view,reset};
+ }
+ function create({fetch,storage,crypto,onStatus=()=>{},onReset=()=>{},snapshot,getDesk,setTimer=setTimeout,clearTimer=clearTimeout}){
   let saved={};try{saved=JSON.parse(storage.getItem(KEY))||{};}catch{}
   let token=/^[a-f0-9]{64}$/.test(saved.token||'')?saved.token:'',enabled=false,timer=null,pending=null,connecting=null,latest=0,ready=false,stopped=0;
   let pairedWith=['code','approval'].includes(saved.pairedWith)?saved.pairedWith:'',reused=false;
@@ -30,7 +59,7 @@
   function beginDesk(epoch){
    if(!getDesk||deskEpoch===epoch)return;
    clearTimer(deskTimer);deskEpoch=epoch;
-   let result,until=0,active=false,desk;
+   let result,until=0,active=false,desk,lastAction=Date.now();
    const current=()=>enabled&&ready&&epoch===stopped;
    async function tick(){
     if(!current()){if(deskEpoch===epoch)deskEpoch=-1;return;}
@@ -41,7 +70,8 @@
      active=job.active===true||!!job.id;
      if(active){
       if(result&&result.id===job.received)result=null;
-      delay=145;
+      if(job.id)lastAction=Date.now();
+      delay=Date.now()-lastAction<10000?145:250;
       desk=desk||await getDesk();
       if(!current())return;
       if(/^[0-9a-f]{32}$/.test(job.id)){
@@ -63,7 +93,26 @@
    }
    tick();
   }
-  async function heartbeat(alreadyClaimed=false){if(!enabled)return;const epoch=stopped;try{if(!alreadyClaimed)await request('claim',{});if(epoch!==stopped)return;const info=await request('status',undefined,false);if(!ready||info.hasState===false)await publish();if(epoch===stopped&&ready&&info.controlDock&&info.sources)beginDesk(epoch);if(epoch===stopped&&ready)status(info.sources?(info.nativeDock?'Connected to OBS · Open Docks → KOGG Live.':'Connected to OBS · '+info.sources+' source(s). Check the OBS preview.'):'Connected · add a KOGG Presenter source in OBS.',true);}catch(e){if(epoch===stopped)failure(e);}finally{if(enabled&&epoch===stopped)timer=setTimer(heartbeat,2500);}}
+  let sources=false;
+  async function heartbeat(alreadyClaimed=false){
+   if(!enabled)return;
+   const epoch=stopped;
+   try{
+    if(!alreadyClaimed)await request('claim',{});
+    if(epoch!==stopped)return;
+    const info=await request('status',undefined,false);
+    if(epoch!==stopped)return;
+    const changed=sources!==!!info.sources;
+    sources=!!info.sources;
+    if(!ready||info.hasState===false||changed){
+     serial++;onReset();
+     await publish();
+    }
+    if(epoch===stopped&&ready&&info.controlDock&&sources)beginDesk(epoch);
+    if(epoch===stopped&&ready)status(sources?(info.nativeDock?'Connected to OBS · Open Docks → KOGG Live.':'Connected to OBS · '+info.sources+' source(s). Check the OBS preview.'):'Connected · add a KOGG Presenter source in OBS.',true);
+   }catch(e){if(epoch===stopped)failure(e);}
+   finally{if(enabled&&epoch===stopped)timer=setTimer(heartbeat,2500);}
+  }
   async function requestApproval(epoch){
    const body={id:randomId()};
    await request('approve',body,false);
@@ -133,7 +182,7 @@
   async function disconnect(){enabled=false;stopped++;clearTimer(timer);clearTimer(deskTimer);scope.KOGGOBSDock?.reset();await pending;try{if(token)await request('disconnect',{});}catch{}save();status('Disconnected from OBS. Your pairing is remembered on this device.');}
   function stop(){enabled=false;stopped++;clearTimer(timer);clearTimer(deskTimer);scope.KOGGOBSDock?.reset();}
   function resume(){if(saved.enabled&&token){ready=false;enabled=true;reused=true;heartbeat();}}
-  return {connect,output:()=>connect('',true),disconnect,publish,resume,stop,status:()=>({connected:ready,enabled})};
+  return {connect,output:()=>connect('',true),disconnect,publish,resume,stop,status:()=>({connected:ready,enabled}),canSend:()=>enabled&&ready&&sources};
  }
  // Only the active cue and its matching highlight are needed in a renderer.
  function currentCue(live){
@@ -143,27 +192,13 @@
   const highlight=live.textHighlight;
   return {...live,serviceFrames:null,index:0,slides:slide?[slide]:[],textHighlight:slide&&highlight?.index===live.index?{...highlight,index:0}:null};
  }
- if(typeof module!=='undefined'){module.exports={create,BASE,currentCue};return;}
+ if(typeof module!=='undefined'){module.exports={create,BASE,currentCue,createOutputGate};return;}
  const statusEl=document.getElementById('obsConnectStatus');if(!statusEl)return;
  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}};
- let showOutputStatus=false;
- const api=create({fetch:window.fetch.bind(window),storage:localStorage,crypto:window.crypto,onStatus:s=>{
-  statusEl.textContent=s.connection?`${s.message} ${s.connection}.`:s.message;
-  statusEl.dataset.connected=String(s.connected);
-  document.getElementById('obsConnect').hidden=s.connected;
-  document.getElementById('obsDisconnect').hidden=!s.connected&&!api.status().enabled;
-  const manual=document.getElementById('obsManual');
-  manual.hidden=s.connected;
-  if(s.connected){
-   manual.open=false;document.getElementById('obsPairCode').value='';
-   document.getElementById('obsPair').disabled=true;
-  }
-  if(showOutputStatus)setObsOutputStatus(s.connected?`OBS connected · ${s.connection}`:s.message);
- },getDesk:async()=>{
-  if(!window.KOGGOBSDock)await loadOperatorScript('obs-desk');
-  return window.KOGGOBSDock;
- },snapshot:async()=>{
-  const current=window.KOGGOBSDock?.output()||read('cp_live',{mode:'blank',slides:[],index:0}),themes=read('cp_themes',[]),ids=new Set([current.themeId,current.broadcast?.broadcastTheme,themes[0]?.id]);
+ async function snapshotFor(current){
+  // The native server requires at least one theme, even for a clear frame.
+  if(current.mode==='blank')return {live:currentCue(current),themes:[{id:'clear',bg:'transparent'}],settings:{},assets:{}};
+  const themes=read('cp_themes',[]),ids=new Set([current.themeId,current.broadcast?.broadcastTheme,themes[0]?.id]);
   const packet={live:currentCue(current),themes:themes.filter(t=>ids.has(t.id)),settings:window.KOGGLibrary.portableSettings(read('cp_settings',{})),assets:{}};
   for(const id of window.KOGGLibrary.assetIds(packet,false)){
    try{const image=await window.KOGGAssets?.get(id);if(image)packet.assets[id]=image;}
@@ -179,11 +214,44 @@
    }
   }
   return packet;
+ }
+ window.KOGGOutputs={createOutputGate,snapshotFor};
+ let showOutputStatus=false;
+ const gate=createOutputGate(),sendCurrent=document.getElementById('obsSendCurrent');
+ const source=()=>window.KOGGOBSDock?.output()||live;
+ const api=create({fetch:window.fetch.bind(window),storage:localStorage,crypto:window.crypto,
+ onReset:()=>{gate.reset();window.KOGGOBSDock?.reset();},onStatus:s=>{
+  if(sendCurrent)sendCurrent.hidden=!api.canSend()||source().mode!=='normal'||!source().slides?.length||gate.view(source()).slides.length>0;
+  statusEl.textContent=s.connection?`${s.message} ${s.connection}.`:s.message;
+  statusEl.dataset.connected=String(s.connected);
+  document.getElementById('obsConnect').hidden=s.connected;
+  document.getElementById('obsDisconnect').hidden=!s.connected&&!api.status().enabled;
+  const manual=document.getElementById('obsManual');
+  manual.hidden=s.connected;
+  if(s.connected){
+   manual.open=false;document.getElementById('obsPairCode').value='';
+   document.getElementById('obsPair').disabled=true;
+  }
+  if(showOutputStatus)setObsOutputStatus(s.connected?`OBS ${gate.view(source()).mode==='blank'?'clear':'connected'} · ${s.connection}`:s.message);
+ },getDesk:async()=>{
+  if(!window.KOGGOBSDock)await loadOperatorScript('obs-desk');
+  return window.KOGGOBSDock;
+ },snapshot:async()=>{
+  const current=gate.view(source());
+  return snapshotFor(current);
  }});
- window.KOGGOBS={...api,output(){
+ window.KOGGOBS={...api,view:gate.view,publish(patch,state){
+  if(!api.canSend())return;
+  if(state)gate.accept(state,patch);
+  return api.publish();
+ },output(){
   if(!api.status().enabled&&!/^win/i.test(navigator.userAgentData?.platform||navigator.platform||''))return;
   showOutputStatus=true;
   return api.output();
  }};
+ if(sendCurrent)sendCurrent.onclick=()=>{
+  const state=source();
+  if(state.mode==='normal'&&state.slides?.length)window.KOGGOBS.publish({slides:state.slides},state);
+ };
  window.addEventListener('pagehide',()=>api.stop());window.addEventListener('pageshow',event=>{if(event.persisted)api.resume();});api.resume();
 })(typeof window!=='undefined'?window:globalThis);

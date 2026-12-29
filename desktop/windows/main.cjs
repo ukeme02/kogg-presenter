@@ -9,7 +9,7 @@ const profile = path.join(directory, 'Desktop');
 const oldProfile = path.join(directory, 'Browser', 'Default');
 const operatorPaths = new Set(['/', '/index', '/index.html']);
 const outputPaths = new Set(['/display', '/display.html']);
-const pages = new Set([...operatorPaths, ...outputPaths, '/remote.html', '/cloud-remote.html',
+const pages = new Set([...operatorPaths, ...outputPaths, '/remote.html', '/cloud-remote.html', '/vmix.html',
   '/try', '/try.html', '/setup', '/setup.html', '/landing', '/landing.html',
   '/tour', '/tour.html', '/community.html', '/wifi-remote/', '/wifi-remote/index.html']);
 
@@ -25,6 +25,10 @@ function localPage(url, allowed = pages) {
 function openLink(url) {
   try {
     const parsed = new URL(url);
+    if (parsed.origin === origin && ['/mobile/', '/tv.html'].includes(parsed.pathname)) {
+      void shell.openExternal('https://kogg-presenter.pages.dev' + parsed.pathname).catch(() => {});
+      return;
+    }
     if (parsed.protocol === 'https:' && parsed.hostname) void shell.openExternal(parsed.href).catch(() => {});
   } catch {}
 }
@@ -108,6 +112,12 @@ if (!app.requestSingleInstanceLock()) {
     checkOperator(event);
     return projector.command(action, id);
   });
+  const vmix = require('./vmix.cjs').createFeed(path.resolve(process.resourcesPath, '..', '..', 'www'));
+  ipcMain.handle('presenter-vmix', (event, action, value) => {
+    checkOperator(event);
+    return vmix.command(action, value);
+  });
+  app.on('before-quit', () => vmix.stop());
   let checking;
   ipcMain.handle('presenter-update', event => {
     checkOperator(event);
@@ -152,7 +162,7 @@ if (!app.requestSingleInstanceLock()) {
       callback(permissionAllowed(contents, permission, details.requestingUrl));
     });
     operator = new BrowserWindow({
-      show: false, title: 'KOGG Presenter — Operator', autoHideMenuBar: true,
+      show: false, title: 'KOGG Presenter â€” Operator', autoHideMenuBar: true,
       icon: path.join(process.resourcesPath, '..', '..', 'kogg.ico'),
       webPreferences: { ...preferences, preload: path.join(__dirname, 'preload.cjs') },
     });
@@ -161,7 +171,7 @@ if (!app.requestSingleInstanceLock()) {
       createWindow(bounds, index) {
         const win = new BrowserWindow({
           ...bounds, show:false, backgroundColor:'#000000', autoHideMenuBar:true,
-          title:'KOGG Presenter — Output', webPreferences:preferences,
+          title:'KOGG Presenter â€” Output', webPreferences:preferences,
         });
         win.setMenu(null);
         void win.loadURL(origin + '/display.html?managed=1&native=1&out=' + index).catch(() => {
@@ -178,7 +188,11 @@ if (!app.requestSingleInstanceLock()) {
         if (!operator.webContents.isDestroyed()) operator.webContents.send('projector-state', state);
       },
     });
-    operator.once('closed', () => projector.dispose());
+    operator.webContents.on('did-start-navigation', (_event, _url, inPlace, main) => {
+      if (main && !inPlace) vmix.stop();
+    });
+    operator.webContents.on('render-process-gone', () => vmix.stop());
+    operator.once('closed', () => { vmix.stop(); projector.dispose(); });
     operator.once('ready-to-show', () => {
       operator.maximize();
       operator.show();

@@ -1,7 +1,8 @@
 /* Bundled native-plugin renderer. No account, network CDN or operator storage. */
 (()=>{'use strict';
  if(!new URLSearchParams(location.search).has('obsconnect'))return;
- const token=location.hash.slice(1);if(!/^[a-f0-9]{64}$/.test(token))return;
+ const vmix=new URLSearchParams(location.search).has('vmix')&&location.hostname==='127.0.0.1';
+ const token=location.hash.slice(1);if(!vmix&&!/^[a-f0-9]{64}$/.test(token))return;
  const idle={mode:'blank',slides:[],index:0,outputLayout:'full-transparent'};
  let revision=-1,ended=false,interrupted=0;
  function apply(data){
@@ -25,5 +26,13 @@
  }catch{
   if(++interrupted>=4&&revision!==-1){revision=-1;apply({});}
  }finally{clearTimeout(timeout);if(!ended)setTimeout(poll,interrupted?500:150);}}
- window.addEventListener('pagehide',()=>{ended=true;});poll();
+ if(vmix){
+  const events=new EventSource('/events');let watchdog;
+  function beat(){clearTimeout(watchdog);watchdog=setTimeout(()=>apply({}),5000);}
+  events.addEventListener('pulse',beat);
+  events.addEventListener('clear',()=>{apply({});beat();});
+  events.onmessage=e=>{try{apply(JSON.parse(e.data));beat();}catch{apply({});}};
+  events.onerror=()=>apply({});
+  window.addEventListener('pagehide',()=>{events.close();clearTimeout(watchdog);apply({});});
+ }else{window.addEventListener('pagehide',()=>{ended=true;});poll();}
 })();

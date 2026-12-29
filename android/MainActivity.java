@@ -1,0 +1,175 @@
+package africa.kogg.presenter.mobile;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.*;
+import android.hardware.display.DisplayManager;
+import android.net.Uri;
+import android.os.*;
+import android.speech.RecognizerIntent;
+import android.view.*;
+import android.webkit.*;
+import android.widget.*;
+import org.json.*;
+import java.io.*;
+import java.util.*;
+
+public final class MainActivity extends Activity implements DisplayManager.DisplayListener {
+ private static final String HOST="appassets.androidplatform.net", HOME="https://"+HOST+"/mobile/index.html";
+ private WebView phone;
+ private DisplayManager displays;
+ private volatile Audience audience;
+ private PermissionRequest camera;
+ private boolean presenting;
+ private static boolean internal(Uri u){
+  return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;
+ }
+ private static WebResourceResponse missing(){
+  return new WebResourceResponse("text/plain","UTF-8",404,"Not found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
+ }
+ @Override public void onCreate(Bundle state){
+  super.onCreate(state);
+  displays=(DisplayManager)getSystemService(DISPLAY_SERVICE);
+  phone=new WebView(this);
+  phone.setBackgroundColor(Color.BLACK);
+  phone.getSettings().setJavaScriptEnabled(true);
+  phone.getSettings().setDomStorageEnabled(true);
+  phone.getSettings().setAllowFileAccess(false);
+  phone.getSettings().setAllowContentAccess(false);
+  phone.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+  phone.setWebViewClient(new WebViewClient(){
+   @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
+    Uri u=req.getUrl();
+    if(!req.isForMainFrame())return true;
+    if(u.toString().equals(HOME))return false;
+    if(req.hasGesture()&&"https".equals(u.getScheme())&&Arrays.asList("kogg-presenter.pages.dev","mobile-test.kogg-presenter.pages.dev").contains(u.getHost())){
+     try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException ignored){}
+    }else if(internal(u)&&Arrays.asList("/data/bible-sources.txt","/data/hymnary-sources.txt").contains(u.getPath())){
+     try(InputStream stream=getAssets().open(u.getPath().substring(1));Scanner reader=new Scanner(stream,"UTF-8").useDelimiter("\\A")){
+      new AlertDialog.Builder(MainActivity.this).setTitle("Source credits").setMessage(reader.hasNext()?reader.next():"").setPositiveButton("Close",null).show();
+     }catch(IOException ignored){}
+    }
+    return true;
+   }
+   @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){
+    Uri u=req.getUrl();
+    if(!internal(u))return missing();
+    String name=u.getPath().substring(1);
+    if(name.contains("..")||!name.matches("[A-Za-z0-9_./-]+"))return missing();
+    String type=name.endsWith(".js")?"application/javascript":name.endsWith(".css")?"text/css":name.endsWith(".html")?"text/html":name.endsWith(".woff2")?"font/woff2":name.endsWith(".png")?"image/png":name.endsWith(".json")?"application/json":"text/plain";
+    try{return new WebResourceResponse(type,"UTF-8",getAssets().open(name));}catch(IOException err){return missing();}
+   }
+  });
+  phone.setWebChromeClient(new WebChromeClient(){
+   @Override public void onPermissionRequest(PermissionRequest request){
+    if(camera!=null||!internal(request.getOrigin())||!Arrays.equals(request.getResources(),new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE})){request.deny();return;}
+    if(checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)request.grant(request.getResources());
+    else{camera=request;requestPermissions(new String[]{android.Manifest.permission.CAMERA},41);}
+   }
+   @Override public void onPermissionRequestCanceled(PermissionRequest request){if(camera==request)camera=null;}
+  });
+  phone.addJavascriptInterface(new Controls(),"KOGGAndroid");
+  phone.setOnApplyWindowInsetsListener((v,insets)->{
+   v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
+   return insets.consumeSystemWindowInsets();
+  });
+  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+  setContentView(phone);phone.loadUrl(HOME);
+ }
+ @Override public void onRequestPermissionsResult(int code,String[] perm,int[] result){
+  super.onRequestPermissionsResult(code,perm,result);
+  if(code==41&&camera!=null){
+   if(result.length==1&&result[0]==PackageManager.PERMISSION_GRANTED)camera.grant(camera.getResources());else camera.deny();
+   camera=null;
+  }
+ }
+ private final class Controls {
+  @JavascriptInterface public boolean connected(){return audience!=null;}
+  @JavascriptInterface public void immersive(boolean enter){
+   runOnUiThread(()->getWindow().getDecorView().setSystemUiVisibility(enter?View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:View.SYSTEM_UI_FLAG_VISIBLE));
+  }
+  @JavascriptInterface public void show(String json){
+   Audience target=audience;
+   if(target!=null&&json!=null&&json.length()<16000)runOnUiThread(()->{if(target==audience)target.render(json);});
+  }
+  @JavascriptInterface public void speak(String locale){
+   if(!locale.matches("en-(NG|GH|ZA|GB|US|IN)"))return;
+   runOnUiThread(()->{
+    Intent recognizer=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+     .putExtra(RecognizerIntent.EXTRA_LANGUAGE,locale).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,4);
+    try{startActivityForResult(recognizer,21);}catch(ActivityNotFoundException e){Toast.makeText(MainActivity.this,"Speech recognition unavailable. Use your keyboard.",Toast.LENGTH_LONG).show();}
+   });
+  }
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(request==21&&result==RESULT_OK&&data!=null){
+   List<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+   if(words!=null)phone.evaluateJavascript("window.koggSpeech("+new JSONArray(words).toString()+")",null);
+  }
+ }
+ @Override protected void onStart(){super.onStart();presenting=true;displays.registerDisplayListener(this,null);refresh();}
+ @Override protected void onStop(){displays.unregisterDisplayListener(this);presenting=false;refresh();super.onStop();}
+ @Override protected void onDestroy(){phone.destroy();super.onDestroy();}
+ @Override public void onDisplayAdded(int id){refresh();}
+ @Override public void onDisplayChanged(int id){refresh();}
+ @Override public void onDisplayRemoved(int id){refresh();}
+ private Display activeScreen(){
+  if(!presenting)return null;
+  Display first=null;
+  for(Display candidate:displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)){
+   // Some handsets also advertise a miniature status panel as a projector.
+   if(!candidate.isValid()||candidate.getState()!=Display.STATE_ON)continue;
+   Display.Mode mode=candidate.getMode();
+   if(Math.max(mode.getPhysicalWidth(),mode.getPhysicalHeight())<480)continue;
+   // Keep an existing live output stable when Android reorders displays.
+   if(audience!=null&&candidate.getDisplayId()==audience.getDisplay().getDisplayId())return candidate;
+   if(first==null)first=candidate;
+  }
+  return first;
+ }
+ private void refresh(){
+  Display screen=activeScreen();
+  if((audience==null&&screen==null)||(audience!=null&&screen!=null&&audience.isShowing()&&screen.getDisplayId()==audience.getDisplay().getDisplayId()))return;
+  if(audience!=null){
+   audience.dismiss();audience=null;
+  }
+  if(screen!=null){
+   try{Audience next=new Audience(this,screen);next.show();audience=next;}
+   catch(WindowManager.InvalidDisplayException ignored){}
+  }
+  phone.evaluateJavascript("window.koggExternal?.("+(audience!=null)+")",null);
+ }
+ private static final class Audience extends Presentation {
+  private final TextView text,reference;
+  private final LinearLayout frame;
+  Audience(Context context,Display screen){
+   super(context,screen,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+   frame=new LinearLayout(getContext());frame.setOrientation(LinearLayout.VERTICAL);
+   frame.setGravity(Gravity.CENTER);frame.setBackgroundColor(Color.BLACK);
+   text=new TextView(getContext());reference=new TextView(getContext());
+   for(TextView t:new TextView[]{text,reference}){
+    t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.DEFAULT_BOLD);t.setIncludeFontPadding(false);
+   }
+   frame.addView(text,new LinearLayout.LayoutParams(-1,0,1f));frame.addView(reference,new LinearLayout.LayoutParams(-1,-2));
+   setContentView(frame);
+  }
+  void render(String json){
+   frame.setBackgroundColor(Color.BLACK);text.setText("");reference.setText("");
+   try{
+    JSONObject s=new JSONObject(json);String words=s.getString("text");if(words.length()>2400)return;
+    boolean light="paper".equals(s.optString("look"));
+    frame.setBackgroundColor(light?0xfff8f2e6:"blue".equals(s.optString("look"))?0xff10294d:Color.BLACK);
+    text.setTextColor(light?0xff231e16:Color.WHITE);reference.setTextColor(light?0xff694321:0xffb0cdff);
+    int w=Math.max(320,frame.getWidth()),h=Math.max(200,frame.getHeight());
+    frame.setPadding(w/18,h/15,w/18,h/15);
+    int size=Math.min(8,Math.max(5,s.optInt("size",6)));
+    text.setAutoSizeTextTypeUniformWithConfiguration(4,w*size/100,1,android.util.TypedValue.COMPLEX_UNIT_PX);
+    reference.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,Math.min(w*.037f,h*.065f));
+    text.setText(words);reference.setText(s.optString("label"));
+   }catch(JSONException ignored){}
+  }
+ }
+}

@@ -343,3 +343,29 @@
   window.addEventListener('load',revealCredit);
   revealCredit();
 })();
+
+// All feature groups remain readable without scripting.
+(() => {
+  const section = document.querySelector('.feature-index');
+  if (!section) return;
+  const search = section.querySelector('.feature-search');
+  const field = search.querySelector('input');
+  const clear = search.querySelector('button');
+  const groups = [...section.querySelectorAll('article')];
+  function update() {
+    const query = field.value.toLowerCase().trim().split(/\s+/);
+    let count = 0;
+    for (const card of groups) {
+      const text = card.textContent.toLowerCase();
+      card.hidden = !query.every(term => text.includes(term));
+      if (!card.hidden) count++;
+    }
+    clear.hidden = !field.value;
+    search.querySelector('[role="status"]').textContent = count
+      ? count + (count === 1 ? ' category' : ' categories') : 'No matches. Try another word.';
+  }
+  field.addEventListener('input', update);
+  clear.addEventListener('click', () => { field.value = ''; update(); field.focus(); });
+  search.hidden = false;
+  update();
+})();

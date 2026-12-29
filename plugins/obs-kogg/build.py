@@ -12,9 +12,10 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'work/obs-build'
 WORK.mkdir(parents=True, exist_ok=True)
 SOURCES = ROOT / 'plugins/obs-kogg/src'
-VERSION = '0.1.19-preview'
+VERSION = '0.1.21-preview'
 parser = argparse.ArgumentParser()
 parser.add_argument('--dist', type=Path, default=ROOT / 'downloads')
+parser.add_argument('--live-release', type=Path, help='Reuse the unchanged Qt panel from the verified KOGG Connect 0.1.19 preview ZIP')
 args = parser.parse_args()
 
 def download(name, url, digest):
@@ -58,7 +59,22 @@ package = WORK / ('package-' + VERSION)
 plugin = package / 'kogg-connect'
 renderer = plugin / 'data/renderer'
 renderer.mkdir(parents=True, exist_ok=True)
-build_live.build(WORK, headers, SOURCES, download, run, plugin/'data/KOGG Live.dll')
+panel = plugin/'data/KOGG Live.dll'
+if args.live_release:
+    # Only the Qt wrapper is reusable. Always rebuild the server, renderer,
+    # dock UI, installer and assist executable from this checkout.
+    import io
+    prior = args.live_release.read_bytes()
+    if hashlib.sha256(prior).hexdigest() != 'a60954ef07251231a9790fe642722aed7f28e020537a244067ebea0dbefced1f':
+        raise RuntimeError('Expected the original 0.1.19 preview Windows x64 ZIP.')
+    with zipfile.ZipFile(io.BytesIO(prior)) as z:
+        for name in ('src/live.cpp', 'build_live.py'):
+            if z.read('source/' + name) != (SOURCES.parent / name).read_bytes():
+                raise RuntimeError('Qt panel inputs changed. Rebuild with Visual Studio.')
+        panel.write_bytes(z.read('kogg-connect/data/KOGG Live.dll'))
+    print('Using verified unchanged 0.1.19 preview Qt wrapper.')
+else:
+    build_live.build(WORK, headers, SOURCES, download, run, panel)
 files = ['display.html', 'css/display.css', 'css/name-tags.css', 'js/display.js', 'js/licensed-scripture.js', 'js/obs-receiver.js', 'js/stream.js', 'js/media.js', 'js/media-display.js', 'fonts/NunitoSans-Variable.woff2']
 files += [p.relative_to(ROOT).as_posix() for p in (ROOT/'icons').glob('*.svg')]
 for name in files:

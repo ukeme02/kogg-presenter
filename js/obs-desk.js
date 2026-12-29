@@ -1,16 +1,16 @@
 /* Local control surface. Only loaded after a paired OBS source requests the dock. */
 (()=>{'use strict';
  const remote=window.KOGGRemoteOperator,M=window.KOGGStream,media=window.KOGGMedia;
- const rejoin=$('btnObsRejoin');
+ function createDesk(outputDriver,rejoin){
  let separate=null,staged=null,route=uid();
  const output=()=>separate||live;
  const editions=()=>[...$('translationSelect').options].filter(o=>!o.disabled&&o.value).map(o=>({id:o.value,label:o.textContent.slice(0,80)}));
  function reset(){
   separate=staged=null;route=uid();rejoin.hidden=true;
  }
- rejoin.onclick=()=>{reset();window.KOGGOBS.publish();};
+ rejoin.onclick=()=>{reset();outputDriver.publish({slides:live.slides},live);};
  function status(){
-  const s=output(),slide=s.slides?.[s.index],video=slide?.media?.kind==='video';
+  const s=outputDriver.view?.(output())||output(),slide=s.slides?.[s.index],video=slide?.media?.kind==='video';
   return {route,isolated:!!separate,mode:s.mode,layout:M.displayLayout(s),auto:!s.outputLayout,edition:loadedBibleFile,
    title:String(s.scripture?slide?.label:s.title||slide?.label||'No cue').slice(0,140),
    index:s.index||0,total:s.slides?.length||0,video,playing:video&&!!s.mediaControl?.playing,
@@ -42,7 +42,7 @@
    separate={...s,...(patch.slides?{scripture:null,serviceFrames:null,lyricsKey:null,notesKey:null,lyricsSession:null}:{}),
     ...(patch.slides||patch.index!==undefined?{textHighlight:null,strongsShowing:false,strongsCard:null,highlight:null}:{}),
     ...patch,...media.transition(s,patch,Date.now(),uid())};
-   await window.KOGGOBS.publish();
+   await outputDriver.publish(patch,separate);
   }
  }
  async function scripture(r,edition,valid){
@@ -136,7 +136,7 @@
    if(v===true&&!separate)separate={...live};
    else if(v===false)separate=null;
    route=uid();rejoin.hidden=!separate;
-   return window.KOGGOBS.publish();
+   return v===false?outputDriver.publish({slides:live.slides},live):outputDriver.publish();
   }
   if(a==='layout'){
    if(v!=='auto'&&!M.displayLayouts.includes(v))throw Error('Invalid layout.');
@@ -181,6 +181,11 @@
    return send(p,valid);
   }
   if(a==='hide-tag'||a==='hide-notice')return send({[a==='hide-tag'?'lowerThird':'alert']:{on:false}},valid);
+  if(a==='resume'&&before.mode==='normal'&&outputDriver.view?.(before).mode==='blank'){
+   if(!before.slides?.[before.index])throw Error('Choose a cue and press Go live.');
+   await checkSlide(before.slides[before.index]);requireReady(valid);
+   return outputDriver.publish({slides:before.slides},before);
+  }
   if(['blank','resume','logo'].includes(a))return send({mode:a==='resume'?'normal':a},valid);
   if(['play','pause','restart'].includes(a)&&before.slides?.[before.index]?.media?.kind==='video'&&before.mode==='normal'){
    const position=a==='restart'?0:media.position(before.mediaControl);
@@ -204,5 +209,8 @@
   }
   throw Error('Resume or select a cue first.');
  }
- window.KOGGOBSDock={status,execute,output:()=>separate,reset};
+ return {status,execute,output:()=>separate,reset};
+ }
+ window.KOGGCreateDesk=createDesk;
+ window.KOGGOBSDock=createDesk(window.KOGGOBS,$('btnObsRejoin'));
 })();

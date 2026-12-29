@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, hashlib, json, re, shutil, struct, subprocess, urllib.request, zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '0.2.16-preview'
+VERSION = '0.2.18-preview'
 ELECTRON = '45.7.0'
 ELECTRON_SHA256 = '911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82'
 WORK = ROOT / 'work/desktop-build'
@@ -44,6 +44,13 @@ for n in names:
     dest = stage / n
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / n, dest)
+# The companion shares the dock UI but talks to its own Presenter window.
+for ext in ['html','css','js']:
+    text = (ROOT / ('plugins/obs-kogg/dock.' + ext)).read_text(encoding='utf-8')
+    if ext == 'html':
+        text = text.replace('dock.css','vmix.css').replace('dock.js','vmix.js').replace('Live Dock','vMix Live').replace('KOGG Connect sources','vMix inputs').replace('OBS','vMix')
+    (stage/('vmix.'+ext)).write_text(text,encoding='utf-8')
+    names.append('vmix.'+ext)
 (stage/'files.txt').write_text('\n'.join(sorted(set(names) | optional))+'\n', encoding='utf-8')
 subprocess.run(['node',str(ROOT/'scripts/verify-release.cjs'),str(stage),'--core'],cwd=ROOT,check=True)
 # Native ICO wraps our existing PNG unchanged; no redrawing of the official logo.
@@ -72,6 +79,7 @@ with zipfile.ZipFile(archive) as bundle:
 application = runtime / 'resources/app'
 application.mkdir()
 shutil.copy2(ROOT / 'desktop/windows/main.cjs', application / 'main.cjs')
+shutil.copy2(ROOT / 'desktop/windows/vmix.cjs', application / 'vmix.cjs')
 shutil.copy2(ROOT / 'desktop/windows/preload.cjs', application / 'preload.cjs')
 shutil.copy2(ROOT / 'desktop/windows/projector.cjs', application / 'projector.cjs')
 (application / 'package.json').write_text(json.dumps({

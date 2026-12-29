@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone presentation study · KOGG Presenter</title>
+<style>
+@font-face{font-family:Kogg;src:url(../fonts/NunitoSans-Variable.woff2);font-stretch:125%}
+*{box-sizing:border-box}body{margin:0;font:16px Kogg,system-ui,sans-serif;font-stretch:125%;color:#102344;background:radial-gradient(ellipse at 70% 20%,#e0eaff,transparent 64%),#f4f7fe;min-height:100vh}
+main{max-width:1160px;margin:auto;padding:32px 4vw 48px}header,.row,.switch,.mast{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.mast{justify-content:space-between}header{padding-bottom:26px;border-bottom:1px solid #17395a21}
+.brand{font-weight:900;letter-spacing:-.045em}.brand b{color:#1655dd}
+small,.label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(28px,4vw,47px);margin:28px 0 16px;line-height:1.12;letter-spacing:-.05em}
+p{line-height:1.55;color:#445675;max-width:69ch;font-size:14px}.switch{display:inline-flex;background:#dce5f5;border-radius:15px;padding:4px}
+button{font:inherit;font-weight:800;font-size:13px;background:#edf2fc;color:#173e82;padding:12px 14px;border:0;border-radius:11px;cursor:pointer;min-height:44px}
+button:focus-visible,.mirror:focus-visible{outline:3px solid #00b8a9;outline-offset:3px}
+button:disabled{opacity:.48;cursor:default}button:hover:enabled{filter:brightness(.94)}
+.switch button{background:none}.switch [aria-pressed=true]{background:white;box-shadow:0 3px 10px #0c2e6420}
+.primary{background:#185bea;color:white}#blank{background:#17243e;color:white}
+.study{display:grid;grid-template-columns:minmax(286px,337px) minmax(0,1fr);gap:clamp(25px,5vw,68px);align-items:center;margin-top:26px}
+.case,.tv{background:#101928;box-shadow:0 18px 48px #182e5724;border:1px solid #395273;padding:8px}
+.case{border-radius:39px}.phone{border-radius:31px;background:#fff;overflow:hidden;padding:20px 14px;display:flex;flex-direction:column;gap:12px;min-height:466px}
+.mast{font-size:11px;color:#42597a}.badge{color:#06704c;background:#e0faef;border-radius:15px;padding:6px 10px}
+.tv{border-radius:18px;margin-top:10px}.stand{height:15px;width:25%;margin:auto;background:linear-gradient(#10203e,#3e506d);border-radius:0 0 6px 6px}
+.screen{overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 115%,#1949a1,transparent 70%),#08152e;border-radius:11px;aspect-ratio:16/9;color:white;display:grid;place-items:center;text-align:center;padding:6%;container-type:inline-size}
+.screen.empty{background:black}.verse{font-size:4.5cqw;line-height:1.36;font-weight:750;text-wrap:balance;overflow-wrap:anywhere}
+.ref{color:#aaccff;font-size:3.3cqw;margin-top:3cqw;font-weight:850}
+.row button{flex:1;padding-inline:7px}.label{color:#4c6080}.picker{display:grid;gap:10px}
+.picker h2{font-size:16px;margin:0}.picker .row{display:grid;grid-template-columns:repeat(3,1fr)}
+.picker .reference{font-size:12px;color:#174fab;font-weight:800}
+.picker .verseText{font-size:13px;color:#132747;margin:0}.picker button{padding:8px}
+#pad{flex:1}#hint{font-size:13px}#mirrorPhone{display:none}
+.mirroring .case{border-radius:23px}.mirroring .phone{padding:0;min-height:auto;border-radius:16px}
+.mirroring .study{grid-template-columns:minmax(305px,.94fr) minmax(0,1.2fr)}
+.mirroring .private{display:none}.mirroring #mirrorPhone{display:grid;touch-action:none;user-select:none}
+.sheet{position:absolute;left:5%;top:6%;width:90%;padding:3cqw;background:#f6f9ff;color:#183563;border-radius:3cqw;box-shadow:0 2cqw 8cqw #0004;text-align:left}
+.sheet button,.sheet .reference,.sheet h2{font-size:3.3cqw;min-height:0}.sheet button{padding:3cqw 1cqw}
+.sheet .grip{cursor:move;touch-action:none;text-align:center;color:#60769a;font-weight:800;font-size:2.8cqw;padding:1cqw}
+.sheet .picker{gap:2cqw}.sheet .row{gap:1cqw}.sheet .verseText{display:none}
+#tv .sheet{pointer-events:none}#mirrorPhone{cursor:pointer}.aside{font-size:12px;color:#52698b}
+@media(max-width:740px){main{max-width:520px;padding:18px 15px}header{padding-bottom:14px}.study,.mirroring .study{grid-template-columns:1fr;gap:22px}.public{grid-row:1}.case{width:min(100%,335px);margin:auto}.mirroring .case{width:100%}.phone{min-height:420px}#hint{margin:8px 0}.stand{height:7px}.switch button{font-size:12px;padding:9px}.study{margin-top:16px}}
+</style>
+<main>
+ <header><div class="brand"><b>KOGG</b> Presenter</div><small>Phone prototype · KJV samples</small></header>
+ <h1>One phone. One congregation.</h1>
+ <div class="switch" role="group" aria-label="Simulate display mode">
+  <button id="separate" aria-pressed="true">Separate display</button>
+  <button id="mirror" aria-pressed="false">Screen mirroring</button>
+ </div>
+ <p id="explain"></p>
+ <div class="study">
+  <div>
+   <div class="case"><div class="phone">
+    <div class="mast private"><strong>Scripture</strong><span class="badge" id="status"></span></div>
+    <div class="private screen" id="monitor"></div>
+    <div class="private" id="pad"></div>
+    <div class="private row"><button id="prev">‹ Back</button><button id="blank">Blank</button><button id="next">Next ›</button></div>
+    <div class="screen mirror" id="mirrorPhone" tabindex="0" aria-label="Mirrored phone. Hold to choose a passage, swipe to navigate, double tap to blank."></div>
+   </div></div>
+   <p id="hint"></p>
+  </div>
+  <section class="public"><div class="mast"><span class="label">Congregation view</span><small id="signal" aria-live="polite"></small></div>
+   <div class="tv"><div class="screen" id="tv"></div></div><div class="stand"></div>
+   <p id="privacy"></p>
+   <p class="aside">Local simulation only. No device connection, microphone or live service. Try John 3:16, Psalm 23:1 or Romans 8:28.</p>
+  </section>
+ </div>
+</main>
+<script>
+const samples={
+ "John": {
+  "1": {
+   "1": "In the beginning was the Word, and the Word was with God, and the Word was God.",
+   "2": "The same was in the beginning with God.",
+   "3": "All things were made by him; and without him was not any thing made that was made.",
+   "4": "In him was life; and the life was the light of men."
+  },
+  "3": {
+   "14": "And as Moses lifted up the serpent in the wilderness, even so must the Son of man be lifted up:",
+   "15": "That whosoever believeth in him should not perish, but have eternal life.",
+   "16": "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.",
+   "17": "For God sent not his Son into the world to condemn the world; but that the world through him might be saved."
+  },
+  "14": {
+   "1": "Let not your heart be troubled: ye believe in God, believe also in me.",
+   "2": "In my Father’s house are many mansions: if it were not so , I would have told you. I go to prepare a place for you.",
+   "3": "And if I go and prepare a place for you, I will come again, and receive you unto myself; that where I am, there ye may be also.",
+   "4": "And whither I go ye know, and the way ye know."
+  }
+ },
+ "Psalm": {
+  "23": {
+   "1": "The LORD is my shepherd; I shall not want.",
+   "2": "He maketh me to lie down in green pastures: he leadeth me beside the still waters.",
+   "3": "He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake.",
+   "4": "Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me."
+  },
+  "91": {
+   "1": "He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty.",
+   "2": "I will say of the LORD , He is my refuge and my fortress: my God; in him will I trust.",
+   "3": "Surely he shall deliver thee from the snare of the fowler, and from the noisome pestilence.",
+   "4": "He shall cover thee with his feathers, and under his wings shalt thou trust: his truth shall be thy shield and buckler."
+  },
+  "100": {
+   "1": "Make a joyful noise unto the LORD , all ye lands.",
+   "2": "Serve the LORD with gladness: come before his presence with singing.",
+   "3": "Know ye that the LORD he is God: it is he that hath made us, and not we ourselves; we are his people, and the sheep of his pasture.",
+   "4": "Enter into his gates with thanksgiving, and into his courts with praise: be thankful unto him, and bless his name."
+  }
+ },
+ "Romans": {
+  "5": {
+   "1": "Therefore being justified by faith, we have peace with God through our Lord Jesus Christ:",
+   "2": "By whom also we have access by faith into this grace wherein we stand, and rejoice in hope of the glory of God.",
+   "3": "And not only so , but we glory in tribulations also: knowing that tribulation worketh patience;",
+   "4": "And patience, experience; and experience, hope:"
+  },
+  "8": {
+   "28": "And we know that all things work together for good to them that love God, to them who are the called according to his purpose.",
+   "29": "For whom he did foreknow, he also did predestinate to be conformed to the image of his Son, that he might be the firstborn among many brethren.",
+   "30": "Moreover whom he did predestinate, them he also called: and whom he called, them he also justified: and whom he justified, them he also glorified.",
+   "31": "What shall we then say to these things? If God be for us, who can be against us?"
+  },
+  "12": {
+   "1": "I beseech you therefore, brethren, by the mercies of God, that ye present your bodies a living sacrifice, holy, acceptable unto God, which is your reasonable service.",
+   "2": "And be not conformed to this world: but be ye transformed by the renewing of your mind, that ye may prove what is that good, and acceptable, and perfect, will of God.",
+   "3": "For I say, through the grace given unto me, to every man that is among you, not to think of himself more highly than he ought to think; but to think soberly, according as God hath dealt to every man the measure of faith.",
+   "4": "For as we have many members in one body, and all members have not the same office:"
+  }
+ }
+};
+const $=id=>document.getElementById(id),books=Object.keys(samples);
+let live=['John','3','16'],draft=[],blank=false,mirrored=false,open=true,offset=[5,6],gesture=null,lastTap=0;
+const label=([book,ch,v])=>book+' '+ch+':'+v;
+const verse=([book,ch,v])=>samples[book][ch][v];
+function node(tag,text,cls){const item=document.createElement(tag);item.textContent=text;if(cls)item.className=cls;return item}
+function button(title,fn,cls){const b=node('button',title,cls);b.onclick=fn;return b}
+function step(dir){
+ const keys=Object.keys(samples[live[0]][live[1]]);
+ return keys[keys.indexOf(live[2])+dir];
+}
+function move(dir){const v=step(dir);if(v&&!blank){live[2]=v;draft=[];paint()}}
+function toggle(){blank=!blank;draft=[];open=!mirrored;paint()}
+function choose(v){draft.push(v);paint()}
+function picker(){
+ const box=node('div','','picker'),n=draft.length;
+ const header=node('div','','mast');
+ header.append(node('h2',n===0?'Choose a book':n===1?draft[0]+' · Chapter':n===2?draft.join(' ')+' · Verse':label(draft)));
+ if(n)header.append(button('‹ Back',()=>{draft.pop();paint()}));
+ box.append(header);
+ if(n<3){
+  const keys=n===0?books:n===1?Object.keys(samples[draft[0]]):Object.keys(samples[draft[0]][draft[1]]);
+  const row=node('div','','row');keys.forEach(key=>row.append(button(key,()=>choose(key))));box.append(row);
+ }else{
+  box.append(node('p',verse(draft),'verseText'),button('Go live · '+label(draft),()=>{live=draft.slice();blank=false;draft=[];open=!mirrored;paint()},'primary'));
+ }
+ if(mirrored){
+  const row=node('div','','row');row.append(button('Close',()=>{open=false;draft=[];paint()}),button(blank?'Resume':'Blank',toggle));box.append(row);
+ }else if(n)box.append(button('Cancel',()=>{draft=[];paint()}));
+ return box;
+}
+function renderScreen(el,sheet=false){
+ el.replaceChildren();el.classList.toggle('empty',blank);
+ if(!blank){const text=node('div',verse(live),'verse');text.append(node('div',label(live)+' · KJV','ref'));el.append(text)}
+ if(sheet){
+  const card=node('div','','sheet'),handle=node('div','━   Drag picker   ━','grip');
+  card.append(handle,picker());el.append(card);position(card);
+  if(el===$('tv'))card.inert=true;
+ }
+}
+function position(card){card.style.left=offset[0]+'%';card.style.top=Math.min(offset[1],Math.max(0,100-100*card.offsetHeight/card.parentElement.clientHeight))+'%'}
+function paint(){
+ document.body.classList.toggle('mirroring',mirrored);
+ $('separate').setAttribute('aria-pressed',String(!mirrored));$('mirror').setAttribute('aria-pressed',String(mirrored));
+ $('status').textContent=blank?'Blank':'Live · '+label(live);
+ $('signal').textContent=mirrored&&open?'Picker visible':blank?'Blank':label(live);
+ $('explain').textContent=mirrored?'The TV copies your phone. Hold the verse to open the movable picker, then tap Close or Go live to hide it.':'Pick a book, chapter and verse on the phone. The congregation keeps reading the last passage until you tap Go live.';
+ $('privacy').textContent=mirrored?'Everyone sees the controls while they’re open. For a clean service, prepare passages before mirroring and navigate with gestures.':'Only the current passage reaches the TV. The operator can check the next reference privately.';
+ $('hint').textContent=mirrored?'Hold to open · Drag the handle · Swipe for back or next · Double tap to blank or resume. On a keyboard, use Enter, arrows and B.':'Your phone · Choose in three taps, then confirm. Blank hides the verse and preserves your place.';
+ $('prev').disabled=blank||!step(-1);$('next').disabled=blank||!step(1);$('blank').textContent=blank?'Resume':'Blank';
+ renderScreen($('tv'),mirrored&&open);renderScreen($('monitor'));renderScreen($('mirrorPhone'),mirrored&&open);
+ $('pad').replaceChildren(...(mirrored?[]:[picker()]));
+}
+function mode(value){mirrored=value;draft=[];open=true;lastTap=0;paint()}
+$('separate').onclick=()=>mode(false);$('mirror').onclick=()=>mode(true);
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('blank').onclick=toggle;
+const surface=$('mirrorPhone');
+surface.onpointerdown=e=>{
+ if(!e.isPrimary||e.target.closest('button'))return;
+ const dragging=e.target.classList.contains('grip');
+ if(open&&!dragging)return;
+ surface.setPointerCapture(e.pointerId);
+ gesture={x:e.clientX,y:e.clientY,dragging,start:offset.slice()};
+ if(!dragging)gesture.timer=setTimeout(()=>{gesture=null;open=true;lastTap=0;paint()},520);
+};
+surface.onpointermove=e=>{
+ if(!gesture||!e.isPrimary)return;
+ const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+ if(gesture.dragging){
+  offset=[Math.max(0,Math.min(10,gesture.start[0]+100*dx/surface.clientWidth)),Math.max(0,Math.min(80,gesture.start[1]+100*dy/surface.clientHeight))];
+  document.querySelectorAll('.sheet').forEach(position);
+ }else if(Math.hypot(dx,dy)>10)clearTimeout(gesture.timer);
+};
+surface.onpointercancel=()=>{clearTimeout(gesture?.timer);gesture=null;lastTap=0};
+surface.onpointerup=e=>{
+ if(!gesture||!e.isPrimary)return;
+ const g=gesture;gesture=null;clearTimeout(g.timer);if(g.dragging)return;
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;
+ if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)){lastTap=0;move(dx<0?1:-1)}
+ else if(Math.hypot(dx,dy)<12){if(lastTap&&Date.now()-lastTap<340){lastTap=0;toggle()}else lastTap=Date.now()}
+};
+surface.oncontextmenu=e=>e.preventDefault();
+surface.onkeydown=e=>{
+ if(e.target!==surface||e.repeat)return;
+ if(e.key==='Enter'){open=!open;draft=[];paint()}
+ else if(e.key.toLowerCase()==='b')toggle();
+ else if(!open&&e.key==='ArrowRight')move(1);
+ else if(!open&&e.key==='ArrowLeft')move(-1);
+};
+paint();
+</script>
+</html>

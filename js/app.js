@@ -142,6 +142,7 @@ const licensedSearchReporter=window.KOGGLicensed?.create({storage:localStorage,f
 licensedReporter?.flush();
 window.addEventListener('online',()=>licensedReporter?.flush());
 function pushLive(patch = {}) {
+  if(patch.slides!==undefined||patch.mode!==undefined||patch.index!==undefined)clearVoiceChoices();
   const ticket=(patch.slides!==undefined||patch.index!==undefined||patch.mode!==undefined)?++presentationRequest:presentationRequest;
   const next={...live,...patch},pendingSlide=next.slides?.[next.index];
   if(next.mode==='normal'&&window.KOGGLicensed.edition(pendingSlide?.scriptureRef?.translation)&&!window.KOGGLicensed.current(pendingSlide)){
@@ -169,7 +170,8 @@ function pushLive(patch = {}) {
   window.KOGGRelay?.publish(live, themes, LS.get(K.settings, {}));
   window.KOGGCloudRemote?.publish();
   window.KOGGWiFiRemote?.publish();
-  window.KOGGOBS?.publish();
+  window.KOGGOBS?.publish(patch,live);
+  window.KOGGVMix?.follow(patch,live);
   renderPreview();
   renderFloatPreview();
   licensedReporter?.view(live);
@@ -1081,6 +1083,7 @@ function advanceJumpChapter() {
   commitJump(book.name+' '+p.chapter);renderBookGhost();return true;
 }
 $('bookSearch').addEventListener('input',e=>{
+  clearVoiceChoices();
   clearTimeout(bookSearchTimer);
   if(e.isComposing)return;
   const input=$('bookSearch'),p=jumpParts(input.value);
@@ -3794,6 +3797,79 @@ function spokenInput(query){
     .replace(/:/g,' : ').replace(/[,!?]+/g,' ').replace(/\s+/g,' ').trim();
   return numberize(clean.split(' ')).join(' ').replace(/\s*:\s*/g,':').replace(/\s*-\s*/g,'-');
 }
+// These substitutions are suggestions only. Never use a near match to
+// trigger a command, start a song, or put an unconfirmed verse on air.
+function voiceSuggestion(raw){
+  const words=String(raw).toLowerCase().replace(/\b(?:versus|verse is|vase)\b/g,'verse')
+    .replace(/\b(?:chapta|chaptah|charter)\b/g,'chapter')
+    .replace(/\b(?:sam|sams|salms|psalm's)\b(?=\s+(?:chapter|\d|[a-z]+))/,'psalms')
+    .replace(/\b(?:axe|ax|acts of the apostles)\b/,'acts')
+    .replace(/\b(?:revelations)\b/,'revelation')
+    .replace(/\b(chapter|verse)\s+(tree|free|won|for|fore|too|to|ate|sex)\b/g,
+      (_,part,n)=>part+' '+({tree:3,free:3,won:1,for:4,fore:4,too:2,to:2,ate:8,sex:6})[n]);
+  return spokenInput(words);
+}
+function voiceMatches(raw,others=[]){
+  const matches=new Map();
+  if(!bible)return [];
+  for(const [index,phrase] of [raw,...others].slice(0,4).entries()){
+    const text=spokenInput(phrase);
+    for(const candidate of new Set([text,voiceSuggestion(phrase)])){
+      const parts=window.KOGGScripture.referenceParts(candidate);
+      if(!parts?.chapter||!parts.verse)continue;
+      const ref=parseQuickRef(candidate);
+      if(!ref)continue;
+      const label=refOf(ref);
+      if(!matches.has(label))matches.set(label,{ref,label,primary:index===0&&candidate===text});
+      break;
+    }
+  }
+  return [...matches.values()];
+}
+function clearVoiceChoices(){
+  const box=$('voiceChoices');
+  if(box&&!box.hidden){box.hidden=true;box.replaceChildren();}
+}
+function reviewVoice(matches){
+  const box=$('voiceChoices'),edition=bible;
+  clearVoiceChoices();
+  const heading=document.createElement('strong');
+  heading.textContent='Which passage should go live?';
+  box.appendChild(heading);
+  for(const {ref,label} of matches){
+    const choice=document.createElement('button');
+    choice.type='button';choice.textContent='Go live · '+label;
+    choice.addEventListener('click',()=>{
+      if(box.hidden||!Array.from(box.children).includes(choice)||bible!==edition||!validScriptureRef(ref))return;
+      clearVoiceChoices();goLiveScripture(ref);
+    });
+    box.appendChild(choice);
+  }
+  const dismiss=document.createElement('button');
+  dismiss.type='button';dismiss.textContent='Cancel';dismiss.addEventListener('click',clearVoiceChoices);
+  box.appendChild(dismiss);box.hidden=false;
+}
+function handleSpeech(kind,raw,others=[]){
+  if(kind==='search'){$('bibleSearch').value=raw.trim();renderBibleSearch();return;}
+  clearVoiceChoices();
+  const text=spokenInput(raw),matches=voiceMatches(raw,others);
+  if(kind==='control'&&!matches[0]?.primary&&!/\b(?:chapter|verse|versus)\b/i.test(raw)){
+    processVoice(raw);return;
+  }
+  if(kind==='jump'||matches.length){
+    $('bookSearch').value=text;
+    renderBookChips(text);renderBookGhost();
+  }
+  if(matches.length){
+    if(matches.length>1||!matches[0].primary||$('speechReview').checked)return reviewVoice(matches);
+    goLiveScripture(matches[0].ref);
+    if(kind==='control')voiceShow(matches[0].label);
+    return;
+  }
+  if(kind==='control')return processVoice(raw);
+  if(window.KOGGScripture.referenceParts(text)&&parseQuickRef(text))commitJump(text);
+  else $('jumpHint').textContent='No exact match. Check the reference and try again.';
+}
 function processVoice(raw) {
   const said=raw.trim().toLowerCase().replace(/[,.!?]+$/,'').replace(/\s+/g,' ').replace(/^please,? | please$/g,'');
   if(!said)return;
@@ -3825,9 +3901,17 @@ function createMicrophoneController(Recognition,handlers){
  let session=null;
  function stop(){const old=session;session=null;if(old){clearTimeout(old.timer);try{old.rec.abort();}catch{}}handlers.state(null,false);}
  function toggle(kind){if(session?.kind===kind){stop();return;}stop();if(!Recognition){handlers.error(kind,'unsupported');return;}const current={kind,rec:null,timer:null};session=current;
- try{const r=current.rec=new Recognition();r.continuous=true;r.interimResults=false;r.maxAlternatives=1;r.lang=handlers.language||'en-US';
+ try{const r=current.rec=new Recognition();r.continuous=true;r.interimResults=false;r.maxAlternatives=kind==='search'?1:4;r.lang=handlers.language||'en-US';
  r.onstart=()=>{if(session===current)handlers.state(kind,true);};
- r.onresult=e=>{if(session!==current)return;for(let i=e.resultIndex||0;i<e.results.length;i++)if(e.results[i].isFinal!==false)handlers.result(kind,e.results[i][0].transcript);};
+ r.onresult=e=>{
+   for(let i=e.resultIndex||0;session===current&&i<e.results.length;i++){
+     const result=e.results[i];
+     if(result.isFinal===false||!result[0]?.transcript?.trim())continue;
+     const [first,...others]=Array.from(result).slice(0,4).map(x=>x.transcript?.trim()).filter(Boolean);
+     if(others.length)handlers.result(kind,first,others);
+     else handlers.result(kind,first);
+   }
+ };
  r.onerror=e=>{if(session!==current)return;stop();handlers.error(kind,e.error);};
  r.onend=()=>{if(session!==current)return;handlers.state(kind,false);current.timer=setTimeout(()=>{if(session!==current)return;try{r.start();}catch{stop();handlers.error(kind,'audio-capture');}},250);};handlers.state(kind,false);r.start();
  }catch{stop();handlers.error(kind,'audio-capture');}}
@@ -3835,15 +3919,18 @@ function createMicrophoneController(Recognition,handlers){
 }
 const micButtons={search:['btnVoiceSearch'],jump:['btnVoiceJump'],control:['feVoice','btnVoice2']};
 function microphoneState(kind,listening){voiceOn=kind==='control';$('quickExplorer').classList.toggle('mic-active',!!kind&&listening);Object.entries(micButtons).forEach(([key,ids])=>ids.forEach(id=>{const btn=$(id),on=key===kind&&listening;btn.classList.add('mic-toggle');btn.classList.toggle('mic-listening',on);btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(key===kind));btn.setAttribute('aria-label',key===kind?'Stop microphone':key==='jump'?'Speak a scripture reference':key==='search'?'Speak Bible search words':'Start voice commands');btn.title=key===kind?(listening?'Listening — click to close microphone':'Opening microphone — click to cancel'):'Click to open microphone';}));}
-const microphones=createMicrophoneController(SR,{language:navigator.language,state:microphoneState,error:(kind,error)=>flash($(micButtons[kind][0]),error==='unsupported'?'Voice unavailable in this browser':microphoneError(error)),result:(kind,raw)=>{
- if(kind==='control'){processVoice(raw);return;}if(kind==='search'){$('bibleSearch').value=raw.trim();renderBibleSearch();return;}
- const text=spokenInput(raw);
- $('bookSearch').value=text;
- const parts=window.KOGGScripture.referenceParts(text);
- if(parts&&parseQuickRef(text))commitJump(text);
- else $('jumpHint').textContent='No exact match. Check the reference and try again.';
- renderBookChips(text);renderBookGhost();
-}});
+const speechPrefs=LS.get('cp_speech',{}),speechLocale=$('speechLocale'),speechReview=$('speechReview');
+speechLocale.value=speechPrefs.locale||'';
+speechReview.checked=speechPrefs.review===true;
+const microphones=createMicrophoneController(SR,{
+ get language(){return speechLocale.value||navigator.language;},
+ state:microphoneState,result:handleSpeech,
+ error:(kind,error)=>flash($(micButtons[kind][0]),error==='unsupported'?'Voice unavailable in this browser':error==='language-not-supported'?'Choose another language in Voice control':microphoneError(error))
+});
+for(const field of [speechLocale,speechReview])field.addEventListener('change',()=>{
+ microphones.stop();clearVoiceChoices();
+ LS.set('cp_speech',{locale:speechLocale.value,review:speechReview.checked});
+});
 function toggleMicrophone(kind){microphones.toggle(kind);}
 function startVoice(){toggleMicrophone('control');}
 function stopVoice(){microphones.stop();}

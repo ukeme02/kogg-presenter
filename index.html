@@ -345,7 +345,30 @@
   <!-- THEMES -->
   <section id="tab-stream" class="tab-panel">
     <div class="stream-deck">
-      <div class="dock stream-connections"><div class="dock-head">Connect to OBS</div><div class="stream-body">
+      <div class="dock stream-connections"><div class="dock-head">Broadcast connections</div><div class="stream-body">
+        <details class="group vmix-panel" id="vmixPanel">
+          <summary>vMix · Windows</summary>
+          <p class="hint" id="vmixWeb">Start vMix output in the Windows app on the same PC as vMix. <a href="landing.html#downloads" target="_blank" rel="noopener">Get Presenter for Windows ↗</a></p>
+          <div id="vmixNative" hidden>
+            <button id="vmixStart" class="primary">Start vMix output</button>
+            <div id="vmixRunning" hidden>
+              <p class="hint">In vMix, choose Add Input → Web Browser. Paste this URL and use your production resolution. Each connection starts clear.</p>
+              <input aria-label="Read-only vMix input URL" id="vmixUrl" readonly>
+              <div class="row"><button id="vmixCopy">Copy input URL</button><button id="vmixDock">Open KOGG Live</button></div>
+              <div class="row"><button id="vmixTake" class="primary">Send room slide</button><button id="vmixBlank">Blank vMix</button></div>
+              <button id="vmixJoin" hidden>Rejoin room</button>
+              <details><summary>Overlay controls · optional</summary>
+                <p class="hint">Enable Web Controller on port 8088 in vMix. Choose only the KOGG browser input.</p>
+                <button id="vmixList">Find browser inputs</button>
+                <select id="vmixInput" aria-label="vMix browser input"></select><select id="vmixSlot" aria-label="vMix overlay"><option value="1">Overlay 1</option><option value="2">Overlay 2</option><option value="3">Overlay 3</option><option value="4">Overlay 4</option></select>
+                <div class="row"><button id="vmixOn">Show overlay</button><button id="vmixOff">Hide overlay</button></div>
+              </details>
+              <button id="vmixStop">Stop vMix output</button>
+            </div>
+            <p class="hint" id="vmixStatus" role="status"></p><p class="hint" id="vmixMessage" role="status"></p>
+          </div>
+        </details>
+        <strong>OBS Studio</strong>
         <div class="stream-methods" role="group" aria-label="Connection method">
           <button id="methodPlugin" aria-pressed="true" aria-controls="streamPlugin">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5m6-5v5M5 8h14v2a7 7 0 0 1-14 0zM12 17v4"/></svg>KOGG Connect
@@ -360,7 +383,9 @@
         <div id="streamPlugin" class="stream-connect-panel">
           <p id="obsConnectStatus" class="hint" role="status">Add KOGG Presenter in OBS Sources, then approve the first connection in OBS.</p>
           <button id="obsConnect" class="primary">Connect to OBS</button>
+          <button id="obsSendCurrent" class="primary" type="button" hidden>Send current slide to OBS</button>
           <button id="obsDisconnect" hidden>Disconnect OBS</button>
+          <p class="hint">OBS starts clear on connection. Send a slide or go live. Show tags and notices separately.</p>
           <details id="obsManual">
             <summary>Use a pairing code</summary>
             <div class="pair-entry"><input id="obsPairCode" aria-label="Pairing code from OBS" maxlength="8" placeholder="8 characters from OBS" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="obsPair" disabled>Pair</button></div>
@@ -560,6 +585,19 @@
       </details>
       <details class="group">
         <summary>Voice control</summary>
+        <label>Speech recognition language
+          <select id="speechLocale">
+            <option value="">Device language</option>
+            <option value="en-NG">English (Nigeria)</option>
+            <option value="en-GH">English (Ghana)</option>
+            <option value="en-ZA">English (South Africa)</option>
+            <option value="en-GB">English (United Kingdom)</option>
+            <option value="en-US">English (United States)</option>
+            <option value="en-IN">English (India)</option>
+          </select>
+        </label>
+        <label><input id="speechReview" type="checkbox"> Confirm every spoken passage before showing it</label>
+        <p class="hint">These settings apply to this operator. Language support varies by browser. When more than one passage matches, choose one to go live.</p>
         <p class="hint">Open Quick settings in the top bar and choose the microphone. Say “next”, “previous”, “blank”, “resume” or “John chapter three verse sixteen”. For a range, say “John three sixteen through eighteen”. Use a complete song title to start a song. Say “stop listening” to finish.</p>
         <p class="hint">Voice control can change Output immediately. For a preview first, use Speak on a connected phone and tap Go live. Recognition needs a supported browser and may need internet.</p>
       </details>
@@ -584,6 +622,7 @@
 </div>
   </section>
 </main>
+<aside id="voiceChoices" aria-label="Choose a passage to go live" aria-live="polite" hidden></aside>
 
 <div class="float-nav">
   <button id="btnVoice2" class="voice-float" title="Voice control (🎤 Speak) — navigate by voice">🎤</button>

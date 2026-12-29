@@ -1,0 +1,153 @@
+'use strict';
+const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(process.argv[2]||'.'),hosted=process.argv.includes('--hosted'),real=hosted||process.argv.includes('--online');
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://localhost'),file=decodeURIComponent(url.pathname.slice(1))+(url.pathname.endsWith('/')?'index.html':'');
+ if(!/^(mobile|js|data|icons|fonts)\/|^tv\.html$/.test(file)||file.includes('..')||file.includes('\\'))return res.writeHead(404).end();
+ const type={'.css':'text/css','.js':'text/javascript','.html':'text/html','.json':'application/json','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'}[path.extname(file)];
+ fs.readFile(path.join(root,file),(err,buf)=>{if(err)return res.writeHead(404).end();res.writeHead(200,{'Content-Type':type||'text/plain'});res.end(buf);});
+});
+(async()=>{
+ if(!hosted)await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const origin=hosted?(process.argv.includes('--production')?'https://kogg-presenter.pages.dev':'https://mobile-test.kogg-presenter.pages.dev'):'http://127.0.0.1:'+server.address().port;
+ const b=await chromium.launch({executablePath:process.env.KOGG_CHROMIUM_PATH||undefined});
+ try{
+  const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true}),errors=[];
+  c.setDefaultTimeout(15000);c.on('page',p=>p.on('pageerror',e=>{errors.push(e.message);console.error(e.message);}));
+  if(!real)await c.addInitScript(()=>{
+   // Only replace the broadcast provider. Use the original QR and message codec.
+   Object.defineProperty(window,'supabase',{configurable:false,get:()=>({createClient(){return {
+    channel(topic){
+     const bus=new BroadcastChannel(topic);
+     return {on(_kind,_o,fn){bus.onmessage=e=>fn(e.data);return this;},subscribe(fn){fn('SUBSCRIBED');},async send(p){bus.postMessage(p);return 'ok';},close(){bus.close();}};
+    },removeChannel(c){c.close();}
+   };}}),set(){}});
+  });
+  const p=await c.newPage();
+  if(real)p.on('response',r=>{if(r.status()>=400)console.log('Phone asset error',new URL(r.url()).pathname,r.status());});
+  const tap=async text=>p.getByRole('button',{name:text,exact:true}).tap();
+  const select=async(book,ch,v)=>{await tap(book);await tap(String(ch));await tap(String(v));};
+  const preview=async()=>p.locator('#preview').innerText();
+  await p.goto(origin+'/mobile/');await p.waitForFunction(()=>document.querySelector('#ready').textContent==='Ready offline',null,{timeout:20000});
+  if(hosted)for(const name of ['phone.js','pair.js','sw.js']){
+   const source=await p.evaluate(async file=>(await fetch(file,{cache:'no-store'})).text(),name);
+   assert.ok(source===fs.readFileSync(path.join(root,'mobile',name),'utf8'),'Hosted copy differs from local '+name);
+  }
+  if(process.env.KOGG_CAPTURE)await p.screenshot({path:'work/phone-home.png'});
+  await c.setOffline(true);await p.reload();await select('John',3,16);
+  if(process.env.KOGG_CAPTURE)await p.screenshot({path:'work/phone-draft.png'});assert.match(await preview(),/begin/);
+  await tap('Go live');assert.match(await preview(),/God so loved/);
+  if(process.env.KOGG_CAPTURE)await p.screenshot({path:'work/phone-live.png'});
+  await tap('Next');assert.match(await preview(),/3:17/);
+  await tap('Blank');assert.match(await preview(),/Screen blank/);await tap('Resume');
+  await select('Romans',8,28);await tap('+ Queue');
+  await tap('Lyrics');await p.locator('#query').fill('Amazing Grace');await p.locator('#list button').first().tap();
+  await p.locator('#list button').first().tap();await tap('+ Queue');
+  await tap('Slides');await p.locator('textarea').fill('Welcome to our service');await tap('Save & preview');await tap('+ Queue');
+  await p.reload();await p.locator('#qTab').tap();await p.locator('.queueitem button').first().tap();await tap('Go live');
+  assert.match(await preview(),/8:28/);await tap('Next');assert.match(await preview(),/grace/i);await tap('Next');assert.match(await preview(),/Welcome/);
+  // Moving the previous cue while live must not move the undo target.
+  await p.getByRole('button',{name:/Move up Amazing Grace/i}).tap();
+  assert.match(await preview(),/Welcome/);
+  await tap('Undo');assert.match(await preview(),/grace/i);
+  await tap('Next');assert.match(await preview(),/8:28/,'Next after Undo must follow the revised queue');
+  await tap('Scripture');await p.evaluate(()=>window.koggSpeech(['John chapter tree verse sixteen']));
+  assert.match(await preview(),/8:28/,'Voice correction must only stage a verse');
+  await tap('Go live');assert.match(await preview(),/3:16/);
+  await p.evaluate(()=>window.koggSpeech(['Romans eight twenty eight','John three seventeen']));
+  assert.equal(await p.getByRole('button',{name:'Go live',exact:true}).count(),0,'Ambiguous speech needs a selection');
+  assert.match(await p.locator('#list').innerText(),/Romans 8:28/);
+  assert.match(await p.locator('#list').innerText(),/John 3:17/);
+  assert.match(await preview(),/3:16/);
+  await tap('Scripture');
+  await p.selectOption('#edition','bsb');await p.waitForFunction(()=>!document.querySelector('#edition').disabled);
+  await select('Esther',8,9);await tap('Go live');
+  for(const w of [320,390,768,1024]){
+   await p.setViewportSize({width:w,height:800});
+   const ok=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.frame').offsetHeight<=document.querySelector('#preview').offsetHeight);
+   assert.ok(ok,'text or layout overflow '+w);
+  }
+  await tap('Display');await tap('Start mirror mode');await p.keyboard.press('b');assert.equal(await p.locator('#projection').innerText(),'');await p.keyboard.press('b');
+  await p.keyboard.press('Enter');await tap('Exit mirror');
+  await p.setViewportSize({width:760,height:360});await tap('Display');await tap('Start mirror mode');
+  const arrow=p.locator('#mirrorArrow'),bar=p.locator('#mirrorBar'),project=p.locator('#projection');
+  const shown=async()=>project.innerText();
+  const unobstructed=selector=>p.waitForFunction(s=>{
+   const frame=document.querySelector('#projection .frame')?.getBoundingClientRect();
+   const box=document.querySelector(s).getBoundingClientRect();
+   return frame&&box.width>0&&(frame.right<=box.left||frame.left>=box.right||frame.bottom<=box.top||frame.top>=box.bottom);
+  },selector,{timeout:2500});
+  await arrow.tap();await unobstructed('#mirrorBar');await tap('Chapters');
+  await unobstructed('#console');
+  assert.match(await p.locator('#title').innerText(),/Esther.*Chapter/);
+  await tap('8');await tap('10');assert.match(await shown(),/8:9/);
+  await tap('Go live');assert.match(await shown(),/8:10/);
+  await arrow.tap();await tap('Verses');await tap('9');await tap('Go live');
+  assert.match(await shown(),/8:9/);
+  await arrow.tap();await tap('Books');await unobstructed('#console');await select('Romans',8,28);await tap('Go live');
+  assert.match(await shown(),/Romans 8:28/);
+  await arrow.tap();
+  const grip=await p.locator('#barGrip').boundingBox(),prior=await bar.boundingBox();
+  await p.mouse.move(grip.x+14,grip.y+19);await p.mouse.down();
+  await p.mouse.move(85,74,{steps:8});await p.mouse.up();
+  assert.ok((await bar.boundingBox()).y<prior.y-40,'Bar drag must not open the full panel');
+  for(const [width,height] of [[320,650],[390,844],[927,423],[760,360]]){
+   await p.setViewportSize({width,height});
+   await p.waitForFunction(()=>{const b=document.querySelector('#mirrorBar').getBoundingClientRect();
+    return b.width>0&&b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1;});
+   assert.ok(await bar.evaluate(b=>b.scrollWidth<=b.clientWidth+1),'Bar overflow at '+width);
+  }
+  await bar.waitFor({state:'hidden',timeout:6500});assert.ok(await arrow.isVisible());
+  await project.dblclick({position:{x:260,y:145}});assert.equal(await shown(),'');
+  assert.ok(await arrow.isHidden()&&await bar.isHidden());
+  await project.dblclick({position:{x:260,y:145}});assert.match(await shown(),/Romans 8:28/);
+  await project.tap({position:{x:260,y:145}});await bar.waitFor({state:'visible',timeout:1500});
+  await tap('Exit mirror');assert.ok(await bar.isHidden()&&await arrow.isHidden());
+  console.log('PASS mirror arrow, quick passages, staging, drag, rotation, auto-hide, blank, resume and exit');
+  await tap('Display');await tap('Start mirror mode');
+  await p.mouse.move(510,100);await p.mouse.down();
+  await p.waitForFunction(()=>document.querySelector('main').classList.contains('open'),null,{timeout:2500});
+  await p.mouse.up();await tap('Exit mirror');
+  console.log('PASS phone offline relaunch, both Bibles, lyrics, slides, queue, navigation, Blank, voice suggestions, mirror and responsive long text');
+  await c.setOffline(false);
+  const tvContext=real?await b.newContext({viewport:{width:1280,height:720}}):c;
+  const t=await tvContext.newPage();await t.goto(origin+'/tv.html');
+  try{await t.waitForSelector('#qr svg',{timeout:18000});}catch{throw Error(await t.locator('#pairStatus').innerText());}
+  await t.addScriptTag({path:path.join(root,'js/vendor/jsqr.js')});
+  const url=await t.evaluate(async()=>{
+   const svg=document.querySelector('#qr svg').cloneNode(true);svg.setAttribute('width',750);svg.setAttribute('height',750);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));await img.decode();
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=750;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,750,750);ctx.drawImage(img,0,0,750,750);
+   return jsQR(ctx.getImageData(0,0,750,750).data,750,750)?.data;
+  });
+  if(!url?.startsWith(origin+'/mobile/#pair='))throw Error('QR unreadable');
+  await p.goto('about:blank');await p.goto(url);
+  try{await p.waitForFunction(()=>document.querySelector('#out').textContent==='TV linked',null,{timeout:16500});}
+  catch{throw Error(await p.locator('#linkStatus').innerText());}
+  assert.ok(!p.url().includes('#'));await tap('Close');
+  await select('John',3,16);assert.equal(await t.locator('#tv').innerText(),'');
+  await tap('Go live');await t.getByText(/John 3:16/).waitFor();await select('Romans',8,28);
+  assert.match(await t.locator('#tv').innerText(),/John 3:16/);
+  await tap('Blank');await t.waitForFunction(()=>!document.querySelector('#tv').innerText);
+  await tap('Resume');await t.getByText(/John 3:16/).waitFor();
+  // A quick succession of Next, Blank and Resume must not resurrect old frames.
+  await tap('Next');await tap('Next');await tap('Blank');
+  await t.waitForFunction(()=>!document.querySelector('#tv').innerText);
+  await tap('Resume');await t.getByText(/John 3:18/).waitFor();
+  if(process.argv.includes('--drop')){
+   await c.setOffline(true);
+   await t.waitForFunction(()=>!document.querySelector('#tv').innerText&&!document.querySelector('#pair').hidden,null,{timeout:16000});
+   await c.setOffline(false);
+   await t.reload();await t.locator('#qr svg').waitFor();
+   await p.goto('about:blank');await p.goto(url);
+   await p.getByText(/connection lost|interrupted|unable to pair|expired/i).first().waitFor({timeout:18000});
+   assert.ok(await t.locator('#qr svg').isVisible(),'Old pairing must not take control after TV reload');
+   console.log('PASS connection loss clears TV and a stale QR cannot restore control');
+  }else{
+   await tap('TV linked');await tap('Disconnect TV');await t.locator('#retry').waitFor({timeout:3000});
+  }
+  assert.equal(await t.locator('#tv').innerText(),'');assert.deepEqual(errors,[]);
+  console.log('PASS QR decoding, secure pairing, private preview, live to TV, blank and disconnect ('+(real?'Supabase':'local broadcast')+')');
+ }finally{await b.close();}
+})().catch(e=>{console.error(String(e.stack).replace(/#pair=\S+/g,'[private]').slice(-900));process.exitCode=1;}).finally(()=>{if(server.listening)server.close();});

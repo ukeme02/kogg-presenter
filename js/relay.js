@@ -1,7 +1,7 @@
 /* Optional same-origin loopback bridge for OBS's separate browser process. */
 (function () {
   'use strict';
-  if(location.search==='?preview=1'&&window.parent!==window)return;
+  if(/[?&]obsconnect(?:=|&|$)/.test(location.search)||location.search==='?preview=1'&&window.parent!==window)return;
   const local = location.hostname === '127.0.0.1' && location.protocol === 'http:';
   let active = false, sequence = 0, receiving = 0, sendQueue = Promise.resolve();
   async function publish(live, themes, settings) {
@@ -45,7 +45,7 @@
       const themes=read('cp_themes',[]);
       // On a fresh install the operator has not seeded its themes yet. Its first
       // publish will send them; an empty bootstrap must not report a false error.
-      if(themes.length)return publish(read('cp_live',{mode:'blank',slides:[],index:0}),themes,read('cp_settings',{}));
+      if(themes.length)return publish({mode:'blank',slides:[],index:0,outputLayout:'full-transparent'},themes,read('cp_settings',{}));
       return;
     }
     if(events)return;

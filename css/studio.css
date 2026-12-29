@@ -474,4 +474,13 @@ body main .stream-methods button[aria-pressed=true],.phone-methods button[aria-p
 .shortcut-option:has(:checked){background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .shortcut-option:hover{background:var(--soft)}
 .shortcut-option input{accent-color:var(--accent);width:18px;height:18px;flex:none;margin:0}
+#voiceChoices:not([hidden]){
+  position:fixed;z-index:1000;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;
+  width:max-content;max-width:calc(100vw - 30px);max-height:65vh;overflow:auto;
+  padding:14px;border:1px solid var(--line,var(--muted));border-radius:18px;box-shadow:0 12px 48px #0003;
+  background:var(--panel,var(--bg));color:var(--text);box-sizing:border-box
+}
+#voiceChoices strong{width:100%;text-align:center;font-size:14px}
+#voiceChoices button{min-height:40px}
 @media(max-width:440px){#versionShortcutDialog[open]{padding:14px}#tab-scripture .version-strip{flex-wrap:wrap}#tab-scripture #versionChips:not([hidden]){flex-basis:100%}}

@@ -8,6 +8,7 @@ if (process.isMainFrame) {
       ipcRenderer.on('projector-state', receive);
       return () => ipcRenderer.removeListener('projector-state', receive);
     },
+    vmix: (action, value) => ipcRenderer.invoke('presenter-vmix', action, value),
     version: () => ipcRenderer.invoke('presenter-version'),
     checkUpdates: () => ipcRenderer.invoke('presenter-update'),
   });

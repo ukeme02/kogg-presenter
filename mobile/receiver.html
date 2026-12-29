@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOGG Cast</title><link rel="stylesheet" href="phone.css">
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<script src="screen.js"></script></head><body class="tv"><div class="canvas" id="tv"></div>
+<script>
+const receiver=cast.framework.CastReceiverContext.getInstance(),ns='urn:x-cast:com.kogg.presenter';
+let owner=null;
+const clear=()=>{owner=null;KOGGScreen(document.getElementById('tv'),null);};
+receiver.addCustomMessageListener(ns,e=>{
+ if(owner&&owner!==e.senderId)return;
+ owner=e.senderId;KOGGScreen(document.getElementById('tv'),e.data?.slide);
+});
+receiver.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED,e=>{if(e.senderId===owner)clear();});
+const options=new cast.framework.CastReceiverOptions();
+options.customNamespaces={[ns]:cast.framework.system.MessageType.JSON};
+receiver.start(options);
+</script></body></html>

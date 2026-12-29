@@ -15,6 +15,19 @@ for(const [,name] of files.matchAll(/'([^']+)'/g)){
 const cache='kogg-wifi-remote-'+phoneHash.digest('hex').slice(0,16);
 const phoneWorker=phoneSource.replace(/const CACHE='kogg-wifi-remote-[^']+';/,"const CACHE='"+cache+"';");
 if(phoneSource!==phoneWorker)fs.writeFileSync(phoneFile,phoneWorker);
+// Keep mobile recognition identical to the desktop's number and accent rules.
+const voice=fs.readFileSync(path.join(root,'js','app.js'),'utf8');
+const mobileSpeech='// Generated from js/app.js by update-asset-manifest.cjs\n'+
+ voice.slice(voice.indexOf('const NUMWORDS ='),voice.indexOf('function voiceShow('))+
+ voice.slice(voice.indexOf('function spokenInput('),voice.indexOf('function voiceMatches('));
+if(!mobileSpeech.includes('function voiceSuggestion('))throw Error('Missing voice parser');
+fs.writeFileSync(path.join(root,'mobile','speech.js'),mobileSpeech.replace(/\r\n/g,'\n'));
+const mobileFile=path.join(root,'mobile/sw.js'),mobileWorker=fs.readFileSync(mobileFile,'utf8');
+const mobileHash=crypto.createHash('sha256');
+for(const [,name] of mobileWorker.match(/const FILES=\[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)){
+ mobileHash.update(name).update(fs.readFileSync(path.resolve(root,'mobile',name==='./'?'index.html':name)));
+}
+fs.writeFileSync(mobileFile,mobileWorker.replace(/const CACHE='kogg-mobile-[^']+';/,"const CACHE='kogg-mobile-"+mobileHash.digest('hex').slice(0,16)+"';"));
 const entries=[];
 for(const variable of ['ASSETS','OPTIONAL_ASSETS']){
  const block=source.match(new RegExp('const '+variable+' = \\[([\\s\\S]*?)\\];'))?.[1];

@@ -42,8 +42,10 @@
   for(const value of values){
    const query=quickInput(value).replace(/[,.!?]+$/,''), text=spokenInput(query);
    const direct=parseQuickRef(query);
-   const parts=window.KOGGScripture.referenceParts(direct?query:text);
-   const ref=direct||parseQuickRef(text);
+   const exact=direct||parseQuickRef(text);
+   const suggestion=!exact&&typeof voiceSuggestion==='function'?voiceSuggestion(query):'';
+   const parts=window.KOGGScripture.referenceParts(direct?query:suggestion||text);
+   const ref=exact||(suggestion&&parseQuickRef(suggestion));
    if(!ref||!parts)continue;
    if(!parts.chapter){bookOnly||=bible.books[ref.bookIdx].name;continue;}
    const label=bible.books[ref.bookIdx].name+' '+ref.ch+(parts.verse?':'+ref.vFrom+(ref.vTo!==ref.vFrom?'-'+ref.vTo:''):'');

@@ -255,6 +255,31 @@ test('Quick jump keeps ambiguous book prefixes selectable and allows deleting a 
  assert.equal(input.value,'John 3');assert.equal(timers,0);
 });
 
+test('regional recognition reviews alternatives, rejects guesses and cancels stale choices',async()=>{
+ const sessions=[];class Recognition{constructor(){sessions.push(this);}start(){}abort(){}}
+ const {context,storage,elements}=boot({recognition:Recognition});await new Promise(resolve=>setImmediate(resolve));
+ const locale=elements.get('speechLocale'),review=elements.get('speechReview'),choices=elements.get('voiceChoices');
+ locale.value='en-NG';locale.dispatchEvent({type:'change'});
+ elements.get('btnVoiceJump').click();
+ const say=(...phrases)=>sessions.at(-1).onresult({results:[phrases.map(transcript=>({transcript}))]});
+ assert.equal(sessions[0].lang,'en-NG');assert.equal(sessions[0].maxAlternatives,4);
+ const before=storage.get('cp_live');
+ say('John chapter tree verse sixteen','John 3:16');
+ assert.equal(storage.get('cp_live'),before);assert.equal(choices.hidden,false);
+ assert.deepEqual(choices.children.map(c=>c.textContent).slice(1),['Go live · John 3:16','Cancel']);
+ const old=choices.children[1];
+ say('John three fifteen','John three sixteen','John chapter three verse fifteen','John three ninety nine');
+ assert.equal(choices.children.length,4);old.click();assert.equal(storage.get('cp_live'),before);
+ choices.children[2].click();assert.equal(JSON.parse(storage.get('cp_live')).title,'John 3:16');
+ assert.equal(choices.hidden,true);
+ review.checked=true;review.dispatchEvent({type:'change'});elements.get('btnVoice2').click();
+ say('Romans eight twenty-eight');
+ assert.equal(choices.hidden,false);assert.equal(JSON.parse(storage.get('cp_live')).title,'John 3:16');
+ const stale=choices.children[1];vm.runInContext("pushLive({mode:'blank'})",context);
+ stale.click();assert.equal(JSON.parse(storage.get('cp_live')).mode,'blank');
+ say('random background speech','go live','next');assert.equal(JSON.parse(storage.get('cp_live')).mode,'blank');
+});
+
 test('voice Quick jump recognises a spoken reference and searches remembered words',async()=>{
  const sessions=[];class Recognition{constructor(){sessions.push(this);}start(){this.started=true;}stop(){}}
  const {elements}=boot({recognition:Recognition});await new Promise(resolve=>setImmediate(resolve));

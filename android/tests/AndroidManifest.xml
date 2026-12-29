@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="africa.kogg.presenter.mobile.test">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <application android:label="KOGG device tests" android:testOnly="true" android:allowBackup="false"/>
+    <instrumentation android:name=".PresenterTest" android:targetPackage="africa.kogg.presenter.mobile"/>
+</manifest>

@@ -1,6 +1,19 @@
 /* Stream is a lightweight control surface for the shared presentation output. */
 (()=>{'use strict';
  const M=window.KOGGStream;let state;
+ if(window.KOGGDesktop?.vmix){
+  $('vmixWeb').hidden=true;$('vmixNative').hidden=false;
+  $('vmixStart').onclick=async()=>{
+   $('vmixStart').disabled=true;
+   try{
+    if(!window.KOGGOBS)await loadOperatorScript('obs-connect');
+    if(!window.KOGGOBSDock)await loadOperatorScript('obs-desk');
+    if(!window.KOGGVMix)await loadOperatorScript('vmix');
+    await window.KOGGVMix.start();
+   }catch(e){$('vmixMessage').textContent=e.message;}
+   finally{$('vmixStart').disabled=false;}
+  };
+ }
  const fields={layout:'streamLayout',broadcastTheme:'streamTheme',graphicsTarget:'streamGraphicsTarget',alert:'streamAlert',duration:'streamDuration',motion:'streamMotion',feed:'streamFeed'};
  const methods={plugin:['methodPlugin','streamPlugin'],capture:['methodCapture','streamCapture'],browser:['methodBrowser','streamBrowser']};
  for(const [method,[id]] of Object.entries(methods))$(id).addEventListener('click',()=>{

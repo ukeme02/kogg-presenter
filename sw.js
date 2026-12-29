@@ -1,5 +1,5 @@
 /* KOGG Presenter — lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v201';
+const CACHE = 'kogg-presenter-v202';
 const ASSETS = [
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/vmix.js', './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
@@ -7,6 +7,7 @@ const ASSETS = [
   './icons/kogg-wordmark.svg', './icons/kogg-media.webp', './css/app.css', './css/studio.css', './css/display.css', './css/name-tags.css', './js/app.js', './js/theme-studio.js', './js/display.js',
   './try.html', './css/landing-story.css', './js/landing-story.js', './css/website-appearance.css', './js/website-appearance.js',
   './images/landing/sanctuary-evening-768.webp', './images/landing/sanctuary-evening-1536.webp',
+  './images/landing/android-verse.webp', './images/landing/android-edit.webp', './images/landing/android-studio.webp',
   './images/landing/presenter-windows.png', './images/landing/presenter-phone.png',
   './images/landing/rehearsal-680.webp', './images/landing/rehearsal-1360.webp',
   './images/landing/broadcast-720.webp', './images/landing/broadcast-1440.webp',
@@ -45,8 +46,8 @@ const ASSET_HASHES = {
   "./": "f3ed3e07846935519040254ecc0c4d78325d987523ba0256a3fe957629a12dd1",
   "./index.html": "f3ed3e07846935519040254ecc0c4d78325d987523ba0256a3fe957629a12dd1",
   "./display.html": "ed508f7d2cc51a3bc31f2202d5c5fd650662e236c487ef5b5188642940ce65df",
-  "./landing.html": "aefd91e82b834f4a9c9223368fd8ec6747ef214c32b3ea60737d6ae99e0135e8",
-  "./setup.html": "eaebb0d756c0c8344c077e9bbafb1e2722dc2803618723bb58910927dc945133",
+  "./landing.html": "10b992cb235b9f99694894118e21b5bc5b14424dc1b330010db9530105554fd6",
+  "./setup.html": "c5b49272afa4eafa3abbc2483df7b82635a977b8ab09268a97b18a58da8d81e5",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
@@ -68,12 +69,15 @@ const ASSET_HASHES = {
   "./js/theme-studio.js": "e556168c0c7f4052aa298cbb32126ef243fb229bbaa6a616ad2ef186a1a8471c",
   "./js/display.js": "9733b1178843abc2d56a9f81d67005966f2a691ed5dedbb2dbf6328f42e1f9c6",
   "./try.html": "18bd885f95acb46a0a435dbce6643b96dc0797bc5adefe9791af5abfe8eb35e5",
-  "./css/landing-story.css": "ef10b1ed62eb36d34938ea0683799009d180d5923f6801bdeec1abc09a8888b6",
-  "./js/landing-story.js": "22f3c1c4978880405f01149eae34d5191ef3a848fe8e85e21c166f6365c99dc8",
+  "./css/landing-story.css": "c5dcb60e68fedb782946b27aeb7232bdd9dcf8f284812dfc3576cc8873abb05e",
+  "./js/landing-story.js": "1178b744e06c2b1aa8b8aa9e2ed418861f3301cdb5f9c27d311854e51f506d51",
   "./css/website-appearance.css": "6c03b376db121f30c64f4be5b8b3552bde4b7f7d3cf414a87c804492dac55783",
   "./js/website-appearance.js": "b5072d7d34bf0839e03154832304f18c6a2e2f4ae7ab6e13fbf57211d2f9ca8d",
   "./images/landing/sanctuary-evening-768.webp": "8de50e458ea5ac0151ea387c8dcbf4b1d478ed7d1a94042ec779232c3d6d91f1",
   "./images/landing/sanctuary-evening-1536.webp": "283f5396aebfadc96fb4721c976e0f989143359c4850278f18d01cc62a817c83",
+  "./images/landing/android-verse.webp": "6c8668c18a8ff269940837dcb4dbd51c0966b4e3d22fd1ef77d73906e1ec3b0f",
+  "./images/landing/android-edit.webp": "70efdb22b96f18e9d7d59f40088a4c2ffd19fdb8dd3d78bdbdddaac89cdf1295",
+  "./images/landing/android-studio.webp": "be24dc33e90a8e946630f092c7c08b9d24cba33bcbd720b8389b3b1803b72d54",
   "./images/landing/presenter-windows.png": "be2a0ae7f55a4cd21cf0da2e21ac2a8bfa0bc70b5f020c2830347c8903667416",
   "./images/landing/presenter-phone.png": "b482398285b15cab33c18f0f9384854aee8cf4738a4aa184666a36b4653a6a12",
   "./images/landing/rehearsal-680.webp": "014bad3142209986108be4bbe06d18b58afb752268e578cc2bfe9970c9bbd8c2",
@@ -265,6 +269,8 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  // Let the browser negotiate video ranges. Never put the promotional film in the worship library.
+  if (url.pathname.endsWith('/images/landing/android-launch.mp4')) return;
   if (url.origin !== location.origin || (url.pathname.startsWith('/__kogg/') || /\/api\//.test(url.pathname))) return;
   const key = cacheKey(event.request);
   const asset = managedAssets.get(key);

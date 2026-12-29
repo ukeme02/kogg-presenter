@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f2f6ff">
   <title>KOGG Presenter · Worship in view</title>
-  <meta name="description" content="Present Scripture, lyrics and slides from Windows or your browser. Try the built-in KOGG Live dock for OBS, phone remote and Scripture themes.">
+  <meta name="description" content="Present Scripture, lyrics and slides on Android, Windows or the web. Download the free Android preview with eight decks, offline Bibles and phone remote.">
   <meta property="og:title" content="KOGG Presenter · Worship in view">
-  <meta property="og:description" content="Run Scripture, lyrics and slides from your desk, phone or the KOGG Live dock in OBS.">
+  <meta property="og:description" content="Now on Android. Present Scripture, songs and slides from your phone, computer or the KOGG Live dock in OBS.">
   <meta property="og:image" content="https://kogg-presenter.pages.dev/images/landing/sanctuary-evening-1536.webp">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/NunitoSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <script src="js/website-appearance.js"></script>
   <link rel="stylesheet" href="css/website-appearance.css">
-  <link rel="stylesheet" href="css/landing-story.css?features=1">
+  <link rel="stylesheet" href="css/landing-story.css?features=android">
   <script>
     (() => {
       const rehearsalSections = /^(?:tour-[\w-]+|rehearsal(?:-present)?|service-story|demo|preview|hero-scripture|hero-lyrics|connections|modes|library|roadmap|get|faq|app-refresh|updates|why-kogg|voice|partner|display|phone-remote|obs)$/;
@@ -25,7 +25,7 @@
       openPreviousLink();
     })();
   </script>
-  <script src="js/landing-story.js?features=1" defer></script>
+  <script src="js/landing-story.js?features=android" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -59,13 +59,16 @@
     <section class="room-chapter" id="room" aria-labelledby="room-title" >
       <div class="story-shell room-content">
         <div class="room-intro">
-          <span class="chapter-label">KOGG Presenter</span>
+          <a class="android-news" href="#android"><strong>New</strong> KOGG Presenter for Android <span aria-hidden="true">↘</span></a>
           <h1 id="room-title"><span class="title-line"><span>Worship</span></span> <span class="title-line"><span>in view<b>.</b></span></span></h1>
           <p>Present Scripture, songs and slides from your computer or phone. Send a separate feed to OBS or vMix.</p>
           <div class="room-actions">
-            <a class="story-button" href="try.html">Try KOGG-Presenter <span aria-hidden="true">↗</span></a>
+            <div class="intro-choices">
+              <a class="story-button" href="try.html">Try KOGG-Presenter <span aria-hidden="true">↗</span></a>
+              <a id="android-play" href="images/landing/android-launch.mp4" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.7"/><path d="m10 7 7 5-7 5z" fill="currentColor"/></svg>Android film</a>
+            </div>
             <div class="installer-links" role="group" aria-label="Choose a tool or download">
-              <a href="https://github.com/ukeme02/kogg-presenter/releases/download/desktop-v0.2.21-preview/kogg-presenter-0.2.21-preview-windows-x64-setup.exe" download aria-label="Windows app — Download KOGG Presenter for Windows 10 or 11 x64" title="KOGG Presenter · Windows 10/11 x64 · Unsigned preview">
+              <a href="https://github.com/ukeme02/kogg-presenter/releases/download/desktop-v0.2.22-preview/kogg-presenter-0.2.22-preview-windows-x64-setup.exe" download aria-label="Windows app — Download KOGG Presenter for Windows 10 or 11 x64" title="KOGG Presenter · Windows 10/11 x64 · Unsigned preview">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
                 <span>Windows app ↓<small>Standalone · x64</small></span>
               </a>
@@ -77,7 +80,7 @@
               <a href="https://github.com/ukeme02/kogg-presenter/releases/download/android-v0.1.9-preview/kogg-presenter-0.1.9-preview.apk" download><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M12 6v7m-3-3 3 3 3-3"/></svg><span>Android APK ↓<small>All decks · Local Mode</small></span></a>
               <a href="mobile/"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4M10 18h4"/></svg><span>Mobile &amp; Remote<small>iPhone · Android web</small></span></a>
               <a href="tv.html"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M7 21h10M12 18v3M6 8h3v3H6zm9 0h3v3h-3zM6 14h3m6 0h3"/></svg><span>TV display ↗<small>Pair with a phone</small></span></a>
-              <a href="https://github.com/ukeme02/kogg-presenter/releases/download/v201/kogg-presenter-v201-web.zip" download><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8v13h16V8M2 3h20v5H2zM9 12h6"/></svg><span>Web ZIP ↓<small>Host your own copy</small></span></a>
+              <a href="https://github.com/ukeme02/kogg-presenter/releases/download/v202/kogg-presenter-v202-web.zip" download><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8v13h16V8M2 3h20v5H2zM9 12h6"/></svg><span>Web ZIP ↓<small>Host your own copy</small></span></a>
               <a href="https://github.com/ukeme02/kogg-presenter/releases"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"/></svg><span>All releases ↗<small>Versions &amp; notes</small></span></a>
             </div>
           </div>
@@ -121,6 +124,47 @@
       </div>
       </div>
     </section>
+
+    <section class="story-shell pocket" id="android" aria-labelledby="pocket-title">
+      <div class="pocket-intro">
+        <p class="pocket-kicker"><span>New</span> KOGG Presenter for Android</p>
+        <h2 id="pocket-title">Worship in<br><em>your hands.</em></h2>
+        <p class="pocket-lead">Run a service from your phone, even when the laptop stays home. Open Full Presenter for all eight decks, or switch to Remote to control a computer.</p>
+      </div>
+      <div class="pocket-art">
+        <div class="pocket-orbit" aria-hidden="true"></div>
+        <div class="pocket-pair">
+          <div class="pocket-device pocket-rear" aria-hidden="true">
+            <img src="images/landing/android-studio.webp" width="640" height="1386" loading="lazy" decoding="async" alt="">
+          </div>
+          <div class="pocket-device pocket-front">
+            <img id="pocket-screen" src="images/landing/android-verse.webp" width="640" height="1386" loading="lazy" decoding="async" alt="Android phone showing Psalm 23, live controls and the four quick decks">
+          </div>
+        </div>
+      </div>
+      <div class="pocket-details">
+        <div id="pocket-choices" role="group" aria-label="Explore Android screens" hidden>
+          <button type="button" data-screen="verse" aria-pressed="true">Scripture</button>
+          <button type="button" data-screen="edit" aria-pressed="false">Lyrics</button>
+          <button type="button" data-screen="studio" aria-pressed="false">All 8 decks</button>
+        </div>
+        <p id="pocket-copy" aria-live="polite">Pick a book, chapter and verse. Check the passage before you tap Go live. KJV and BSB work offline.</p>
+        <div class="pocket-actions">
+          <a class="story-button" href="https://github.com/ukeme02/kogg-presenter/releases/download/android-v0.1.9-preview/kogg-presenter-0.1.9-preview.apk" download>Download APK <span aria-hidden="true">↓</span></a>
+          <a id="pocket-watch" href="images/landing/android-launch.mp4" aria-haspopup="dialog">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.7"/><path d="m10 7 7 5-7 5z" fill="currentColor"/></svg>Watch the film <small>0:33</small>
+          </a>
+        </div>
+        <p class="pocket-spec">Android 8+ · Free preview <span>0.1.9</span> <b aria-hidden="true">/</b> <a href="mobile/">Open mobile web ↗</a></p>
+      </div>
+    </section>
+    <dialog id="pocket-film" aria-labelledby="film-title">
+      <div class="film-bar"><strong id="film-title">Worship in your hands</strong><button type="button" aria-label="Close film" autofocus>×</button></div>
+      <video playsinline controls preload="none" width="540" height="960" aria-label="KOGG Presenter Android launch film">
+        <track kind="captions" srclang="en" label="English" data-url="images/landing/android-launch.vtt">
+      </video>
+      <p>Illustrative church scenes · Actual app screens</p>
+    </dialog>
 
     <section id="broadcast" class="broadcast-chapter" aria-labelledby="broadcast-title">
       <div class="story-shell">
@@ -417,7 +461,7 @@
         <h2 id="setup-title">Apps &amp; downloads.</h2></div>
       </div>
       <nav class="release-list" id="downloads" aria-label="Apps and releases">
-        <a href="https://github.com/ukeme02/kogg-presenter/releases/download/desktop-v0.2.21-preview/kogg-presenter-0.2.21-preview-windows-x64-setup.exe" download>Windows app ↓<small>0.2.21 preview · x64 · includes vMix output</small></a>
+        <a href="https://github.com/ukeme02/kogg-presenter/releases/download/desktop-v0.2.22-preview/kogg-presenter-0.2.22-preview-windows-x64-setup.exe" download>Windows app ↓<small>0.2.22 preview · x64 · includes vMix output</small></a>
         <div class="connect-release">
           <a href="https://github.com/ukeme02/kogg-presenter/releases/download/kogg-connect-v0.1.21-preview/kogg-connect-0.1.21-preview-windows-x64.exe" download>KOGG Connect for OBS ↓<small>Windows installer · 0.1.21 preview<br>Includes the KOGG Live dock for OBS 32–33.</small></a>
           <details>
@@ -427,7 +471,7 @@
           </details>
         </div>
         <a href="https://github.com/ukeme02/kogg-presenter/releases/download/android-v0.1.9-preview/kogg-presenter-0.1.9-preview.apk" download>Android app ↓<small>0.1.9 preview · Android 8+ · APK</small></a>
-        <a href="https://github.com/ukeme02/kogg-presenter/releases/download/v201/kogg-presenter-v201-web.zip" download>Presenter web ZIP ↓<small>v201 · for local hosting</small></a>
+        <a href="https://github.com/ukeme02/kogg-presenter/releases/download/v202/kogg-presenter-v202-web.zip" download>Presenter web ZIP ↓<small>v202 · for local hosting</small></a>
         <a href="mobile/">Mobile web app ↗<small>Open in Safari on iPhone and choose Share → Add to Home Screen.</small></a>
         <a href="https://github.com/ukeme02/kogg-presenter/releases">All releases ↗<small>Previous versions, notes and checksums</small></a>
       </nav>
@@ -440,7 +484,7 @@
            <li>Choose <strong>Send room slide</strong> to start, or <strong>Open KOGG Live</strong> to cue the stream separately. <strong>Blank vMix</strong> clears the feed.</li>
           </ol>
         </div>
-        <div class="mobile-downloads"><a class="story-button" href="https://github.com/ukeme02/kogg-presenter/releases/download/desktop-v0.2.21-preview/kogg-presenter-0.2.21-preview-windows-x64-setup.exe" download>Get Windows for vMix ↓</a><small>Preview · test with vMix before a service</small></div>
+        <div class="mobile-downloads"><a class="story-button" href="https://github.com/ukeme02/kogg-presenter/releases/download/desktop-v0.2.22-preview/kogg-presenter-0.2.22-preview-windows-x64-setup.exe" download>Get Windows for vMix ↓</a><small>Preview · test with vMix before a service</small></div>
       </aside>
       <aside class="phone-launch" data-chapter-reveal>
         <div><b>Present or control from your phone</b><p>On Android or iPhone, tap Lyrics → Online to find a song, review the words and edit your copy. Add photos, pair a TV or use Remote to control a computer.</p>
@@ -465,7 +509,7 @@
 
   <footer class="story-footer">
     <div class="story-shell footer-inner">
-      <a class="footer-download" href="https://github.com/ukeme02/kogg-presenter/releases/download/v201/kogg-presenter-v201-web.zip" download>Download web ZIP <span aria-hidden="true">↓</span></a>
+      <a class="footer-download" href="https://github.com/ukeme02/kogg-presenter/releases/download/v202/kogg-presenter-v202-web.zip" download>Download web ZIP <span aria-hidden="true">↓</span></a>
       <nav aria-label="More about KOGG Presenter"><a href="community.html">Community</a><a href="try.html#faq">Help</a><a href="#bible-credits">Bible credits</a><a href="data/hymnary-sources.txt">Hymn credits</a><a href="https://github.com/ukeme02/kogg-presenter">GitHub repository</a></nav>
     </div>
     <details class="story-shell bible-credits" id="bible-credits">

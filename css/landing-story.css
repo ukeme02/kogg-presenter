@@ -747,3 +747,90 @@ body:has(.shot-viewer[open]){overflow:hidden}
  .installer-links svg{display:none}
  .installer-links small{font-size:9.5px}
 }
+
+/* Android launch. Keep both handsets in view as the layout changes. */
+.intro-choices{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
+#android-play{display:flex;align-items:center;gap:7px;min-height:50px;padding:10px 20px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:780;box-shadow:var(--depth);background:var(--pane);border:1px solid var(--edge);border-radius:40px}
+#android-play:is(:hover,:focus-visible){color:var(--blue);background:var(--paper)}
+@media(max-width:580px){
+ .intro-choices{gap:7px}
+ .intro-choices .story-button,#android-play{min-height:45px;font-size:clamp(10px,2.95vw,12px);padding:8px 12px;gap:5px}
+}
+@media(max-width:352px){.intro-choices .story-button,#android-play{padding-inline:9px;font-size:10px}.intro-choices .story-button span{display:none}}
+.android-news,.pocket-kicker,.pocket-actions,#pocket-watch,.film-bar{display:flex;align-items:center}
+.android-news,.pocket-kicker{gap:9px;color:var(--blue);font-weight:810;font-size:clamp(12px,1.1vw,15px)}
+.android-news{display:inline-flex;padding:5px 14px 5px 6px;margin:0 auto 16px;border:1px solid var(--line);border-radius:40px;background:var(--pane);box-shadow:var(--depth);text-decoration:none}
+.android-news strong,.pocket-kicker span{padding:4px 11px;border-radius:30px;background:#144fc6;color:white;font-size:.87em;letter-spacing:.025em}
+.android-news span{font-size:1.25em;line-height:1}
+.installer-links a[href*="android-v"]{background:color-mix(in srgb,var(--blue) 10%,var(--pane));color:var(--blue);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 21%,transparent)}
+.pocket{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr .99fr;align-items:center;column-gap:4%;padding:clamp(38px,5.2vw,72px) clamp(30px,5vw,78px);margin-block:var(--space);border-radius:clamp(26px,3.8vw,54px);border:1px solid var(--edge);background:radial-gradient(ellipse at 76% 60%,#aac4ff 0%,transparent 45%),linear-gradient(116deg,#fff 7%,#edf5ff 49%,#d5eaff 73%,#efe7ff);box-shadow:var(--depth);overflow:clip;scroll-margin-top:32px}
+.dark .pocket{background:radial-gradient(ellipse at 76% 60%,#2653b8,transparent 52%),linear-gradient(120deg,#101a30,#10234c 65%,#212750)}
+.pocket-intro{align-self:end}
+.pocket-intro h2{margin:20px 0 18px;font-size:clamp(42px,5.06vw,69px);line-height:1.02;letter-spacing:-.067em;font-weight:890}
+.pocket-intro em{font-style:normal;color:var(--blue)}
+.pocket-lead,#pocket-copy{font-size:clamp(14px,1.2vw,16px);line-height:1.58;color:var(--muted);text-wrap:pretty}
+.pocket-details{align-self:start;min-width:0}
+#pocket-choices:not([hidden]){display:inline-flex;align-items:center;gap:2px;border-radius:18px;padding:4px;background:color-mix(in srgb,var(--blue) 7%,transparent);border:1px solid var(--line);max-width:100%;margin:22px 0 12px}
+#pocket-choices button{border:0;color:var(--muted);background:none;padding:6px clamp(8px,1.1vw,17px);font-size:clamp(12px,1vw,14px);font-weight:770;min-height:44px;border-radius:14px}
+#pocket-choices button[aria-pressed=true]{color:var(--blue);background:var(--paper);box-shadow:var(--depth)}
+#pocket-choices button:hover{color:var(--blue)}
+#pocket-copy{font-size:clamp(13px,1.05vw,15px);min-height:4.75em;max-width:48ch}
+.pocket-actions{gap:10px 23px;flex-wrap:wrap;margin-top:12px}
+.pocket-actions .story-button,#pocket-watch{font-size:clamp(12px,1.1vw,15px);white-space:nowrap}
+#pocket-watch{gap:7px;text-decoration:none;color:var(--ink);min-height:44px;font-weight:780}
+#pocket-watch:hover{color:var(--blue)}
+#pocket-watch small{color:var(--muted);font-weight:660}
+.pocket-spec{color:var(--muted);font-size:clamp(10px,.9vw,12px);margin-top:13px;line-height:1.75}
+.pocket-spec b{font-weight:500;opacity:.58;margin-inline:6px}
+.pocket-spec a{color:var(--blue);font-weight:790}
+.pocket-art{min-width:0;grid-column:2;grid-row:1/3;position:relative;display:grid;place-items:center}
+.pocket-orbit{position:absolute;inset:0 -18%;z-index:-1;rotate:-28deg;mask-image:radial-gradient(ellipse,black 30%,transparent 72%);background:repeating-radial-gradient(ellipse,transparent 0 20px,#fff9 21px 22px)}
+.dark .pocket-orbit{opacity:.26}
+.pocket-pair{width:min(100%,475px);aspect-ratio:.84;position:relative}
+.pocket-device{position:absolute;padding:1.1%;border-radius:12% / 5.8%;background:#101725;box-shadow:inset 0 0 0 1px #030717,0 0 0 1px #d9ecff,0 0 0 3px #526280,0 2px 0 3px #192340,1px 4px 12px #09266138,10px 28px 38px -13px #0d286977}
+.pocket-device::before{content:'';position:absolute;right:-4px;top:27%;height:10%;width:3px;background:linear-gradient(#6c7a96,#c3cfe3 10%,#556480);border-radius:2px}
+.pocket-device img{width:100%;height:auto;border-radius:10% / 4.5%}
+.pocket-rear{width:45%;right:6%;top:6%;rotate:9deg}
+.pocket-front{width:49%;left:6%;top:7%;rotate:-6deg}
+#pocket-film{padding:0;border:none;background:#09152b;color:white;border-radius:23px;max-height:95dvh;width:min(92vw,460px,calc((95dvh - 96px)*.5625));overflow:auto;box-shadow:0 28px 90px #0006}
+#pocket-film::backdrop{background:#030b1bcc;backdrop-filter:blur(10px)}
+#pocket-film video{display:block;width:100%;height:auto;background:#040d22;aspect-ratio:9/16}
+.film-bar{justify-content:space-between;padding:5px 7px 5px 15px;font-size:13px;gap:4px}
+.film-bar button{background:#ffffff1c;border:0;border-radius:50%;flex:0 0 44px;height:44px;font-size:24px;color:white}
+#pocket-film p{padding:10px;font-size:10px;text-align:center;color:#d6e4fa}
+body:has(#pocket-film[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .pocket-device,.android-news,#pocket-watch svg{transition:transform .55s var(--ease-out)}
+ .android-news:hover{transform:translateY(-3px)}
+ #pocket-watch:hover svg{transform:scale(1.14)}
+ .pocket-art:hover .pocket-front{transform:translate(-1.5%,-1%) scale(1.04)}
+ .pocket-art:hover .pocket-rear{transform:translate(4%,-3%) rotate(2deg)}
+}
+@media(max-width:1000px){
+ .pocket{padding-inline:4%;column-gap:3%;grid-template-columns:1.12fr 1fr}
+ .pocket-actions{gap:6px 14px}
+ .pocket-actions .story-button{padding-inline:16px}
+}
+@media(max-width:830px){
+ .pocket{grid-template-columns:minmax(0,1fr);text-align:center;padding:36px 20px 28px;row-gap:0}
+ .pocket-intro,.pocket-details{max-width:480px;margin:auto}
+ .pocket-intro h2{font-size:clamp(38px,8.7vw,56px);margin:15px 0}
+ .pocket-art{grid-area:2/1/3/2;max-width:340px;width:94%;margin:16px auto 0}
+ .pocket-kicker,.pocket-actions{justify-content:center}
+ .pocket-lead,#pocket-copy{text-wrap:balance}
+ #pocket-copy{margin-inline:auto}
+ .pocket-actions{margin-top:10px}
+ .pocket-spec{margin-top:8px}
+}
+@media(max-width:420px){
+ .pocket{padding-inline:13px}
+ .pocket-kicker,.android-news{font-size:11px;gap:6px}
+ .pocket-lead{font-size:13px}
+ #pocket-choices button{font-size:11px;padding-inline:8px}
+ .pocket-actions{flex-direction:column;gap:4px}
+ .pocket-actions .story-button{width:min(100%,266px);font-size:14px;justify-content:center}
+ #pocket-watch{font-size:13px}
+ .pocket-spec b{display:none}
+ .pocket-spec a{display:block}
+}
+@media(orientation:landscape) and (max-height:540px){#pocket-film{width:auto;max-width:96vw}#pocket-film video{height:92dvh;width:auto}.film-bar{height:0;position:relative;z-index:2;padding:0}.film-bar strong,#pocket-film p{display:none}.film-bar button{position:absolute;top:5px;right:5px;background:#09152bd9}}

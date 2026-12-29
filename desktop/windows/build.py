@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, hashlib, json, re, shutil, struct, subprocess, urllib.request, zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '0.2.21-preview'
+VERSION = '0.2.22-preview'
 ELECTRON = '45.7.0'
 ELECTRON_SHA256 = '911cf1d9f6f0af55971f53a3e316b5c22706eaba6c54095f976446932c3cfd82'
 WORK = ROOT / 'work/desktop-build'
@@ -27,6 +27,7 @@ def worker_paths(group):
 core = worker_paths('ASSETS')
 optional = worker_paths('OPTIONAL_ASSETS')
 extra = {'sw.js', 'remote.html', 'cloud-remote.html', 'tour.html', 'js/cloud-remote.js', 'js/remote.js',
+         'images/landing/android-launch.mp4', 'images/landing/android-launch.vtt', 'images/landing/android-poster.webp',
          'community.html', 'css/community.css', 'js/community-page.js', 'js/vendor/jsqr-LICENSE.txt'}
 names = sorted(core | extra)
 missing = set(names).difference(tracked)

@@ -369,3 +369,67 @@
   search.hidden = false;
   update();
 })();
+
+// Use packaged screenshots. Leave video and subtitle requests until a visitor presses Play.
+(() => {
+ const panel = document.getElementById('android');
+ if (!panel) return;
+ const screen = document.getElementById('pocket-screen');
+ const rear = panel.querySelector('.pocket-rear img');
+ const choices = document.getElementById('pocket-choices');
+ const buttons = [...choices.querySelectorAll('button')];
+ const description = document.getElementById('pocket-copy');
+ const screens = {
+  verse: [screen.alt, description.textContent],
+  edit: ['Editing Amazing Grace while Psalm 23 stays on screen', 'Find saved lyrics offline or search online. Fix a line and save a copy while the current verse stays on screen.'],
+  studio: ['Full Presenter in Local mode with eight decks along the bottom', 'Switch between Scripture, Lyrics, Notes, Slides, Service, Stream, Themes and Tools. Local mode saves work on the phone.']
+ };
+ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+ let sequence = 0;
+ for (const button of buttons) button.addEventListener('click', async () => {
+  const key = button.dataset.screen;
+  const ticket = ++sequence;
+  if (button.getAttribute('aria-pressed') === 'true') return;
+  const image = new Image();
+  image.src = 'images/landing/android-' + key + '.webp';
+  try { await image.decode(); }
+  catch {
+   if (ticket === sequence) description.textContent = 'This screen could not load. Check your connection and try again.';
+   return;
+  }
+  if (ticket !== sequence) return;
+  for (const pick of buttons) pick.setAttribute('aria-pressed', String(button === pick));
+  screen.src = image.src;
+  rear.src = 'images/landing/android-' + (key === 'studio' ? 'verse' : 'studio') + '.webp';
+  [screen.alt, description.textContent] = screens[key];
+  if (!reduced.matches && screen.animate) {
+   screen.animate([{opacity:.35,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:250});
+  }
+ });
+ choices.hidden = false;
+ const film = document.getElementById('pocket-film');
+ const watch = document.getElementById('pocket-watch');
+ const video = film.querySelector('video');
+ const captions = video.querySelector('track');
+ if (!film.showModal || !video.canPlayType('video/mp4')) return;
+ let opener = watch;
+ for (const link of [watch, document.getElementById('android-play')]) link.addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  event.preventDefault();
+  opener = link;
+  film.showModal();
+  if (!video.hasAttribute('src')) {
+   video.poster = 'images/landing/android-poster.webp';
+   captions.src = captions.dataset.url;
+   video.src = watch.href;
+  }
+  video.play().catch(() => { /* Native controls stay available if playback needs a second tap. */ });
+ });
+ film.querySelector('button').addEventListener('click', () => film.close());
+ film.addEventListener('click', event => { if (event.target === film) film.close(); });
+ film.addEventListener('close', () => {
+  video.pause();
+  video.currentTime = 0;
+  opener.focus({preventScroll:true});
+ });
+})();

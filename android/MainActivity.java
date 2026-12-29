@@ -54,6 +54,9 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
    }
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){
     Uri u=req.getUrl();
+    // Only public, read-only data from our production origin may leave the APK.
+    if(!req.isForMainFrame() && "GET".equals(req.getMethod()) &&
+       u.toString().matches("https://kogg-presenter[.]pages[.]dev/(mobile/android|data/(ibibio|hausa|yoruba|igbo|web|asv|darby|bbe|ylt|akjv|lsv|webster|msb|geneva1599|erv))[.]json"))return null;
     if(!internal(u))return missing();
     String name=u.getPath().substring(1);
     if(name.contains("..")||!name.matches("[A-Za-z0-9_./-]+"))return missing();
@@ -86,6 +89,10 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
  }
  private final class Controls {
   @JavascriptInterface public boolean connected(){return audience!=null;}
+  @JavascriptInterface public int releaseCode(){
+   try{return getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}
+   catch(PackageManager.NameNotFoundException ex){return 0;}
+  }
   @JavascriptInterface public void immersive(boolean enter){
    runOnUiThread(()->getWindow().getDecorView().setSystemUiVisibility(enter?View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:View.SYSTEM_UI_FLAG_VISIBLE));
   }

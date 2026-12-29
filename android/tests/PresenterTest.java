@@ -30,12 +30,15 @@ public final class PresenterTest extends Instrumentation {
     private ImageReader sink;
     private String stage="launch";
     private boolean receiverTest;
+    private boolean onlineTest,updateTest;
     private int passed;
     private static final String TARGET="africa.kogg.presenter.mobile";
 
     @Override public void onCreate(Bundle args){
         super.onCreate(args);
         receiverTest=args!=null&&"yes".equals(args.getString("receiver"));
+        onlineTest=args!=null&&"yes".equals(args.getString("online"));
+        updateTest=args!=null&&"yes".equals(args.getString("update"));
         start();
     }
     private void log(String msg){
@@ -179,6 +182,25 @@ public final class PresenterTest extends Instrumentation {
         log("WebView viewport "+eval("innerWidth+'x'+innerHeight"));
         pass("APK library, 66 books, native bridge and viewport");
         if(receiverTest){receiver();return;}
+        if(onlineTest){
+            stage="Online Bible";
+            action("el('query').value='John 3:16';el('edition').value='ibibio';el('edition').dispatchEvent(new Event('change'))");
+            until("el('list').innerText.includes('Abasi')&&!el('edition').disabled");
+            pass("Online Ibibio reference loaded");
+            action("el('query').value='Sia Abasi';el('query').dispatchEvent(new Event('input'))");
+            SystemClock.sleep(400);
+            until("el('list').innerText.includes('John 3:16')");
+            pass("Online Ibibio phrase search");
+            action("el('edition').value='kjv';el('edition').dispatchEvent(new Event('change'))");
+            until("!el('edition').disabled");
+            if(updateTest){
+                stage="Production Android feed";
+                press("checkUpdate");
+                until("el('updateState').innerText.includes('latest Android preview')");
+                pass("Android update feed");
+            }
+            return;
+        }
         stage="offline";
         runOnMainSync(()->{view.getSettings().setBlockNetworkLoads(true);view.setNetworkAvailable(false);view.reload();});
         SystemClock.sleep(1100);

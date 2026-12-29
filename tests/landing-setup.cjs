@@ -63,16 +63,20 @@ test('public Windows downloads match the build versions and the web package matc
  const webZip=root+'download/'+web+'/kogg-presenter-'+web+'-web.zip';
  const android=get('android/AndroidManifest.xml').match(/android:versionName="([^"]+)"/)[1];
  const apk=root+'download/android-v'+android+'/kogg-presenter-'+android+'.apk';
+ const feed=JSON.parse(get('mobile/android.json'));
+ assert.equal(feed.version,android);
+ assert.equal(feed.code,Number(get('android/AndroidManifest.xml').match(/android:versionCode="(\d+)"/)[1]));
  const presenter=root+'download/desktop-v'+desktop+'/kogg-presenter-'+desktop+'-windows-x64-setup.exe';
  const connect=root+'download/kogg-connect-v'+obs+'/kogg-connect-'+obs+'-windows-x64.';
  const setup=get('setup.html'),tour=get('try.html'),landing=get('landing.html');
+ for(const url of [connect+'zip',root.slice(0,-1),webZip,apk,presenter,connect+'exe'])assert.ok(landing.includes('href="'+url+'"'),url);
  for (const page of [setup,landing]) for(const url of [apk,'mobile/','tv.html'])assert.ok(page.includes('href="'+url+'"'),url);
  assert.match(get('mobile/phone.js'),/addr\.href='https:\/\/kogg-presenter\.pages\.dev\/tv'/);
  const navigation=landing.match(/<nav class="story-nav"[\s\S]*?<\/nav>/)[0];
  assert.ok(landing.includes('href="'+webZip+'" download'), 'The direct web package must match the offline release');
  assert.ok(navigation.includes('href="#downloads"'));
  assert.ok(navigation.includes('href="https://github.com/ukeme02/kogg-presenter"'));
- const downloads=landing.match(/<div class="installer-links" id="downloads"[\s\S]*?<\/div>/)[0];
+ const downloads=landing.match(/<nav class="release-list" id="downloads"[\s\S]*?<\/nav>/)[0];
  for(const link of [presenter,connect+'exe'])assert.ok(downloads.includes('href="'+link+'"'),link);
  assert.equal((landing.match(/id="downloads"/g)||[]).length,1);
  for(const link of [presenter,connect+'exe',root+'tag/kogg-connect-v'+obs,root+'tag/'+web]){

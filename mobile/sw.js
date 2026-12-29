@@ -1,5 +1,5 @@
 /* The phone prepares only the two supplied Bibles and hymn book. */
-const CACHE='kogg-mobile-060573cf2670e78e';
+const CACHE='kogg-mobile-0aee0857d3646c68';
 const FILES=['./','./index.html','./phone.webmanifest','./phone.css','./phone.js','./screen.js','./speech.js','./pair.js','./cast.js',
  '../icons/icon-192.png','../icons/icon-512.png','../icons/apple-touch-icon.png','../icons/icon-maskable-512.png',
  '../fonts/NunitoSans-Variable.woff2','../js/scripture-tools.js','../js/cloud-transport.js','../js/supabase-config.js',

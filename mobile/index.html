@@ -52,7 +52,10 @@
   <nav><button data-tab="bible">Scripture</button><button data-tab="hymn">Lyrics</button><button data-tab="slide">Slides</button><button data-tab="queue" id="qTab">Queue</button></nav>
   <div id="lookup" class="row"><input id="query" type="search" inputmode="search" autocomplete="off" placeholder="John 3:16 or a phrase…" aria-label="Find a passage or song">
   <button id="mic" aria-label="Speak a scripture reference"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button></div>
-  <div class="row" id="heading"><button id="back">‹</button><strong id="title">Choose a book</strong><select id="edition" aria-label="Bible translation"><option value="kjv">KJV</option><option value="bsb">BSB</option></select></div>
+  <div class="row" id="heading"><button id="back">‹</button><strong id="title">Choose a book</strong><select id="edition" aria-label="Bible translation">
+   <optgroup label="Available offline"><option value="kjv">KJV</option><option value="bsb">BSB</option></optgroup>
+   <optgroup label="Online · choose to load" id="onlineBibles"></optgroup>
+  </select></div>
   <section id="list"></section>
   <div id="actions"></div>
   <div class="row extra"><button id="undo">Undo</button><button id="settings">Settings</button><button id="quit">Exit mirror</button><button id="cover">Blank</button></div>
@@ -74,6 +77,11 @@
   <button id="disconnect" hidden>Disconnect TV</button>
  </div>
  <div id="preferences">
+  <div id="appUpdates" hidden>
+   <p id="updateState" role="status"></p>
+   <button id="checkUpdate">Check for updates</button>
+   <a id="getUpdate" href="https://kogg-presenter.pages.dev/landing#downloads" hidden>Get Android update ↗</a>
+  </div>
   <label>Slide style<select id="look"><option value="blue">Midnight</option><option value="black">Black</option><option value="paper">Paper</option></select></label>
   <label>Preferred text size<select id="size"><option value="5">Compact</option><option value="6">Standard</option><option value="8">Large</option></select></label>
   <label>Speech language<select id="language"><option value="en-NG">English · Nigeria</option><option value="en-GH">English · Ghana</option><option value="en-ZA">English · South Africa</option><option value="en-US">English · US</option><option value="en-GB">English · UK</option><option value="en-IN">English · India</option></select></label>

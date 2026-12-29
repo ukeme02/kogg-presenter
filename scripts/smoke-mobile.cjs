@@ -69,6 +69,10 @@ const server=http.createServer((req,res)=>{
   }
   await tap('Display');await tap('Start mirror mode');await p.keyboard.press('b');assert.equal(await p.locator('#projection').innerText(),'');await p.keyboard.press('b');
   await p.keyboard.press('Enter');await tap('Exit mirror');
+  // Chromium on Windows cannot resize a fullscreen OS window. The first
+  // pass uses fullscreen. Exercise rotation in the embedded WebView fallback.
+  await p.waitForFunction(()=>!document.fullscreenElement);
+  await p.evaluate(()=>{document.documentElement.requestFullscreen=undefined;});
   await p.setViewportSize({width:760,height:360});await tap('Display');await tap('Start mirror mode');
   const arrow=p.locator('#mirrorArrow'),bar=p.locator('#mirrorBar'),project=p.locator('#projection');
   const shown=async()=>project.innerText();
@@ -110,6 +114,23 @@ const server=http.createServer((req,res)=>{
   await p.mouse.up();await tap('Exit mirror');
   console.log('PASS phone offline relaunch, both Bibles, lyrics, slides, queue, navigation, Blank, voice suggestions, mirror and responsive long text');
   await c.setOffline(false);
+  await tap('Scripture');
+  const priorOutput=await preview();
+  await p.locator('#query').fill('John 3:16');
+  await p.selectOption('#edition','ibibio');
+  await p.locator('#list button').filter({hasText:/Abasi/}).first().waitFor();
+  await p.locator('#query').fill('Sia Abasi');
+  await p.locator('#list button').filter({hasText:/John 3:16/}).waitFor();
+  assert.equal(await preview(),priorOutput);
+  await c.setOffline(true);
+  await p.selectOption('#edition','web');
+  await p.waitForFunction(()=>!document.getElementById('edition').disabled);
+  assert.equal(await p.inputValue('#edition'),'ibibio');
+  assert.equal(await preview(),priorOutput);
+  await p.selectOption('#edition','bsb');
+  await p.waitForFunction(()=>!document.getElementById('edition').disabled);
+  await c.setOffline(false);
+  console.log('PASS online Bible search, private results and offline fallback');
   const tvContext=real?await b.newContext({viewport:{width:1280,height:720}}):c;
   const t=await tvContext.newPage();await t.goto(origin+'/tv.html');
   try{await t.waitForSelector('#qr svg',{timeout:18000});}catch{throw Error(await t.locator('#pairStatus').innerText());}

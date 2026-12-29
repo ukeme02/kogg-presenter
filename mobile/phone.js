@@ -8,6 +8,17 @@
  let timer,wait,tab='bible',pick=[],draft,live,blank=true,mode=false,books,hymns=[],rec,wake,moveTimer,gesture,lastTap=0;
  let queue=read('queue',[]),slides=read('slides',[]),undo=[],activeIndex=-1,selectIndex=-1,edition='',loadId=0;
  const opts=['language','look','size'];
+ const site='https://kogg-presenter.pages.dev';
+ const online={ibibio:'Ibibio',hausa:'Hausa',igbo:'Igbo',yoruba:'Yoruba',web:'WEB',asv:'ASV',darby:'Darby',bbe:'BBE',ylt:'YLT',akjv:'AKJV',lsv:'LSV',webster:'Webster',msb:'MSB',geneva1599:'Geneva 1599',erv:'ERV'};
+ for(const [id,label] of Object.entries(online))$('onlineBibles').append(new Option(label,id));
+ async function fetchData(path,timeout=25000){
+  const ctrl=new AbortController(),id=setTimeout(()=>ctrl.abort(),timeout);
+  try{
+   const res=await fetch((native?site:'/').replace(/\/$/,'')+path,{credentials:'omit',cache:'no-store',redirect:'error',signal:ctrl.signal});
+   if(!res.ok)throw Error();
+   return await res.json();
+  }finally{clearTimeout(id);}
+ }
  const msg=t=>{clearTimeout(timer);$('toast').textContent=t;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3500);};
  const useTab=t=>{tab=t;pick=[];draft=null;query.value='';selectIndex=-1;draw();};
  const frame=()=>!live||blank?null:{text:live.text,label:live.label,look:live.look,size:live.size};
@@ -93,7 +104,7 @@
  }
  function grid(keys,choose,cls){list.className=cls;for(const key of keys)list.append(button(String(key),()=>choose(key)));}
  function library(q){
-  if(!books){list.append(make('p','Opening Bible…'));return;}
+  if(!books||$('edition').disabled){list.append(make('p','Opening Bible…'));return;}
   if(pick.length){
    const [b,c]=pick,book=books[b];
    $('title').textContent=book.name+(c?' '+c+' · Verse':' · Chapter');
@@ -115,13 +126,19 @@
   }
   if(q.length>=3){
    let count=0;
+   const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+   const terms=fold(q).split(' ').filter(Boolean);
+   if(!terms.length){list.append(make('p','Type a book or a few words.'));return;}
    outer:for(const [b,book] of books.entries())for(const [c,ch] of book.chapters.entries())for(const [v,text] of ch.entries()){
-    if(!text.toLowerCase().includes(q.toLowerCase()))continue;
+    const line=fold(text);
+    let pos=0;
+    for(const word of terms){pos=line.indexOf(word,pos);if(pos<0)break;pos+=word.length;}
+    if(pos<0)continue;
     const cue=reading(b,c+1,v+1);item(cue.label,()=>stage(cue),text.slice(0,95));
     if(++count===24)break outer;
    }
   }
-  if(!list.children.length)list.append(make('p','No match. Try a book name or a few words from a verse.'));
+  if(!list.children.length)list.append(make('p','No match in '+(online[edition]||edition.toUpperCase())+'. Try fewer words or choose another Bible above.'));
  }
  function draw(){
   clearTimeout(wait);
@@ -184,14 +201,25 @@
  async function load(){
   const name=$('edition').value,ticket=++loadId;
   $('edition').disabled=true;
+  if(tab==='bible')draw();
   try{
-   const res=await fetch('../data/'+name+'.json');if(!res.ok)throw Error();
-   const data=await res.json();if(!S.bibleData(data))throw Error();
+   const data=online[name]?await fetchData('/data/'+name+'.json'):await (await fetch('../data/'+name+'.json')).json();
+   if(!S.bibleData(data))throw Error();
    if(ticket!==loadId)return;
-   books=data.books;edition=name;save('edition',edition);useTab('bible');preview();
+   books=data.books;edition=name;
+   if(!online[name])save('edition',edition);
+   if(tab==='bible'){pick=[];draft=null;}
+   preview();
   }catch{
-   $('edition').value=edition||'kjv';list.replaceChildren(button('Retry opening Bible',load));msg('Could not load Bible. Reconnect and retry.');
-  }finally{if(ticket===loadId)$('edition').disabled=false;}
+   if(ticket!==loadId)return;
+   $('edition').value=edition||'kjv';
+   msg(online[name]?'Could not open '+online[name]+'. Reconnect or use KJV or BSB offline.':'Could not load Bible. Reconnect and retry.');
+  }finally{
+   if(ticket===loadId){
+    $('edition').disabled=false;
+    if(tab==='bible'){draw();if(!books)list.replaceChildren(button('Retry opening Bible',load));}
+   }
+  }
  }
  function speak(results){
   if(tab!=='bible'||!books||!results?.length)return;
@@ -386,7 +414,28 @@
  }
  $('mirror').onclick=$('connect').onclick=()=>options(false);$('settings').onclick=()=>options(true);
  for(const k of opts){const field=$(k);field.value=read(k,k==='size'?'6':field.value);field.onchange=()=>save(k,field.value);}
- $('edition').value=read('edition','kjv');$('edition').onchange=load;
+ $('edition').value=read('edition','kjv')==='bsb'?'bsb':'kjv';$('edition').onchange=load;
+ if(native?.releaseCode){
+  const check=$('checkUpdate'),state=$('updateState'),link=$('getUpdate');
+  $('appUpdates').hidden=false;
+  check.onclick=async()=>{
+   if(check.disabled)return;
+   check.disabled=true;
+   state.textContent='Checking for updates…';
+   try{
+    const info=await fetchData('/mobile/android.json',8500);
+    if(!Number.isSafeInteger(info.code)||info.code<1||!/^\d+\.\d+\.\d+-preview$/.test(info.version))throw Error();
+    const newer=info.code>native.releaseCode();
+    state.textContent=newer?'Android '+info.version+' is available. Update after the service.':'You have the latest Android preview.';
+    link.hidden=!newer;
+    $('settings').textContent=newer?'Update':'Settings';
+    if(newer&&!live&&!mode)msg('Android update available in Settings.');
+   }catch{state.textContent='Could not check for updates. Reconnect and try again.';}
+   finally{check.disabled=false;}
+  };
+  check.onclick();
+  window.addEventListener('online',()=>{if(!live&&!mode)check.onclick();});
+ }
  $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('blank').onclick=$('cover').onclick=cover;
  $('undo').onclick=()=>{const prior=undo.pop();if(prior)take(prior.live,queue.indexOf(prior.entry),false);};
  $('back').onclick=()=>{if(draft)draft=null;else pick.pop();draw();};

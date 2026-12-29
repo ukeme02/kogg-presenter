@@ -168,7 +168,7 @@ Chrome/Edge shows an "Install app" prompt. That installed web app *is* the Windo
 
 ### 3. Android
 
-Open [Mobile](https://kogg-presenter.pages.dev/mobile/) or download the [Android 8+ preview APK](https://github.com/ukeme02/kogg-presenter/releases/download/android-v0.1.5-preview/kogg-presenter-0.1.5-preview.apk). The APK is a standalone preview distributed through GitHub. The browser app needs one online visit to prepare the offline library.
+Open [Mobile](https://kogg-presenter.pages.dev/mobile/) or download the [Android 8+ preview APK](https://github.com/ukeme02/kogg-presenter/releases/download/android-v0.1.6-preview/kogg-presenter-0.1.6-preview.apk). The APK is a standalone preview distributed through GitHub. The browser app needs one online visit to prepare the offline library.
 
 Mirroring shows the controls when you open them. Swipe to change verses, or tap the edge arrow to change the book, chapter or verse. For private controls, open the [TV display](https://kogg-presenter.pages.dev/tv) on a second device and scan its code. Both devices must stay online.
 

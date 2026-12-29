@@ -74,3 +74,4 @@ dialog h3{margin:24px 0 4px}dialog a{color:var(--blue);overflow-wrap:anywhere}di
 @media(prefers-color-scheme:dark){:root{color:#edf4ff;--white:#14223a;--line:#283c5c;--blue:#8fbaff;--muted:#acc0df;--soft:#203251;background:#071425}body{background:#0b172a}.stage{background:#101d33}}
 @media(hover:hover){button:enabled:hover{filter:brightness(.93)}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+#edition{max-width:46%;min-width:0;padding-inline:8px}#appUpdates{border-bottom:1px solid #849abe44;padding-bottom:12px}#appUpdates a:not([hidden]){display:block;margin-top:12px;font-weight:800}

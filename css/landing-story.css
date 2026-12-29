@@ -718,3 +718,7 @@ body:has(.shot-viewer[open]){overflow:hidden}
   .mobile-downloads a{min-height:48px;text-align:center;display:grid;place-content:center;border:1px solid #829ac766;border-radius:16px}
 }
 .mobile-downloads a.story-button{color:white}
+.release-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:26px;scroll-margin-top:18px}
+.release-list a{border:1px solid #829ac74a;border-radius:20px;background:#789ee810;padding:20px;color:var(--ink);font-weight:800;text-decoration:none;text-align:left;transition:background .2s,border-color .2s}
+.release-list small{display:block;margin-top:7px;font-weight:600;line-height:1.5;color:var(--muted)}
+.release-list a:is(:hover,:focus-visible){border-color:var(--blue);background:#789ee826}

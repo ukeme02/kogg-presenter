@@ -71,7 +71,7 @@
      if(active){
       if(result&&result.id===job.received)result=null;
       if(job.id)lastAction=Date.now();
-      delay=Date.now()-lastAction<10000?145:250;
+      delay=Date.now()-lastAction<10000?145:360;
       desk=desk||await getDesk();
       if(!current())return;
       if(/^[0-9a-f]{32}$/.test(job.id)){

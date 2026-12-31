@@ -382,7 +382,7 @@
  const screens = {
   verse: [screen.alt, description.textContent],
   edit: ['Editing Amazing Grace while Psalm 23 stays on screen', 'Find saved lyrics offline or search online. Fix a line and save a copy while the current verse stays on screen.'],
-  studio: ['Full Presenter in Local mode with eight decks along the bottom', 'Switch between Scripture, Lyrics, Notes, Slides, Service, Stream, Themes and Tools. Local mode saves work on the phone.']
+  studio: ['Full Presenter in Local mode with eight decks along the bottom', 'Swipe along the decks or tap the grid to see all eight. Use More for display controls and support. Local mode saves work on the phone.']
  };
  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
  let sequence = 0;

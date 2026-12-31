@@ -103,6 +103,8 @@ applyEmphasisColor();
 
 const $ = id => document.getElementById(id);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const operatorRun=uid();
+let cueSequence=0;
 
 /* ---------- image assets (IndexedDB, inline fallback) ---------- */
 /* Anything bigger than ~160KB is stored in IndexedDB (js/idb.js) so it never
@@ -182,6 +184,7 @@ function pushLive(patch = {}, checkedMedia = null) {
   if (patch.slides !== undefined) {live.notesKey=patch.notesKey||null;live.serviceFrames=patch.serviceFrames||null;}
   if(patch.slides!==undefined||patch.index!==undefined)live.textHighlight=null;
   if (patch.slides !== undefined) { live.strongsShowing = false; live.strongsCard = null; live.highlight = null; }   // new content → word card and highlight close
+  live.delivery={run:operatorRun,sequence:++cueSequence};
   LS.set(K.live, live);
   if (channel) channel.postMessage(live);
   window.KOGGRelay?.publish(live, themes, LS.get(K.settings, {}));
@@ -3518,6 +3521,81 @@ if(isPhoneConsole()){
  refreshPhoneBar();
  window.koggPhoneStep=direction=>direction===1?next():prev();
 }
+// Move the original controls so shortcuts, update prompts and device
+// pairing still share one set of listeners across rotations.
+function compactOperator(){
+ if(!window.matchMedia||!document.querySelector('header.topbar'))return;
+ const phone=isPhoneConsole(),header=document.querySelector('header.topbar'),nav=document.querySelector('nav.tabs');
+ const size=window.matchMedia('(max-width:760px), (max-height:470px) and (max-width:950px)');
+ const menu=document.createElement('div'),more=document.createElement('button');
+ menu.id='compactMenu';menu.hidden=true;menu.setAttribute('role','group');menu.setAttribute('aria-label','Presentation controls');
+ more.type='button';more.id='compactMore';more.className='ctrl';more.textContent='More';
+ more.setAttribute('aria-controls',menu.id);more.setAttribute('aria-expanded','false');
+ const setMenu=open=>{
+  menu.hidden=!open;more.setAttribute('aria-expanded',String(open));more.textContent=open?'Close':'More';
+  if(!open&&!$('screenPicker').hidden&&menu.contains($('btnScreens')))closeScreenPicker();
+ };
+ const grid=document.createElement('button');
+ grid.id='deckGrid';grid.type='button';grid.setAttribute('aria-label','Show all decks');
+ grid.title='All decks';grid.setAttribute('aria-expanded','false');
+ grid.innerHTML='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">'+
+  [2,11].flatMap(x=>[2,11].map(y=>'<rect x="'+x+'" y="'+y+'" width="6.5" height="6.5" rx="1.5"/>')).join('')+'</svg>';
+ const placeTab=()=>{
+  const t=nav.querySelector('.tab.active');
+  if(!t||!grid.isConnected||nav.classList.contains('deck-expanded'))return;
+  const right=grid.getBoundingClientRect().left,left=nav.getBoundingClientRect().left;
+  const r=t.getBoundingClientRect();
+  if(r.right>right-4)nav.scrollLeft+=r.right-right+8;
+  else if(r.left<left+4)nav.scrollLeft+=r.left-left-8;
+ };
+ const expand=open=>{
+  nav.classList.toggle('deck-expanded',open);
+  grid.setAttribute('aria-expanded',String(open));grid.setAttribute('aria-label',open?'Collapse decks':'Show all decks');
+  if(!open)requestAnimationFrame(placeTab);
+ };
+ grid.onclick=()=>expand(!nav.classList.contains('deck-expanded'));
+ nav.addEventListener('click',e=>{if(grid.isConnected&&e.target.closest('.tab'))expand(false);});
+ const moved=new Map(),search=$('quickGo'),placeholder=search.placeholder;
+ function move(el,container){
+  if(!el||moved.has(el))return;
+  const marker=document.createComment('toolbar');
+  el.before(marker);moved.set(el,marker);container.append(el);
+ }
+ const sync=()=>{
+  const compact=phone||size.matches;
+  if(compact===grid.isConnected)return;
+  expand(false);
+  if(!compact){
+   setMenu(false);
+   for(const [el,marker] of moved)marker.replaceWith(el);
+   moved.clear();grid.remove();menu.remove();more.remove();
+   search.placeholder=placeholder;header.classList.remove('compact-bar');
+   nav.classList.remove('deck-strip');nav.scrollLeft=0;return;
+  }
+  nav.classList.add('deck-strip');nav.append(grid);
+  if(phone)return;
+  header.classList.add('compact-bar');
+  search.placeholder='Find…';
+  move($('btnBlank'),header);move($('btnOpenDisplay'),header);
+  header.append(more,menu);
+  for(const id of ['btnConnectPhone','btnDisplayLayout','btnAppUpdate','btnScreens','projectorControls','screenPicker','btnFloatEditToggle','btnLogo','modeChip','btnRestartBase','btnSupport','btnAbout','studioTheme'])move($(id),menu);
+  move(document.querySelector('.community-nav-link'),menu);
+  move($('outputStatus'),header);
+ };
+ more.onclick=()=>setMenu(menu.hidden);
+ document.addEventListener('click',e=>{
+  if(menu.hidden||more.contains(e.target))return;
+  if(!e.target.closest('#btnScreens,#screenPicker,#studioTheme,#projectorControls'))setMenu(false);
+ });
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+  if(!menu.hidden&&$('screenPicker').hidden){e.preventDefault();setMenu(false);more.focus();}
+  else if(nav.classList.contains('deck-expanded')){e.preventDefault();expand(false);grid.focus();}
+ },true);
+ size.addEventListener?.('change',sync);sync();
+ window.addEventListener('resize',()=>{if(grid.isConnected)requestAnimationFrame(placeTab);});
+}
+compactOperator();
 let projectorState = null;
 function projectorMode() {
   if (!nativeProjector || !projectorState) return '';
@@ -3954,14 +4032,32 @@ function spokenInput(query){
 // These substitutions are suggestions only. Never use a near match to
 // trigger a command, start a song, or put an unconfirmed verse on air.
 function voiceSuggestion(raw){
-  const words=String(raw).toLowerCase().replace(/\b(?:versus|verse is|vase)\b/g,'verse')
+  // Normalise only reference-shaped phrases. The original transcript stays
+  // available for review and commands never run on the corrected words.
+  const words=String(raw).normalize('NFKC').toLowerCase().replace(/[’]/g,"'").replace(/[,!?;]+/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/^(?:please |now )?(?:let(?:'s| us) |can (?:we|you) |could you )?(?:open|turn|go|take us|read|look|show)(?: (?:our|your|the) bibles?)?(?: to| at| from| up)?\s+/,'')
+    .replace(/^(?:the )?(?:book|gospel|epistle) (?:of|according to)\s+/,'')
+    .replace(/\b(?:versus|verses|verse is|vase|ver is|verse)\b/g,'verse')
+    .replace(/\b(?:chapter|verse)\s+(?:number|no\.)\s+/g,m=>m.split(' ')[0]+' ')
+    .replace(/\b(?:beginning (?:at|from)|starting (?:at|from)|from|and)\s+(?=verse\b)/g,'')
+    .replace(/\b(?:through|to|thru|up to)\s+verse\b/g,'through')
+    .replace(/\b(?:chapter chapter|verse verse)\b/g,m=>m.split(' ')[0])
     .replace(/\b(?:chapta|chaptah|charter)\b/g,'chapter')
+    .replace(/^(fast|fest|fist|first|second|third)\s+(?=(?:john|peter|timothy|samuel|kings|chronicles|corinthians|thessalonians)\b)/,(_,n)=>({fast:1,fest:1,fist:1,first:1,second:2,third:3})[n]+' ')
+    .replace(/^(?:some|sum|sarm|salm|psams)\s+(?=chapter\b|\d)/,'psalms ')
+    .replace(/^(?:johns|jon|joan|jawn)\s+(?=chapter\b|\d)/,'john ')
+    .replace(/^(?:roman|romance|romans')\s+(?=chapter\b|\d)/,'romans ')
+    .replace(/^(?:matthews|mathew|matthew's)\s+(?=chapter\b|\d)/,'matthew ')
     .replace(/\b(?:sam|sams|salms|psalm's)\b(?=\s+(?:chapter|\d|[a-z]+))/,'psalms')
     .replace(/\b(?:axe|ax|acts of the apostles)\b/,'acts')
     .replace(/\b(?:revelations)\b/,'revelation')
-    .replace(/\b(chapter|verse)\s+(tree|free|won|for|fore|too|to|ate|sex)\b/g,
-      (_,part,n)=>part+' '+({tree:3,free:3,won:1,for:4,fore:4,too:2,to:2,ate:8,sex:6})[n]);
+    .replace(/\b(chapter|verse|through)\s+(tree|free|won|for|fore|too|to|ate|sex|sicks|tin|fife|six teen|four teen)\b/g,
+      (_,part,n)=>part+' '+({tree:3,free:3,won:1,for:4,fore:4,too:2,to:2,ate:8,sex:6,sicks:6,tin:10,fife:5,'six teen':16,'four teen':14})[n]);
   return spokenInput(words);
+}
+function exactSpokenBook(name,book){
+  const key=normKey(name);
+  return !!key&&[book.name,book.localName,book.standard].some(n=>n&&(normKey(n)===key||key==='psalm'&&normKey(n)==='psalms'));
 }
 function voiceMatches(raw,others=[]){
   const matches=new Map();
@@ -3974,7 +4070,7 @@ function voiceMatches(raw,others=[]){
       const ref=parseQuickRef(candidate);
       if(!ref)continue;
       const label=refOf(ref);
-      if(!matches.has(label))matches.set(label,{ref,label,primary:index===0&&candidate===text});
+      if(!matches.has(label))matches.set(label,{ref,label,primary:index===0&&candidate===text&&exactSpokenBook(parts.name,bible.books[ref.bookIdx])&&(!parts.end||parts.end>=parts.verse)});
       break;
     }
   }
@@ -4003,11 +4099,11 @@ function reviewVoice(matches){
   dismiss.type='button';dismiss.textContent='Cancel';dismiss.addEventListener('click',clearVoiceChoices);
   box.appendChild(dismiss);box.hidden=false;
 }
-function handleSpeech(kind,raw,others=[]){
+function handleSpeech(kind,raw,others=[],uncertain=false){
   if(kind==='search'){$('bibleSearch').value=raw.trim();renderBibleSearch();return;}
   clearVoiceChoices();
   const text=spokenInput(raw),matches=voiceMatches(raw,others);
-  if(kind==='control'&&!matches[0]?.primary&&!/\b(?:chapter|verse|versus)\b/i.test(raw)){
+  if(kind==='control'&&!matches.length&&!/\b(?:chapter|verse|versus)\b/i.test(raw)){
     processVoice(raw);return;
   }
   if(kind==='jump'||matches.length){
@@ -4015,7 +4111,7 @@ function handleSpeech(kind,raw,others=[]){
     renderBookChips(text);renderBookGhost();
   }
   if(matches.length){
-    if(matches.length>1||!matches[0].primary||$('speechReview').checked)return reviewVoice(matches);
+    if(uncertain||matches.length>1||!matches[0].primary||$('speechReview').checked)return reviewVoice(matches);
     goLiveScripture(matches[0].ref);
     if(kind==='control')voiceShow(matches[0].label);
     return;
@@ -4039,7 +4135,11 @@ function processVoice(raw) {
   const input=spokenInput(said), parts=window.KOGGScripture.referenceParts(input);
   if(bible&&parts?.chapter&&parts.verse){
     const ref=parseQuickRef(input);
-    if(ref){goLiveScripture(ref);voiceShow(refOf(ref));return;}
+    if(ref){
+      if(!exactSpokenBook(parts.name,bible.books[ref.bookIdx])||$('speechReview').checked||parts.end&&parts.end<parts.verse)
+        return reviewVoice([{ref,label:refOf(ref)}]);
+      goLiveScripture(ref);voiceShow(refOf(ref));return;
+    }
   }
   // Conversation and fragments of titles must not launch a song.
   const title=said.replace(/^(?:show|present|play) (?:song )?/,'');
@@ -4062,7 +4162,10 @@ function createMicrophoneController(Recognition,handlers){
      const result=e.results[i];
      if(result.isFinal===false||!result[0]?.transcript?.trim())continue;
      const [first,...others]=Array.from(result).slice(0,4).map(x=>x.transcript?.trim()).filter(Boolean);
-     if(others.length)handlers.result(kind,first,others);
+     const confidence=result[0].confidence;
+     // Some engines report 0 when no confidence score is available.
+     if(kind!=='search'&&confidence>0&&confidence<0.75)handlers.result(kind,first,others,true);
+     else if(others.length)handlers.result(kind,first,others);
      else handlers.result(kind,first);
    }
  };

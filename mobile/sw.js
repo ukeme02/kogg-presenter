@@ -1,5 +1,5 @@
 /* The phone preloads KJV, BSB and hymns. User-selected editions use the shared offline library. */
-const CACHE='kogg-mobile-ca515e3d6b3616dc';
+const CACHE='kogg-mobile-8d6e89d86cf38c1a';
 const FILES=['../js/release-check.js','../js/offline-editions.js','../js/offline-bibles.js','../css/offline-bibles.css','../js/bible-downloads.js','./','./index.html','./phone.webmanifest','./phone.css','./phone.js','./screen.js','./speech.js','./pair.js','./cast.js','./companion.js',
  '../cloud-remote.html','../css/remote.css','../js/cloud-remote-session.js','../js/remote-workspace.js','../js/remote-tools.js','../js/cloud-remote.js','../js/vendor/jsqr.js',
  '../icons/icon-192.png','../icons/icon-512.png','../icons/apple-touch-icon.png','../icons/icon-maskable-512.png',

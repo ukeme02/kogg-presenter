@@ -48,3 +48,19 @@ test('OBS deck preview stays off air and slow media cannot overtake Blank',async
  await assert.rejects(send('take',{index:0,token:'stale'}),/Preview/);
  await assert.rejects(send('unknown'),/select a cue/);
 });
+test('OBS spoken cues require review for a correction or operator opt-in',async()=>{
+ const {button,context,send}=setup();
+ context.window.KOGGRemoteOperator.prepareChapter=async()=>{};
+ Object.assign(context,{
+  bible:{books:[{}]},validScriptureRef:()=>true,scriptureToSlides:()=>[{text:'Reading'}],
+  refOf:()=> 'John 3:16',translationName:()=> 'KJV',
+  voiceMatches:q=>q==='unrelated'?[]:[{primary:q==='John 3:16',ref:{bookIdx:0,ch:3,vFrom:16,vTo:16}}]
+ });
+ const voice=query=>send('verse',{spoken:true,edition:'test',query});
+ assert.equal((await voice('John 3:16')).review,false);
+ assert.equal((await voice('Jon chapter tree verse sixteen')).review,true);
+ button.checked=true;
+ assert.equal((await voice('John 3:16')).review,true);
+ await assert.rejects(voice('unrelated'),/Say a book/);
+ assert.equal(context.live.title,'Room');
+});

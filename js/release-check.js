@@ -1,7 +1,7 @@
 /* The mirror returns version numbers only. Keep destinations in the app. */
 (function () {
   'use strict';
-  const build = 207;
+  const build = 208;
   const main = 'https://kogg-presenter.pages.dev';
   const backup = 'https://raw.githubusercontent.com/ukeme02/kogg-presenter/update-feeds/';
   const releases = 'https://github.com/ukeme02/kogg-presenter/releases';

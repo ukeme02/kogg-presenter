@@ -98,6 +98,9 @@ const server=http.createServer((req,res)=>{
   await tap('Undo');assert.match(await preview(),/grace/i);
   await tap('Next');assert.match(await preview(),/8:28/,'Next after Undo must follow the revised queue');
   await tap('Scripture');await p.evaluate(()=>window.koggSpeech(['John chapter tree verse sixteen']));
+  await p.evaluate(()=>window.koggSpeech(['No matching passage here']));
+  assert.equal(await p.getByRole('button',{name:'Go live',exact:true}).count(),0,'A failed retry must clear the old voice draft');
+  await p.evaluate(()=>window.koggSpeech(['Turn your Bibles to the book of John chapter tree verse six teen']));
   assert.match(await preview(),/8:28/,'Voice correction must only stage a verse');
   await tap('Go live');assert.match(await preview(),/3:16/);
   await p.evaluate(()=>window.koggSpeech(['Romans eight twenty eight','John three seventeen']));

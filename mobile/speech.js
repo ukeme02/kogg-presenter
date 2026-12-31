@@ -48,12 +48,30 @@ function spokenInput(query){
 // These substitutions are suggestions only. Never use a near match to
 // trigger a command, start a song, or put an unconfirmed verse on air.
 function voiceSuggestion(raw){
-  const words=String(raw).toLowerCase().replace(/\b(?:versus|verse is|vase)\b/g,'verse')
+  // Normalise only reference-shaped phrases. The original transcript stays
+  // available for review and commands never run on the corrected words.
+  const words=String(raw).normalize('NFKC').toLowerCase().replace(/[’]/g,"'").replace(/[,!?;]+/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/^(?:please |now )?(?:let(?:'s| us) |can (?:we|you) |could you )?(?:open|turn|go|take us|read|look|show)(?: (?:our|your|the) bibles?)?(?: to| at| from| up)?\s+/,'')
+    .replace(/^(?:the )?(?:book|gospel|epistle) (?:of|according to)\s+/,'')
+    .replace(/\b(?:versus|verses|verse is|vase|ver is|verse)\b/g,'verse')
+    .replace(/\b(?:chapter|verse)\s+(?:number|no\.)\s+/g,m=>m.split(' ')[0]+' ')
+    .replace(/\b(?:beginning (?:at|from)|starting (?:at|from)|from|and)\s+(?=verse\b)/g,'')
+    .replace(/\b(?:through|to|thru|up to)\s+verse\b/g,'through')
+    .replace(/\b(?:chapter chapter|verse verse)\b/g,m=>m.split(' ')[0])
     .replace(/\b(?:chapta|chaptah|charter)\b/g,'chapter')
+    .replace(/^(fast|fest|fist|first|second|third)\s+(?=(?:john|peter|timothy|samuel|kings|chronicles|corinthians|thessalonians)\b)/,(_,n)=>({fast:1,fest:1,fist:1,first:1,second:2,third:3})[n]+' ')
+    .replace(/^(?:some|sum|sarm|salm|psams)\s+(?=chapter\b|\d)/,'psalms ')
+    .replace(/^(?:johns|jon|joan|jawn)\s+(?=chapter\b|\d)/,'john ')
+    .replace(/^(?:roman|romance|romans')\s+(?=chapter\b|\d)/,'romans ')
+    .replace(/^(?:matthews|mathew|matthew's)\s+(?=chapter\b|\d)/,'matthew ')
     .replace(/\b(?:sam|sams|salms|psalm's)\b(?=\s+(?:chapter|\d|[a-z]+))/,'psalms')
     .replace(/\b(?:axe|ax|acts of the apostles)\b/,'acts')
     .replace(/\b(?:revelations)\b/,'revelation')
-    .replace(/\b(chapter|verse)\s+(tree|free|won|for|fore|too|to|ate|sex)\b/g,
-      (_,part,n)=>part+' '+({tree:3,free:3,won:1,for:4,fore:4,too:2,to:2,ate:8,sex:6})[n]);
+    .replace(/\b(chapter|verse|through)\s+(tree|free|won|for|fore|too|to|ate|sex|sicks|tin|fife|six teen|four teen)\b/g,
+      (_,part,n)=>part+' '+({tree:3,free:3,won:1,for:4,fore:4,too:2,to:2,ate:8,sex:6,sicks:6,tin:10,fife:5,'six teen':16,'four teen':14})[n]);
   return spokenInput(words);
+}
+function exactSpokenBook(name,book){
+  const key=normKey(name);
+  return !!key&&[book.name,book.localName,book.standard].some(n=>n&&(normKey(n)===key||key==='psalm'&&normKey(n)==='psalms'));
 }

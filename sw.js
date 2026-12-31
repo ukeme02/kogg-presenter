@@ -1,5 +1,5 @@
 /* KOGG Presenter — lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v207';
+const CACHE = 'kogg-presenter-v208';
 const ASSETS = [
   './js/release-check.js', './js/offline-editions.js', './js/offline-bibles.js', './css/offline-bibles.css',
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
@@ -24,7 +24,7 @@ const OPTIONAL_ASSETS = [
 ];
 // BEGIN ASSET HASHES
 const ASSET_HASHES = {
-  "./js/release-check.js": "430e2ac6f0e1948c8bc02c49e3e600fa0c58cafee5fb49a1e4f411fa17a4db28",
+  "./js/release-check.js": "0638b9cd33a3cd9311c4e63aa1ea74f6f2e46df4b92db167cc89bee585caa3bd",
   "./js/offline-editions.js": "82dee199672aa106b6752a07a3a464b823820b40ddc5a06f5204ec826fe2d22c",
   "./js/offline-bibles.js": "2ea4a7964f4a05246b2797cfccba6d3749d487975e9275d10fa3403b00e830e8",
   "./css/offline-bibles.css": "de4d68cbc9d2aa8d9abf32c0d79442266352db06642e0774ebc04905ebbaaa3e",
@@ -51,8 +51,8 @@ const ASSET_HASHES = {
   "./": "aa472393b5cb4ac6ec55a1066d707999b46a9be0efecb27c9a83bc9dc34eadc4",
   "./index.html": "aa472393b5cb4ac6ec55a1066d707999b46a9be0efecb27c9a83bc9dc34eadc4",
   "./display.html": "ed508f7d2cc51a3bc31f2202d5c5fd650662e236c487ef5b5188642940ce65df",
-  "./landing.html": "72015d654431d0b40f5b9b7cd45d1c4e3e74238a8c9d47676a3f310f0eb0fddc",
-  "./setup.html": "e648cc9c7105d58739fbbb71cee573561ccd249c0744c1d5d9244a31023bdf1f",
+  "./landing.html": "641231bd4f0ed67068663ff14453a89a423310108b2817736827bc45a81b4f26",
+  "./setup.html": "a8105676d5184bd4710562d496222be4326784ab8adaeccd19a1186b73512781",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
@@ -67,15 +67,15 @@ const ASSET_HASHES = {
   "./icons/kogg-wordmark.svg": "783e193881395f9c39477d864d60e66870bdab8898cc88c218972af690dde29a",
   "./icons/kogg-media.webp": "d984963b8679d789f8bc0e08be3071f455810c73ad007eba94c1d8ee9a69e3fd",
   "./css/app.css": "8a4d866acedef434b9301f064d6a7700d1594917ccb26f6a26f47bef8c169f74",
-  "./css/studio.css": "ae8215c612aa4ac9d9ab2399b49a4bc696850ed586135467d47b043a3f454bfa",
+  "./css/studio.css": "f07707fdc7820d91c40cb864f9d132e2c1f3de1a08457ee6b2d73a173eb4521e",
   "./css/display.css": "5284df4a1eb8f222ced3fe226b3a3dfb533f16fc25a6ad701cc6d8422f7b38c5",
   "./css/name-tags.css": "8831839fb28246661225ae74bc6e1f8b624c7b483d2cd464814183d837cc0542",
-  "./js/app.js": "27a6b7bde242a780f86b25f7721d8f9c6ea5acf588bcb6b1c607991a2c1f9fe4",
+  "./js/app.js": "b577c6967877574366f993a03ec681338b38f4e96697e0bca7fe80dd0190dcba",
   "./js/theme-studio.js": "e556168c0c7f4052aa298cbb32126ef243fb229bbaa6a616ad2ef186a1a8471c",
-  "./js/display.js": "70fd8e71d4a9bafa7313a2a09afca13e70ce1808482ead3fb979ddf64b3ec4d1",
-  "./try.html": "ca0f44c3c7aa70a7afd5f5bcf3ec060a79ec81af09464552e2d341e9c7e14668",
+  "./js/display.js": "ba6eabd9ad9b130287639bbb1ee08ae827549fdd8f6f63dff6b399196a399991",
+  "./try.html": "113f878eaa8ebdd875a2b177f5403abd71a7cf6c2ad67c99f3d82d2bf99c4594",
   "./css/landing-story.css": "c5dcb60e68fedb782946b27aeb7232bdd9dcf8f284812dfc3576cc8873abb05e",
-  "./js/landing-story.js": "1178b744e06c2b1aa8b8aa9e2ed418861f3301cdb5f9c27d311854e51f506d51",
+  "./js/landing-story.js": "7594af6838ec0bbedb8de9756fe67d06bddade9ad91c0f89fb25bb482a88fa30",
   "./css/website-appearance.css": "6c03b376db121f30c64f4be5b8b3552bde4b7f7d3cf414a87c804492dac55783",
   "./js/website-appearance.js": "b5072d7d34bf0839e03154832304f18c6a2e2f4ae7ab6e13fbf57211d2f9ca8d",
   "./images/landing/sanctuary-evening-768.webp": "8de50e458ea5ac0151ea387c8dcbf4b1d478ed7d1a94042ec779232c3d6d91f1",
@@ -92,8 +92,8 @@ const ASSET_HASHES = {
   "./js/sync.js": "7b1f5b7111e1c39622a71c29b46f6d90be1cddc08fa16b1060c38d977a2f96f9",
   "./js/library.js": "d4ce4645128a95cabee783b6675f29d7181d3ff67f15aa2e93e5a750ba0372fb",
   "./js/relay.js": "763910ad37365f2db24a0fb11765db5bf218cbf7dedde39d5b27cc87a41c2cfb",
-  "./js/obs-connect.js": "cb747e5c4504f2fb47ff42d7081ffc6a22119c89eb66a2793ba2d71c84135663",
-  "./js/obs-desk.js": "5803d5d9e81df5bbb973bdcde58863688b523cde26720adba54fb966b6af849b",
+  "./js/obs-connect.js": "b63d6201962491e01c4cce86c864a643a7a1c6db6b6fb286b56cc9eb2c4c9470",
+  "./js/obs-desk.js": "6a5fd2e0a9e077b92c680d2dc7bb86e8bff0f5a784010015f17a6d9498b945f6",
   "./js/obs-receiver.js": "6c4d576e428887498b74e1d18e8b212e9233cfa2388f826823e5d4c0a327422b",
   "./js/offline.js": "ed9a8da0e307a417e04e5e5892f47f058f90349e8f047e6241bca73a798fa390",
   "./js/scripture-tools.js": "fdbb160108a0dd53c2615971e920d925aa119eb6563ad409db420416641722f2",

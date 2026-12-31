@@ -420,15 +420,27 @@ setInterval(() => {
 }, 500);
 
 /* sync */
+// Storage events and BroadcastChannel race. Accept the first copy, and
+// never let a slower copy replace a newer slide or undo Blank.
+const deliveries=new Map();
+function receiveCue(state){
+  const d=state?.delivery;
+  if(typeof d?.run==='string'&&Number.isSafeInteger(d.sequence)){
+    if((deliveries.get(d.run)||0)>=d.sequence)return;
+    if(deliveries.size>=16&&!deliveries.has(d.run))deliveries.delete(deliveries.keys().next().value);
+    deliveries.set(d.run,d.sequence);
+  }
+  render(state);
+}
 const channel = (!EMBEDDED && 'BroadcastChannel' in window) ? new BroadcastChannel('kogg-presenter') : null;
 if (channel) {
   channel.onmessage = e => {
     if(e.data?.type==='themes-update'){if(Array.isArray(e.data.themes)&&e.data.themes.length){publishedThemes=e.data.themes;render(getLive());}return;}
     if (e.data && e.data.type) return;   // messages from other displays, not state
-    render(e.data);
+    receiveCue(e.data);
   };
 }
-window.addEventListener('storage', e => {if(EMBEDDED)return;if(e.key==='cp_themes'){try{const value=JSON.parse(e.newValue);if(Array.isArray(value)&&value.length)publishedThemes=value;}catch{}}if(e.key==='cp_live'||e.key==='cp_themes')render(getLive());});
+window.addEventListener('storage', e => {if(EMBEDDED)return;if(e.key==='cp_themes'){try{const value=JSON.parse(e.newValue);if(Array.isArray(value)&&value.length)publishedThemes=value;}catch{}}if(e.key==='cp_live')receiveCue(getLive());else if(e.key==='cp_themes')render(getLive());});
 
 // The operator owns popup placement. A standalone output can manage itself.
 let duplicateOutput = false;

@@ -154,6 +154,12 @@
   if(a==='search')return remote.execute('bible-find',String(v).slice(0,100),0,here);
   if(a==='verse'){
    const q=String(v.query||'').trim();
+   if(v.spoken&&q){
+    const [match]=voiceMatches(q);
+    if(!match)throw Error('Say a book, chapter and verse, or type the reference.');
+    const data=await preview(await scripture(match.ref,v.edition,here),here);
+    return {...data,review:!match.primary||$('speechReview').checked===true};
+   }
    const parsed=[q,spokenInput(q)].find(x=>window.KOGGScripture.referenceParts(x)?.verse&&parseQuickRef(x));
    return preview(await scripture(q?parsed&&parseQuickRef(parsed):v.r,v.edition,here),here);
   }

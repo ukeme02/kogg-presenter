@@ -148,7 +148,18 @@ async function checkLayouts(browser, origin) {
     assert.ok(await page.evaluate(()=>!!bible));
     for (const width of [320,390,768,1280]) {
       await page.setViewportSize({width,height:800});
-      await assertFit('.quick-actions .ctrl, .brand .mode-chip, .tabs .tab');
+      if(width<=760){
+        await page.locator('#compactMore').waitFor();
+        await assertFit('#quickGo, #btnBlank, #btnOpenDisplay, #compactMore');
+        assert.ok(await page.locator('.topbar').evaluate(el=>el.offsetHeight<80));
+        await page.click('#compactMore');
+        await assertFit('#compactMenu > button:not([hidden]), #compactMenu > a');
+        await page.keyboard.press('Escape');
+        assert.ok(await page.locator('#compactMenu').isHidden());
+        await page.click('#deckGrid');
+        await assertFit('.tabs .tab');
+        assert.equal(await page.locator('.tabs .tab:visible').count(),8);
+      }else await assertFit('.quick-actions .ctrl, .brand .mode-chip, .tabs .tab');
       await page.locator('[data-tab=tools]').click();
       await assertFit('[data-tools-page]');
       await page.locator('[data-tab=themes]').click();

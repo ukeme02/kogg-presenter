@@ -1024,3 +1024,46 @@ test('shortcut choices are independent of the full picker, preserve live output 
  click('editShortcuts');click('defaultShortcuts');click('applyShortcuts');assert.match(row.innerHTML,/data\/bsb.json/);
  assert.equal(storage.has('cp_bible_shortcuts'),false);
 });
+test('accent and partial book suggestions always wait for an explicit choice',async()=>{
+ const {context,storage,elements}=boot();await new Promise(r=>setImmediate(r));
+ const before=storage.get('cp_live');
+ const cases=[
+  ['Please turn your Bibles to the book of John, chapter tree, verse number sixteen','John 3:16'],
+  ['some chapter twenty three verse won','Psalms 23:1'],
+  ['romance chapter ate versus twenty eight','Romans 8:28'],
+  ['First Corinthians chapter thirteen from verse four to verse eight','1 Corinthians 13:4-8'],
+  ['jon chapter tree verse six teen','John 3:16'],
+  ['fast John chapter won verse nine','1 John 1:9'],
+  ['Joh three sixteen','John 3:16'],
+  ['John chapter chapter three verse verse sixteen','John 3:16']
+ ];
+ for(const [phrase,label] of cases){
+  vm.runInContext('handleSpeech("control",'+JSON.stringify(phrase)+')',context);
+  assert.equal(storage.get('cp_live'),before,phrase);
+  const box=elements.get('voiceChoices');
+  assert.equal(box.hidden,false,phrase);
+  assert.equal(box.children[1].textContent,'Go live · '+label,phrase);
+  box.children.at(-1).click();
+ }
+ for(const phrase of ['next speaker please','go on to the next verse','some chapter two verse ninety nine','blank canvas','show john zero verse one']){
+  vm.runInContext('handleSpeech("control",'+JSON.stringify(phrase)+')',context);
+  assert.equal(storage.get('cp_live'),before,phrase);
+ }
+});
+test('voice alternatives for a paired phone remain private until confirmed',async()=>{
+ const {context,storage}=boot();await new Promise(r=>setImmediate(r));
+ const before=storage.get('cp_live');
+ vm.runInContext(fs.readFileSync('js/remote-operator.js','utf8'),context);
+ const response=await vm.runInContext('window.KOGGRemoteOperator.execute("quick-speech",["romance chapter ate versus twenty eight","john chapter tree verse sixteen"])',context);
+ assert.deepEqual(Array.from(response.results,x=>x.label),['Romans 8:28','John 3:16']);
+ assert.equal(storage.get('cp_live'),before);
+});
+test('a low confidence recognizer result leaves an exact verse for review',async()=>{
+ const sessions=[];class Recognition{constructor(){sessions.push(this);}start(){}abort(){}}
+ const {storage,elements}=boot({recognition:Recognition});await new Promise(r=>setImmediate(r));
+ const before=storage.get('cp_live');
+ elements.get('btnVoiceJump').click();
+ sessions[0].onresult({results:[[{transcript:'John 3:16',confidence:0.4}]]});
+ assert.equal(storage.get('cp_live'),before);
+ assert.equal(elements.get('voiceChoices').children[1].textContent,'Go live · John 3:16');
+});

@@ -403,6 +403,8 @@
  }
  function speak(results){
   if(tab!=='bible'||!books||!results?.length)return;
+  // A retry replaces the previous draft, even if this time nothing matches.
+  draft=null;pick=[];selectIndex=-1;
   const cues=new Map();
   for(const phrase of results.slice(0,4))for(const cue of references(phrase))cues.set(cue.label,cue);
   if(cues.size===1)return stage([...cues.values()][0]);

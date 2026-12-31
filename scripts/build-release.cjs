@@ -32,6 +32,7 @@ run('python','desktop/windows/test_host.py');
 node('--test','tests/*.cjs');
 node('scripts/smoke-release.cjs',web);
 node('scripts/smoke-mobile.cjs',web);
+node('scripts/smoke-offline-bibles.cjs',web);
 node('scripts/smoke-vmix.cjs');
 
 fs.mkdirSync(windows);

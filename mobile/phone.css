@@ -28,7 +28,7 @@ nav{background:var(--soft);border-radius:13px;padding:4px;gap:1px}nav button{fle
 #lookup,#heading,.extra{margin-top:12px}#title{font-size:14px;flex:1}#back{font-size:20px;width:42px}
 #list{max-height:min(44dvh,470px);min-height:110px;overflow:auto;overscroll-behavior:contain;padding:5px 1px;display:grid;gap:7px;align-content:start}
 #list.books{grid-template-columns:repeat(3,minmax(0,1fr))}#list.numbers{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
-#list.books button{font-size:12px;padding:6px 2px;overflow-wrap:anywhere}
+#list.books button{font-size:clamp(10px,3vw,12px);padding:6px 2px;overflow-wrap:anywhere}
 #list h3{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:7px 0 2px}
 .item,.queueitem button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
 .queueitem button{min-width:42px}.draft{font-size:18px;line-height:1.46;font-weight:720;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -74,7 +74,7 @@ dialog h3{margin:24px 0 4px}dialog a{color:var(--blue);overflow-wrap:anywhere}di
 @media(prefers-color-scheme:dark){:root{color:#edf4ff;--white:#14223a;--line:#283c5c;--blue:#8fbaff;--muted:#acc0df;--soft:#203251;background:#071425}body{background:#0b172a}.stage{background:#101d33}}
 @media(hover:hover){button:enabled:hover{filter:brightness(.93)}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
-#edition{max-width:46%;min-width:0;padding-inline:8px}#appUpdates{border-bottom:1px solid #849abe44;padding-bottom:12px}#appUpdates a:not([hidden]){display:block;margin-top:12px;font-weight:800}
+#heading #edition{max-width:38%;min-width:0;padding-inline:8px}#appUpdates{border-bottom:1px solid #849abe44;padding-bottom:12px}#appUpdates a:not([hidden]){display:block;margin-top:12px;font-weight:800}
 #remoteMode{margin-left:auto;color:var(--blue);background:var(--soft);padding:8px 12px}
 .remote-active{overflow:hidden}
 #remoteScreen:not([hidden]){display:flex;position:fixed;inset:0;z-index:20;flex-direction:column;background:#101725;color:white;padding-top:env(safe-area-inset-top)}
@@ -160,7 +160,7 @@ body:not(.mirror) nav button[aria-selected=true]{color:var(--blue)}
  #remoteMode,#connect{padding-inline:5px;font-size:11px}
  header .brand{font-size:12px}
  .transport button,#actions button{font-size:12px}
- #list.books button{font-size:11px}
+ #list.books button{font-size:10px}
 }
 @media(min-width:700px),(orientation:landscape) and (min-width:560px){
  body:not(.mirror) main{max-width:1140px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto minmax(0,1fr);gap:9px}

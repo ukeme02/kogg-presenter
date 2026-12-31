@@ -240,9 +240,19 @@ document.addEventListener('click', e => {
 ========================================================= */
 let bibleLoadToken = 0;
 let loadedBibleFile = '';
-function downloadedBibles() {
+function previouslyOpenedBibles() {
   const list = LS.get(K.settings, {}).downloadedBibles;
   return Array.isArray(list) ? list.filter(v => v && /^data\/[a-z0-9-]+\.json$/.test(v.file) && typeof v.name === 'string').slice(0, 100) : [];
+}
+function downloadedBibles() {
+  const list=previouslyOpenedBibles(), library=window.KOGGOfflineBibles;
+  if(!library)return list;
+  for(const file of library.prefs().files){
+    if(library.core.has(file)||list.some(v=>v.file===file))continue;
+    const b=library.entries.get(file);
+    list.push({file,name:b.name+' — '+b.short});
+  }
+  return list;
 }
 function rebuildDownloadedOptions() {
   const select = $('translationSelect'), selected = select.value, list = downloadedBibles();
@@ -253,13 +263,14 @@ function rebuildDownloadedOptions() {
   select.value = selected;
 }
 function rememberDownloadedBible(file, data) {
+  if(window.KOGGOfflineBibles?.bundled)return;
   if (!/^data\/[a-z0-9-]+\.json$/.test(file) || [...$('translationSelect').options].some(o => o.value === file && o.parentElement !== $('freeVersionsGroup'))) return;
-  const list = downloadedBibles().filter(v => v.file !== file);
+  const list = previouslyOpenedBibles().filter(v => v.file !== file);
   list.push({file, name: data.metadata?.language ? `${data.translation} — ${data.metadata.language}${data.metadata.scope==='NT'?' · New Testament':''}` : String(data.translation || file.split('/').pop().replace('.json', ''))});
   LS.set(K.settings, Object.assign(LS.get(K.settings, {}), {downloadedBibles: list}));
   rebuildDownloadedOptions();
 }
-async function loadBible(file) {
+async function loadBible(file, startup=false) {
   const token = ++bibleLoadToken;
   try {
   let data = null;
@@ -283,7 +294,8 @@ async function loadBible(file) {
     if (!raw) throw new Error('Version missing from this device');
     data = JSON.parse(raw);
   } else {
-    const res = await fetch(file);
+    const library=window.KOGGOfflineBibles;
+    const res = library?.entries.has(file) ? await library.read(file) : await fetch(file);
     if (!res.ok) throw new Error('Bible download failed (' + res.status + ')');
     data = await res.json();
   }
@@ -304,6 +316,10 @@ async function loadBible(file) {
   return true;
   } catch (err) {
     if (token !== bibleLoadToken) return false;
+    if (startup && !loadedBibleFile && file!=='data/kjv.json') {
+      $('modeHint').textContent='Could not open your Bible. Using KJV for this session. Check Offline Bibles to retry.';
+      return loadBible('data/kjv.json');
+    }
     if (loadedBibleFile) $('translationSelect').value = loadedBibleFile;
     renderVersionChips();
     $('modeHint').textContent = err.message + ' — select a translation to retry.';
@@ -4312,9 +4328,12 @@ let extraBibleCatalogue=null,catalogueRequest=null,extraBibleBusy=false,extraBib
 function renderFreeEditions(){
   const group=$('freeVersionsGroup'), select=$('translationSelect'), selected=select.value;
   const existing=new Set([...select.options].filter(o=>o.parentElement!==group).map(o=>o.value));
-  const editions=navigator.onLine===false?[]:(extraBibleCatalogue?.bibles||[]).filter(b=>!existing.has(b.file));
+  const bundled=window.KOGGOfflineBibles?.bundled;
+  if(bundled)group.label='Also in this app';
+  const available=bundled?[...window.KOGGOfflineBibles.entries.values()]:(extraBibleCatalogue?.bibles||[]);
+  const editions=navigator.onLine===false&&!bundled?[]:available.filter(b=>!existing.has(b.file));
   group.hidden=!editions.length;
-  group.innerHTML=editions.map(b=>'<option value="'+esc(b.file)+'">'+esc(b.short||b.name)+'</option>').join('');
+  group.innerHTML=editions.map(b=>'<option value="'+esc(b.file)+'">'+esc(bundled?b.name+" — "+b.short:b.short||b.name)+'</option>').join('');
   select.value=selected;
   renderVersionChips();
 }
@@ -4331,7 +4350,7 @@ async function loadFreeEditions(){
   renderFreeEditions();
 }
 function offerFreeEditions(){
-  if(navigator.onLine!==false)loadFreeEditions().catch(()=>{});
+  if(navigator.onLine!==false||window.KOGGOfflineBibles?.bundled)loadFreeEditions().catch(()=>{});
   else renderFreeEditions();
 }
 window.addEventListener('online',offerFreeEditions);
@@ -4350,13 +4369,14 @@ async function renderExtraBibles(){
   if(!extraBibleCatalogue)return;
   const token=++extraBibleRenderToken,status=await bibleDownloadStore().status();
   if(token!==extraBibleRenderToken)return;
+  const bundled=window.KOGGOfflineBibles?.bundled;
   const buttons=extraBibleCatalogue.bibles.map(b=>{
-    const saved=status.get(b.file),active=b.file===loadedBibleFile;
-    const details=[b.language || b.name,b.bytes ? (b.bytes/1000000).toFixed(1)+' MB' : '',saved===true?'Saved offline':saved===null?'Offline storage unavailable':'Not saved on this device',b.license || ''].filter(Boolean).join(' · ');
-    return `<div class="bible-download-item"><button class="bible-menu-row" data-bible-file="${esc(b.file)}" ${extraBibleBusy?'disabled':''}><span class="bible-menu-copy"><b>${esc(b.short || b.name)}</b><small>${esc(details)}</small></span><span class="bible-menu-badge">${saved===true?'Open':'Download ↓'}</span></button>${saved===true?`<button class="bible-download-remove" data-bible-remove="${esc(b.file)}" ${extraBibleBusy||active?'disabled':''} aria-label="Remove ${esc(b.name)} download" title="${active?'Switch to another Bible before removing this download':'Remove from this browser; saved schedules and current projection stay unchanged'}">${active?'In use':'Remove download'}</button>`:''}</div>`;
+    const saved=bundled||status.get(b.file),active=b.file===loadedBibleFile;
+    const details=[b.language || b.name,b.bytes ? (b.bytes/1000000).toFixed(1)+' MB' : '',bundled?'In APK':saved===true?'Saved offline':saved===null?'Offline storage unavailable':'Not saved on this device',b.license || ''].filter(Boolean).join(' · ');
+    return `<div class="bible-download-item"><button class="bible-menu-row" data-bible-file="${esc(b.file)}" ${extraBibleBusy?'disabled':''}><span class="bible-menu-copy"><b>${esc(b.short || b.name)}</b><small>${esc(details)}</small></span><span class="bible-menu-badge">${saved===true?'Open':'Download ↓'}</span></button>${saved===true&&!bundled?`<button class="bible-download-remove" data-bible-remove="${esc(b.file)}" ${extraBibleBusy||active?'disabled':''} aria-label="Remove ${esc(b.name)} download" title="${active?'Switch to another Bible before removing this download':'Remove from this browser; saved schedules and current projection stay unchanged'}">${active?'In use':'Remove download'}</button>`:''}</div>`;
   }).join('');
   const requested=(extraBibleCatalogue.requestedBibles || []).filter(b=>b.name!=='Efik').map(b=>`<div class="bible-menu-row bible-menu-pending"><span class="bible-menu-copy"><b>${esc(b.name)}</b><small>${esc(b.status || 'Access enquiry pending')}</small></span><span class="bible-menu-badge">${esc(b.badge || 'Pending')}</span></div>`).join('');
-  $('extraBibleButtons').innerHTML='<p><a href="community.html?upload=bible" target="_blank" rel="noopener">Upload a Bible to Community ↗</a></p><h3 class="bible-menu-heading">Optional Bible downloads</h3><p class="bible-download-note">Only the versions you choose use extra storage. Removing a download means reconnecting to use that edition again.</p>'+buttons+'<p><a href="landing.html#bible-credits" target="_blank" rel="noopener">Bible sources &amp; licences ↗</a></p><h3 class="bible-menu-heading">Other editions</h3>'+requested;
+  $('extraBibleButtons').innerHTML='<p><a href="community.html?upload=bible" target="_blank" rel="noopener">Upload a Bible to Community ↗</a></p><h3 class="bible-menu-heading">'+(bundled?'Included in the Android app':'Optional Bible downloads')+'</h3><p class="bible-download-note">Open a Bible here or use Offline Bibles to choose your list and default.</p>'+buttons+'<p><a href="landing.html#bible-credits" target="_blank" rel="noopener">Bible sources &amp; licences ↗</a></p><h3 class="bible-menu-heading">Other editions</h3>'+requested;
   positionExtraBiblePanel();
 }
 $('btnMoreBibles').addEventListener('click',async()=>{
@@ -4379,7 +4399,8 @@ $('extraBiblePanel').addEventListener('click',async event=>{
       const registration=await navigator.serviceWorker?.getRegistration?.();
       if(registration?.installing||registration?.waiting)throw new Error('An app update is being prepared. Close and reopen KOGG after service, then remove this download.');
       await bibleDownloadStore().remove(file);
-      const settings=LS.get(K.settings,{});settings.downloadedBibles=downloadedBibles().filter(v=>v.file!==file);LS.set(K.settings,settings);
+      window.KOGGOfflineBibles?.forget(file);
+      const settings=LS.get(K.settings,{});settings.downloadedBibles=previouslyOpenedBibles().filter(v=>v.file!==file);LS.set(K.settings,settings);
       rebuildDownloadedOptions();renderVersionChips();
       $('extraBibleStatus').textContent='Download removed from this browser. Your schedules and current output are unchanged.';
     }catch(err){$('extraBibleStatus').textContent=err.message;}
@@ -4394,7 +4415,7 @@ $('extraBiblePanel').addEventListener('click',async event=>{
   try{
     if(await loadBible(button.dataset.bibleFile)){
       const displayed=reference && live===expectedLive && await goLiveScripture(reference);
-      const cached=(await bibleDownloadStore().status()).get(button.dataset.bibleFile)===true;
+      const cached=window.KOGGOfflineBibles?.bundled||(await bibleDownloadStore().status()).get(button.dataset.bibleFile)===true;
       $('extraBibleStatus').textContent=cached?'Ready. Saved on this browser for offline use.':'Ready to use. Offline saving is not confirmed yet — finish offline setup, then reopen this version while connected.';
       if(bible.metadata?.scope==='NT')$('extraBibleStatus').textContent+=' New Testament only: Matthew–Revelation.'+(!displayed?' Current output kept.':'');
     }else $('extraBibleStatus').textContent='Could not load this version. Reconnect and retry; your current display has been kept.';
@@ -4497,7 +4518,20 @@ offerFreeEditions();
 rebuildCustomOptions();      // custom versions must exist in the select before restore
 rebuildConnectedOptions();   // licensed connected versions (NLT/NIV managed; other API.Bible editions with your key)
 renderLicensedControls();
-if (savedSettings.currentTranslation && [...$('translationSelect').options].some(o => o.value === savedSettings.currentTranslation)) $('translationSelect').value = savedSettings.currentTranslation;
+window.KOGGOfflineBibles?.init({
+  current:()=>loadedBibleFile,
+  changed:removed=>{
+    if(removed.length){
+      const settings=LS.get(K.settings,{});
+      settings.downloadedBibles=previouslyOpenedBibles().filter(v=>!removed.includes(v.file));
+      LS.set(K.settings,settings);
+    }
+    rebuildDownloadedOptions();
+    if(!$('extraBiblePanel').hidden)renderExtraBibles();
+  }
+});
+const startupBible=window.KOGGOfflineBibles?.prefs().defaultFile||savedSettings.currentTranslation;
+if (startupBible && [...$('translationSelect').options].some(o => o.value === startupBible)) $('translationSelect').value = startupBible;
 
 /* first run: quietly add the bundled public-domain starter hymns */
 (async function seedStarterHymns() {
@@ -4518,7 +4552,7 @@ window.__koggBoot = true;
 refreshSyncBadge();
 window.KOGGOffline?.start();
 window.KOGGBibles.configure({fetchImpl:window.fetch.bind(window),getSettings:()=>LS.get(K.settings,{}),managedNlt:true,managedNiv:true,managedEndpoint:window.KOGGLicensed.endpoint(location)});
-loadBible($('translationSelect').value);
+loadBible($('translationSelect').value,true);
 setVerseMode(savedSettings.verseMode || 'verse');
 applyDocks();
 initSplitters();

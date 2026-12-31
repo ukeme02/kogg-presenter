@@ -118,7 +118,7 @@
       const data = event.data;
       if (data?.type !== 'offline-status') return;
       readyState=data.ready===true;listeners.forEach(fn=>fn());
-      if (data.ready) show(registration?.waiting?'Update ready':'Ready offline • 4 Bibles + basic hymnary');
+      if (data.ready) show(registration?.waiting?'Update ready':'Ready offline');
       else if (data.error) show('Offline setup incomplete — retry while online', true);
       else show(`Preparing offline… ${data.done}/${data.total}`);
     });

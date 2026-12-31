@@ -11,7 +11,11 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="./phone.css">
 <title>KOGG Presenter Mobile</title>
+<link rel="stylesheet" href="../css/offline-bibles.css">
 <script defer src="../js/scripture-tools.js"></script>
+<script defer src="../js/bible-downloads.js"></script>
+<script defer src="../js/offline-editions.js"></script>
+<script defer src="../js/offline-bibles.js"></script>
 <script defer src="../js/lyrics.js"></script>
 <script defer src="../js/lyrics-sources.js"></script>
 <script defer src="../js/supabase-config.js"></script>
@@ -65,9 +69,9 @@
   <button id="mic" aria-label="Speak a scripture reference"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button>
   <button id="songOnline" class="primary" hidden>Online</button></div>
   <div class="row" id="heading"><button id="back">‹</button><strong id="title">Choose a book</strong><select id="edition" aria-label="Bible translation">
-   <optgroup label="Available offline"><option value="kjv">KJV</option><option value="bsb">BSB</option></optgroup>
+   <optgroup label="Available offline" id="offlineBibles"><option value="kjv">KJV</option><option value="bsb">BSB</option></optgroup>
    <optgroup label="Online · choose to load" id="onlineBibles"></optgroup>
-  </select></div>
+  </select><button type="button" id="manageOffline" aria-label="Offline Bibles" aria-haspopup="dialog">Offline</button></div>
   <section id="list"></section>
   <div id="actions"></div>
   <div class="row extra"><button id="mirrorUndo">Undo</button><button id="mirrorSettings">Settings</button><button id="quit">Exit mirror</button><button id="cover">Blank</button></div>

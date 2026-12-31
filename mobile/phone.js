@@ -11,8 +11,22 @@
  let background=read('background','');
  const myHymns=read('songs',[]);
  const site='https://kogg-presenter.pages.dev';
- const online={ibibio:'Ibibio',hausa:'Hausa',igbo:'Igbo',yoruba:'Yoruba',web:'WEB',asv:'ASV',darby:'Darby',bbe:'BBE',ylt:'YLT',akjv:'AKJV',lsv:'LSV',webster:'Webster',msb:'MSB',geneva1599:'Geneva 1599',erv:'ERV'};
- for(const [id,label] of Object.entries(online))$('onlineBibles').append(new Option(label,id));
+ const offlineBibles=window.KOGGOfflineBibles;
+ const bibleFile=name=>'data/'+name+'.json';
+ function refreshOffline(){
+  const saved=offlineBibles.prefs().files,selected=$('edition').value;
+  const local=$('offlineBibles'),other=$('onlineBibles');
+  local.replaceChildren();other.replaceChildren();
+  if(native)other.label='Also in this app';
+  for(const b of offlineBibles.entries.values()){
+   const name=offlineBibles.id(b.file);
+   const included=name==='kjv'||name==='bsb'||(native&&offlineBibles.core.has(b.file));
+   const label=({ibibio:'Ibibio',hausa:'Hausa',igbo:'Igbo',yoruba:'Yoruba','efik-nt':'Efik NT'})[name]||b.name;
+   (included||saved.includes(b.file)?local:other).append(new Option(label,name));
+  }
+  other.hidden=!other.children.length;
+  $('edition').value=selected||'kjv';
+ }
  async function fetchData(path,timeout=25000){
   const ctrl=new AbortController(),id=setTimeout(()=>ctrl.abort(),timeout);
   try{
@@ -53,7 +67,7 @@
  const reading=(b,c,v)=>{
   const book=books[b],text=book?.chapters[c-1]?.[v-1];
   if(!text?.trim())return null;
-  return {label:book.name+' '+c+':'+v+' · '+edition.toUpperCase(),text,b,c,v,edition};
+  return {label:book.name+' '+c+':'+v+' · '+offlineBibles.entries.get(bibleFile(edition)).name,text,b,c,v,edition};
  };
  function section(title){list.append(make('h3',title));}
  function item(title,fn,desc){
@@ -123,7 +137,7 @@
  function songPart(title,parts,i){return {title,parts,i,text:parts[i],label:title+' · '+(i+1)+' / '+parts.length};}
  function booksFor(part){
   const found=S.bookMatches(books,part,{jn:'John',jhn:'John',ps:'Psalms',psalm:'Psalms',mt:'Matthew',rm:'Romans',rev:'Revelation'});
-  return found.map(book=>books.indexOf(book));
+  return found.filter(book=>book.chapters.length).map(book=>books.indexOf(book));
  }
  function references(raw){
   const results=new Map();
@@ -170,7 +184,7 @@
   const bookBtn=i=>button(books[i].name,()=>{pick=[i];draw();});
   if(!q){
    list.className='books';
-   books.forEach((book,i)=>{if(i===0||i===39)section(i?'New Testament':'Old Testament');list.append(bookBtn(i));});return;
+   books.forEach((book,i)=>{if(!book.chapters.length)return;if(i===0||i===39)section(i?'New Testament':'Old Testament');list.append(bookBtn(i));});return;
   }
   const refs=references(q);
   if(refs.length){for(const cue of refs)item(cue.label,()=>stage(cue),cue.text.slice(0,86));return;}
@@ -193,7 +207,7 @@
    }
    if(hits.length){section(hits.length+(hits.length===1?' verse':' verses'));more();}
   }
-  if(!list.children.length)list.append(make('p','No match in '+(online[edition]||edition.toUpperCase())+'. Try fewer words or choose another Bible above.'));
+  if(!list.children.length)list.append(make('p','No match in '+offlineBibles.entries.get(bibleFile(edition)).name+'. Try fewer words or choose another Bible above.'));
  }
  // Device matches stay private. Only the Online button or the Search key sends a title.
  let songRequest,onlineSongs;
@@ -285,10 +299,10 @@
   $('songOnline').hidden=tab!=='hymn';
   query.enterKeyHint='search';
   query.placeholder=tab==='hymn'?'Search title or lyrics…':'John 3:16 or a phrase…';
-  $('edition').hidden=tab!=='bible'||!!draft||!!pick.length;
+  $('manageOffline').hidden=$('edition').hidden=tab!=='bible'||!!draft||!!pick.length;
   $('back').hidden=!draft&&!pick.length;
   $('back').setAttribute('aria-label','Back to selection');
-  $('title').textContent=({bible:'Choose a book',hymn:'Songs & hymns',slide:'Slides',queue:'Service queue'})[tab];
+  $('title').textContent=({bible:'Books',hymn:'Songs & hymns',slide:'Slides',queue:'Service queue'})[tab];
   list.className='';list.replaceChildren();actions.replaceChildren();list.scrollTop=0;
   if(draft){
    $('title').textContent=draft.label||(draft.image?'Image slide':'Text slide');
@@ -365,17 +379,21 @@
   $('edition').disabled=true;
   if(tab==='bible')draw();
   try{
-   const data=online[name]?await fetchData('/data/'+name+'.json'):await (await fetch('../data/'+name+'.json')).json();
+   const data=await (await offlineBibles.read(bibleFile(name))).json();
    if(!S.bibleData(data))throw Error();
    if(ticket!==loadId)return;
    books=data.books;edition=name;searchIndex=null;
-   if(!online[name])save('edition',edition);
+   // Quick View renders plain Scripture. The full deck keeps the study links.
+   if(name==='kjvs')for(const book of books)for(const chapter of book.chapters)
+    chapter.forEach((text,i)=>{chapter[i]=text.replace(/\[[GH]\d+\]/gi,'');});
+   if(native||['kjv','bsb'].includes(name)||offlineBibles.prefs().files.includes(bibleFile(name)))save('edition',edition);
    if(tab==='bible'){pick=[];draft=null;}
    preview();
   }catch{
    if(ticket!==loadId)return;
    $('edition').value=edition||'kjv';
-   msg(online[name]?'Could not open '+online[name]+'. Reconnect or use KJV or BSB offline.':'Could not load Bible. Reconnect and retry.');
+   msg('Could not open '+(offlineBibles.entries.get(bibleFile(name))?.name||'Bible')+'. Check Offline Bibles or reconnect.');
+   if(!edition&&name!=='kjv')return load();
   }finally{
    if(ticket===loadId){
     $('edition').disabled=false;
@@ -634,10 +652,11 @@
   };
   window.koggStudioUpdate=()=>{options(true);$('checkUpdate').click();$('appUpdates').scrollIntoView();};
   window.koggBack=()=>{
+   if(offlineBibles.dismiss())return;
    if($('options').open){$('options').close();return;}
    if(!mirror.hidden){stopOutput();return;}
    if(!panel.hidden){
-    try{if(operator.contentWindow.koggDismissMenu?.())return;}catch{}
+    try{if(operator.contentWindow.KOGGOfflineBibles?.dismiss()||operator.contentWindow.koggDismissMenu?.())return;}catch{}
     $('quickReturn').click();return;
    }
    if(!$('remoteScreen').hidden){$('leaveRemote').click();return;}
@@ -660,7 +679,11 @@
  $('clearPhoto').onclick=()=>{background='';save('background','');showPhoto();};
  showPhoto();
  for(const k of opts){const field=$(k);field.value=read(k,k==='size'?'6':field.value);field.onchange=()=>save(k,field.value);}
- $('edition').value=read('edition','kjv')==='bsb'?'bsb':'kjv';$('edition').onchange=load;
+ offlineBibles.init({quick:true,current:()=>bibleFile(edition),changed:refreshOffline});
+ refreshOffline();
+ const preferred=offlineBibles.prefs().defaultFile||bibleFile(read('edition','kjv'));
+ $('edition').value=offlineBibles.entries.has(preferred)?offlineBibles.id(preferred):'kjv';
+ $('edition').onchange=load;
  if(native?.releaseCode){
   const check=$('checkUpdate'),state=$('updateState'),link=$('getUpdate');
   $('appUpdates').hidden=false;

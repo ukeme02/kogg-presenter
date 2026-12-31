@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/studio.css">
 <link rel="stylesheet" href="css/name-tags.css">
+<link rel="stylesheet" href="css/offline-bibles.css">
 </head>
 <body class="light">
 <header class="topbar">
@@ -82,11 +83,12 @@
           </optgroup>
           <optgroup label="Free Bibles · online" id="freeVersionsGroup" hidden></optgroup>
           <optgroup label="Connected (online licensed)" id="connectedVersionsGroup" hidden></optgroup>
-          <optgroup label="Previously opened" id="downloadedVersionsGroup" hidden></optgroup>
+          <optgroup label="Saved or previously opened" id="downloadedVersionsGroup" hidden></optgroup>
           <optgroup label="My versions" id="customVersionsGroup" hidden></optgroup>
         </select>
         <span id="offlineStatus" class="status-note" role="status" aria-live="polite">Preparing offline…</span>
         <button id="btnRetryOffline" hidden>Retry offline setup</button>
+        <button type="button" id="manageOffline" aria-haspopup="dialog">Offline Bibles</button>
         <div class="more-wrap"><button id="btnMoreBibles">More Bibles</button><div id="extraBiblePanel" class="more-menu" hidden><div id="bibleMenuScroll">
           <button type="button" class="primary" id="openBibleImport" aria-haspopup="dialog">Add a Bible from this device</button>
           <section class="efik-access" aria-labelledby="efikTitle">
@@ -959,6 +961,8 @@
 <script src="js/bible-providers.js"></script>
 <script src="js/bible-import.js"></script>
 <script src="js/bible-downloads.js"></script>
+<script src="js/offline-editions.js"></script>
+<script src="js/offline-bibles.js"></script>
 <script src="js/lyrics.js"></script>
 <script src="js/content.js"></script>
 <script src="js/lyrics-sources.js"></script>

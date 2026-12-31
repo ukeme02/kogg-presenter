@@ -121,3 +121,5 @@ button:disabled{opacity:.56}
 #remoteTools #remoteProjector button[aria-pressed=true]{color:#b9ffe8;background:#0b453c;border-color:#387968;opacity:1}
 
 .remote-heading:has(#remoteConnection[data-connected="true"]) ~ #remoteReconnect{display:none}
+main [data-whatsapp]{display:flex;width:fit-content;min-height:44px;align-items:center;margin:12px auto 0;padding:8px 14px;font-size:14px;font-weight:750;text-decoration:none;background:#e1f8ed;color:#086642;border-radius:12px}
+main [data-whatsapp]:is(:hover,:focus-visible){text-decoration:underline}

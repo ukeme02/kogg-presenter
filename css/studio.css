@@ -528,3 +528,12 @@ body main .stream-methods button[aria-pressed=true],.phone-methods button[aria-p
  .apk-console body nav.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto}
  .apk-console body nav.tabs .tab{flex:0 0 23%;font-size:11px}
 }
+/* Keep support accessible without taking room from the live controls. */
+.topbar #btnSupport,#tools-help [data-whatsapp]{display:inline-flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;font-weight:760;color:#086642;background:#e1f8ed;border:1px solid #14966740;border-radius:11px;min-height:34px;padding:7px 10px}
+body.dark :is(.topbar #btnSupport,#tools-help [data-whatsapp]){background:#113b32;color:#a7f5d4}
+.topbar #btnSupport:is(:hover,:focus-visible),#tools-help [data-whatsapp]:is(:hover,:focus-visible){border-color:currentColor;text-decoration:underline}
+@media(max-width:1450px){
+ .topbar .brand #btnSupport{width:33px;min-width:33px;padding:5px}
+ .topbar .brand #btnSupport span{display:none}
+}
+#tools-help [data-whatsapp]{font-size:13px;min-height:42px}

@@ -3406,7 +3406,7 @@ if(isPhoneConsole()){
  more.type='button';more.id='apkMore';more.className='ctrl';more.textContent='More';
  tray.id='apkActions';more.setAttribute('aria-controls',tray.id);
  top.insertBefore($('btnBlank'),tray);top.insertBefore(more,tray);
- tray.append($('btnRestartBase'),$('btnAbout'),document.querySelector('.community-nav-link'),$('studioTheme'));
+ tray.append($('btnRestartBase'),$('btnAbout'),$('btnSupport'),document.querySelector('.community-nav-link'),$('studioTheme'));
  $('quickGo').placeholder='Verse or song…';
  const toggle=open=>{
   tray.hidden=!open;

@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shlobj.h>
+#include <shellapi.h>
 #include <obs-module.h>
 #include <stdio.h>
 #include "server.h"
@@ -160,6 +161,14 @@ static bool copy_text(const char *code) {
  }
  return copied;
 }
+// Use a fixed public destination. No data from the scene or private dock URL.
+static bool open_support(obs_properties_t *props,obs_property_t *p,void *unused) {
+ (void)props;(void)unused;
+ const char *url="https://wa.me/2348140458787?text=Hi%20Ukeme%2C%20I%20need%20help%20with%20KOGG%20Presenter%20in%20OBS.";
+ if((INT_PTR)ShellExecuteA(NULL,"open",url,NULL,NULL,SW_SHOWNORMAL)>32)return false;
+ obs_property_set_description(p,copy_text(url)?"WhatsApp link copied - paste in your browser":"Could not open WhatsApp - try again");
+ return true;
+}
 static bool copy_dock(obs_properties_t *props,obs_property_t *p,void *unused) {
  (void)props;(void)unused;
  char key[65],url[150];kogg_dock_key(key,sizeof(key));
@@ -201,6 +210,7 @@ static obs_properties_t *properties(void *data) {
  if(live_show)obs_properties_add_button(p,"opendock","Open KOGG Live",open_live);
  else obs_properties_add_button(p,"copydock","Copy control dock URL",copy_dock);
  if(updater[0])obs_properties_add_button(p,"update","Check for updates",install_update);
+ obs_properties_add_button(p,"whatsapp","WhatsApp support",open_support);
  obs_properties_add_text(p,"hint","Set background, transparency and lower-third position in KOGG Presenter under Display layout. Reuse this source in other scenes with Add existing.",OBS_TEXT_INFO);return p;
 }
 static struct obs_source_info source={.id="kogg_presenter",.type=OBS_SOURCE_TYPE_INPUT,.output_flags=OBS_SOURCE_VIDEO|OBS_SOURCE_CUSTOM_DRAW|OBS_SOURCE_DO_NOT_DUPLICATE,.get_name=name,.create=create,.destroy=destroy,.get_width=width,.get_height=height,.get_defaults=defaults,.get_properties=properties,.update=update,.video_render=render,.enum_active_sources=enumerate,.icon_type=OBS_ICON_TYPE_BROWSER};

@@ -54,6 +54,22 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
   return new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
     Uri u=req.getUrl();
+    // Hand only the fixed KOGG chat target to Android, including taps inside
+    // the operator and remote frames. Never navigate away from the operator.
+    if(req.hasGesture() && "https".equals(u.getScheme()) && "wa.me".equals(u.getEncodedAuthority())
+       && "/2348140458787".equals(u.getEncodedPath()) && u.getFragment()==null){
+     String text=u.getQueryParameter("text");
+     if(!Arrays.asList("Hi Ukeme, I need help with KOGG Presenter.",
+         "Hi Ukeme, I need help with KOGG Presenter on my phone.",
+         "Hi Ukeme, I need help with KOGG Presenter Community.",
+         "Hi Ukeme, I need help with the KOGG Presenter phone remote.").contains(text))return true;
+     Uri chat=new Uri.Builder().scheme("https").authority("wa.me").path("/2348140458787").appendQueryParameter("text",text).build();
+     try{startActivity(new Intent(Intent.ACTION_VIEW,chat));}
+     catch(ActivityNotFoundException ex){
+      new AlertDialog.Builder(MainActivity.this).setTitle("WhatsApp support").setMessage("Open wa.me/2348140458787 in a browser to reach Ukeme.").setPositiveButton("Close",null).show();
+     }
+     return true;
+    }
     if(!req.isForMainFrame())return !internal(u)||!Arrays.asList("/cloud-remote.html","/index.html","/display.html","/community.html","/wifi-remote/index.html","/wifi-remote/").contains(u.getPath());
     if(u.toString().equals(HOME))return false;
     if(req.hasGesture()&&"https".equals(u.getScheme())&&Arrays.asList("kogg-presenter.pages.dev","mobile-test.kogg-presenter.pages.dev").contains(u.getHost())){

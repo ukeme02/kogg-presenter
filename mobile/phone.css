@@ -184,3 +184,5 @@ body:not(.mirror) .low-space.typing #console{min-height:130px}
 .low-space.typing .transport{margin:5px 0}
 .low-space.typing .stage{padding-bottom:0}
 @media(max-height:330px){body:not(.mirror) .low-space.typing #heading{display:none}}
+#preferences [data-whatsapp]{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 12px;border-radius:12px;background:#e1f8ed;color:#086642;font-size:14px;font-weight:800;text-decoration:none}
+#preferences [data-whatsapp]:is(:hover,:focus-visible){text-decoration:underline}

@@ -23,6 +23,29 @@ const server=http.createServer((req,res)=>{
     },removeChannel(c){c.close();}
    };}}),set(){}});
   });
+  if(!real){
+   const android=await b.newContext({viewport:{width:360,height:740},serviceWorkers:'block'});
+   try{
+    await android.addInitScript(()=>{window.KOGGAndroid={releaseCode:()=>1,connected:()=>false,show(){},studioOutput(){},immersive(){}};});
+    let code=2;
+    await android.route('https://kogg-presenter.pages.dev/mobile/android.json',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:{code,version:'0.1.2-preview'}}));
+    const phone=await android.newPage();
+    phone.setDefaultTimeout(7000);
+    await phone.goto(origin+'/mobile/');
+    await phone.locator('#phoneUpdate').click();
+    await phone.locator('#getUpdate').waitFor();
+    await phone.keyboard.press('Escape');
+    await phone.locator('#fullStudio').click();
+    await phone.locator('#studioUpdate').click();
+    assert.ok(await phone.locator('#getUpdate').isVisible());
+    code=1;
+    await phone.locator('#checkUpdate').click();
+    await phone.locator('#getUpdate').waitFor({state:'hidden'});
+    await phone.keyboard.press('Escape');
+    assert.ok(await phone.locator('#studioTitle').isVisible());
+    console.log('PASS Android update prompt in Quick View and Full Presenter');
+   }finally{await android.close();}
+  }
   const p=await c.newPage();
   if(real)p.on('response',r=>{if(r.status()>=400)console.log('Phone asset error',new URL(r.url()).pathname,r.status());});
   const tap=async text=>p.getByRole('button',{name:text,exact:true}).tap();

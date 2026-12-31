@@ -51,6 +51,7 @@
  <button id="remoteMode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 18h2"/><rect x="6" y="2" width="12" height="20" rx="3"/></svg>Remote</button>
  <button id="connect"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 17v4m-4 0h8"/><rect x="2" y="4" width="20" height="13" rx="2"/></svg><span id="out">Display</span></button>
  <button id="settings" aria-label="Settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></header>
+ <button id="phoneUpdate" hidden>Android update available</button>
  <button id="fullStudio" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><strong>Full Presenter</strong><span>All 8 decks</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
  <section class="stage" data-state="idle">
    <div class="headline"><button id="togglePreview" aria-controls="preview" aria-expanded="false" disabled><strong id="onAir">Standby</strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button id="mirror">Mirror mode ↗</button></div>
@@ -131,7 +132,7 @@
  <iframe id="remoteFrame" title="KOGG Remote" allow="microphone" referrerpolicy="no-referrer"></iframe>
 </section>
 <section id="studio" hidden>
- <div class="row"><button id="quickReturn">‹ Phone</button><strong>Full Presenter</strong><button id="studioOutput">Output</button></div>
+ <div class="row"><button id="quickReturn">‹ Phone</button><strong id="studioTitle">Full Presenter</strong><button id="studioUpdate" hidden>Update</button><button id="studioOutput">Output</button></div>
  <iframe id="operator" title="Full Presenter" allow="camera; microphone; fullscreen"></iframe>
  <iframe id="studioMirror" title="Full Presenter output" hidden></iframe>
  <button id="endStudioOutput" hidden aria-label="Return to decks">‹</button>

@@ -650,7 +650,6 @@
    stopOutput();operator.removeAttribute('src');panel.hidden=true;main.hidden=false;
    draw();
   };
-  window.koggStudioUpdate=()=>{options(true);$('checkUpdate').click();$('appUpdates').scrollIntoView();};
   window.koggBack=()=>{
    if(offlineBibles.dismiss())return;
    if($('options').open){$('options').close();return;}
@@ -687,6 +686,8 @@
  if(native?.releaseCode){
   const check=$('checkUpdate'),state=$('updateState'),link=$('getUpdate');
   $('appUpdates').hidden=false;
+  window.koggStudioUpdate=()=>{options(true);if(link.hidden)check.click();$('appUpdates').scrollIntoView({block:'nearest'});};
+  $('studioUpdate').onclick=$('phoneUpdate').onclick=window.koggStudioUpdate;
   check.onclick=async()=>{
    if(check.disabled)return;
    check.disabled=true;
@@ -696,7 +697,8 @@
     if(!Number.isSafeInteger(info.code)||info.code<1||!/^\d+\.\d+\.\d+-preview$/.test(info.version))throw Error();
     const newer=info.code>native.releaseCode();
     state.textContent=newer?'Android '+info.version+' is available. Update after the service.':'You have the latest Android preview.';
-    link.hidden=!newer;
+    link.hidden=$('phoneUpdate').hidden=$('studioUpdate').hidden=!newer;
+    $('studioTitle').hidden=newer;
     $('settings').classList.toggle('update-ready',newer);
     $('settings').title=newer?'Settings · update available':'Settings';
     if(newer&&!live&&!mode)msg('Android update available in Settings.');
@@ -737,7 +739,21 @@
   $('ready').textContent='Preparing offline…';
   try{
    const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
-   const notify=()=>{if(reg.active)$('ready').textContent='Ready offline';};
+   function offerUpdate(){
+    if(!reg.waiting||!reg.active)return;
+    const button=$('phoneUpdate');
+    button.textContent='Update ready';
+    button.hidden=false;
+    button.onclick=()=>{
+     options(true);
+     $('appUpdates').hidden=false;
+     $('checkUpdate').hidden=true;
+     $('updateState').textContent='After the service, close all KOGG phone tabs and reopen the app to use the new version.';
+     $('appUpdates').scrollIntoView({block:'nearest'});
+    };
+   }
+   const notify=()=>{if(reg.active)$('ready').textContent='Ready offline';offerUpdate();};
+   reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',offerUpdate));
    notify();if(reg.installing)reg.installing.addEventListener('statechange',()=>{
     if(reg.installing?.state==='redundant'||!reg.active&&!reg.installing)$('ready').textContent='Reconnect to prepare offline';
     notify();

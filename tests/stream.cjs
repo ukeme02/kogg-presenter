@@ -4,6 +4,25 @@ test('stream actions preserve content and suppress hidden old passages when unbl
  assert.equal(patch.slides,undefined);assert.equal(patch.lowerThird.l1,'Pastor');assert.equal(patch.lowerThird.style,'minimal');assert.equal(patch.alert,undefined);
  assert.deepEqual(M.notice({alert:'Welcome'},{mode:'blank'}).slides,[]);assert.equal(M.tag({l1:'Name'},{mode:'blank'}).mode,'normal');assert.throws(()=>M.tag({l1:' '}));assert.throws(()=>M.notice({alert:' '}));
 });
+test('smart fit keeps a gap beside a tag or reserves a separate row',()=>{
+ const panel=M.lowerThirdSettings({width:48}),tag={x:50,dx:700,atTop:false};
+ assert.equal(M.fitPanel(panel,tag,1000),48);
+ assert.equal(M.fitPanel(panel,{...tag,x:650},1000),4);
+ for(const opts of [{width:92},{smartFit:false},{edge:'top'},{anchor:'left'}]){
+  assert.equal(M.fitPanel({...panel,...opts},tag,1000),null);
+ }
+ assert.equal(M.fitPanel(panel,null,1000),null);
+});
+test('showing one layer from blank cannot revive another or change slide settings',()=>{
+ const off={mode:'blank',alert:{on:true,text:'old'},lowerThird:{on:true,l1:'old'},lowerThirdSettings:{width:48,smartFit:false}};
+ const tag=M.tag({l1:'New reader',tagOpacity:65},off);
+ assert.equal(tag.alert.on,false);
+ assert.equal(tag.lowerThirdSettings.width,48);
+ assert.equal(tag.lowerThirdSettings.smartFit,false);
+ assert.equal(tag.lowerThirdSettings.tagOpacity,65);
+ assert.equal(M.notice({alert:'Welcome'},off).lowerThird.on,false);
+ assert.equal(M.notice({alert:'Welcome'},{...off,mode:'normal'}).lowerThird,undefined);
+});
 test('feed URLs isolate transparent graphics from full slide output',()=>{
  assert.equal(M.outputUrl('http://127.0.0.1:8766/index.html','full'),'http://127.0.0.1:8766/display.html?obs=1');
  assert.equal(M.outputUrl('http://127.0.0.1:8766/','overlays'),'http://127.0.0.1:8766/display.html?overlay=1&layers=overlays');

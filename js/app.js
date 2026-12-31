@@ -172,6 +172,7 @@ function pushLive(patch = {}) {
   window.KOGGWiFiRemote?.publish();
   window.KOGGOBS?.publish(patch,live);
   window.KOGGVMix?.follow(patch,live);
+  window.KOGGStreamDeck?.refreshLayout?.();
   renderPreview();
   renderFloatPreview();
   licensedReporter?.view(live);
@@ -1818,7 +1819,10 @@ function fitProjectorPreview(box,theme=box._previewTheme||outputPreviewTheme()){
   if(label.offsetHeight>box.clientHeight*.08)label.style.fontSize=Math.max(1,parseFloat(label.style.fontSize)*box.clientHeight*.08/label.offsetHeight)+'px';
  }
  if(lower){
-  box.style.setProperty('--preview-lower-clearance',((placed&&!placed.atTop)?placed.clearance:alertHeight)+'px');
+  const side=placed&&window.KOGGStream.fitPanel(box._tagSettings,placed,box.clientWidth);
+  const left=side??window.KOGGStream.panel(box._tagSettings,'lower-background').left;
+  box.style.setProperty('--monitor-x',left+'%');
+  box.style.setProperty('--preview-lower-clearance',((side==null&&placed&&!placed.atTop)?placed.clearance:alertHeight)+'px');
   box.style.setProperty('--preview-label-clearance',label?`calc(${label.offsetHeight}px + .5%)`:'0px');
  }
  const words=box.querySelector('.preview-words')||content;

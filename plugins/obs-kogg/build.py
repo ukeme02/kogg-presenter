@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'work/obs-build'
 WORK.mkdir(parents=True, exist_ok=True)
 SOURCES = ROOT / 'plugins/obs-kogg/src'
-VERSION = '0.1.22-preview'
+VERSION = '0.1.23-preview'
 parser = argparse.ArgumentParser()
 parser.add_argument('--dist', type=Path, default=ROOT / 'downloads')
 parser.add_argument('--live-release', type=Path, help='Reuse the unchanged Qt panel from the verified KOGG Connect 0.1.19 preview ZIP')

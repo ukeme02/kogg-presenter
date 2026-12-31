@@ -168,7 +168,11 @@ function render(state) {
     }
   }
   renderNotesAlert(state.mode === 'blank' ? null : state.alert);
-  renderLowerThird(state.mode === 'blank' ? null : state.lowerThird,lowerSettings);
+  const placed=renderLowerThird(state.mode === 'blank' ? null : state.lowerThird,lowerSettings);
+  const shared=(lower||layout==='broadcast-lower')&&placed
+    ?window.KOGGStream.fitPanel(lowerSettings,placed,window.innerWidth):null;
+  if(typeof document!=='undefined')document.documentElement.classList.toggle('side-by-side',shared!=null);
+  if(shared!=null)document.documentElement.style.setProperty('--panel-x',shared+'vw');
   const blankOn = state.mode === 'blank' && !clear;
   $('countdown').classList.toggle('on', state.mode === 'countdown' && !OVERLAY);
   renderLogo(state);
@@ -370,6 +374,7 @@ function renderLowerThird(lt,settings) {
   const edge=settings?.tagEdge||'bottom';
   document.documentElement.classList.toggle('live-tag-top',on&&edge==='top');
   if (on) {
+    let placement;
     const look=window.KOGGStream?.look(lt);
     if(look){for(const k of ['style','position','size'])el.setAttribute('data-'+k,look[k]);el.style.setProperty('--lt-accent',look.accent);}
     el.setAttribute('data-edge',edge);
@@ -380,14 +385,15 @@ function renderLowerThird(lt,settings) {
     if(box?.dataset&&look&&window.KOGGStream.placeTag){
       const root=document.documentElement;
       const alert=document.body.classList.contains('has-notes-alert')?parseFloat(getComputedStyle(root).getPropertyValue('--notes-alert-height'))||0:0;
-      const placement=window.KOGGStream.placeTag(box,look,settings,window.innerWidth,window.innerHeight,alert);
+      placement=window.KOGGStream.placeTag(box,look,settings,window.innerWidth,window.innerHeight,alert);
       root.classList.toggle('live-tag-top',placement.atTop);
       root.style.setProperty('--live-tag-clearance',placement.clearance+'px');
     }else if(el.offsetHeight){
       const clearance=el.offsetHeight+(parseFloat(getComputedStyle(el)[edge])||0)+window.innerHeight*.025;
       document.documentElement.style.setProperty('--live-tag-clearance',clearance+'px');
     }
-    if(entering){el.classList.remove('lt-animate');void el.offsetWidth;el.classList.add('lt-animate');}
+    if(entering&&!DESIGN_PREVIEW){el.classList.remove('lt-animate');void el.offsetWidth;el.classList.add('lt-animate');}
+    return placement;
   }
 }
 
@@ -500,6 +506,12 @@ if(DESIGN_PREVIEW)window.renderLayoutPreview=(live,theme)=>{
   publishedThemes=[theme];
   window.KOGGOBSState={live};
   render(live);
+  const root=document.documentElement,box=$('ltBox');
+  if(!root.classList.contains('has-live-tag'))return null;
+  const inset=document.body.classList.contains('has-notes-alert')?$('notesAlert').offsetHeight:0;
+  return {x:box.offsetLeft,y:box.offsetTop,w:box.offsetWidth,h:box.offsetHeight,
+    dx:innerWidth-box.offsetWidth,dy:innerHeight-inset-box.offsetHeight,
+    side:root.classList.contains('side-by-side')};
 };
 
 // Tell the operator this document actually loaded, including when its screen is intentionally blank.

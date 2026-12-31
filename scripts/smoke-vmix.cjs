@@ -24,7 +24,7 @@ const host=http.createServer((req,res)=>{
   await p.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:8768/')?route.continue():route.abort());
   await p.exposeFunction('vmixTest',(a,v)=>a==='inputs'?
    '<vmix><inputs><input type="Camera" key="one"/><input type="WebBrowser" key="two" number="2" title="KOGG"/></inputs></vmix>':feed.command(a,v));
-  await p.addInitScript(()=>{window.KOGGDesktop={vmix:window.vmixTest,projector:async()=>({displays:[]}),onProjectorChange:()=>{},version:async()=>'0.2.24-preview'};});
+  await p.addInitScript(()=>{window.KOGGDesktop={vmix:window.vmixTest,projector:async()=>({displays:[]}),onProjectorChange:()=>{},version:async()=>'0.2.25-preview'};});
   await p.goto('http://127.0.0.1:8768/index.html');
   await p.locator('#startGate [data-mode=base]').click();await p.waitForFunction(()=>!!bible);
   await p.evaluate(()=>pushLive({slides:[{text:'Old room passage'}],mode:'normal',index:0,lowerThird:{on:true,l1:'Former speaker'},alert:{on:true,text:'Expired alert'}}));

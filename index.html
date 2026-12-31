@@ -413,18 +413,22 @@
         </div>
       </div></div>
       <div class="dock stream-graphics"><div class="dock-head">Broadcast graphics</div><div class="stream-body">
-        <div class="stream-tabs"><button data-stream-pane="layout" aria-pressed="false">Feeds</button><button data-stream-pane="tag" aria-pressed="true">Name tag</button><button data-stream-pane="notice" aria-pressed="false">Notice</button><button data-stream-pane="timer" aria-pressed="false">Countdown</button></div>
-        <div id="streamPane-layout" hidden><p class="hint">Use Display layout for the format shared by all screens.</p><label>Separate broadcast default<select id="streamLayout"><option value="full">Full canvas</option><option value="lower">Lower third over camera</option></select></label><label>Broadcast theme<select id="streamTheme"><option value="">Use room theme</option></select></label><label>Name tags &amp; notices appear on<select id="streamGraphicsTarget"><option value="both">Room and stream</option><option value="stream">Stream only</option><option value="room">Room only</option></select></label><label class="display-range" for="displaySlideOpacity">Broadcast band opacity <output id="displaySlideOpacityValue" for="displaySlideOpacity">90%</output><input id="displaySlideOpacity" type="range" min="0" max="100" step="5" value="90"></label><button id="streamApplyLayout" class="primary">Apply feed settings</button><p class="hint">The broadcast default applies when you choose Use slide settings. Select Separate broadcast as the source content in OBS to use its theme.</p></div>
+        <div class="stream-tabs"><button data-stream-pane="layout" aria-pressed="false">Feeds</button><button data-stream-pane="tag" aria-pressed="true">Name tag</button><button data-stream-pane="notice" aria-pressed="false">Alerts</button><button data-stream-pane="timer" aria-pressed="false">Countdown</button></div>
+        <div id="streamPane-layout" hidden><p class="hint">Use Display layout for the format shared by all screens.</p><label>Separate broadcast default<select id="streamLayout"><option value="full">Full canvas</option><option value="lower">Lower third over camera</option></select></label><label>Broadcast theme<select id="streamTheme"><option value="">Use room theme</option></select></label><label>Name tags &amp; alerts appear on<select id="streamGraphicsTarget"><option value="both">Room and stream</option><option value="stream">Stream only</option><option value="room">Room only</option></select></label><label class="display-range" for="displaySlideOpacity">Broadcast band opacity <output id="displaySlideOpacityValue" for="displaySlideOpacity">90%</output><input id="displaySlideOpacity" type="range" min="0" max="100" step="5" value="90"></label><button id="streamApplyLayout" class="primary">Apply feed settings</button><p class="hint">The broadcast default applies when you choose Use slide settings. Select Separate broadcast as the source content in OBS to use its theme.</p></div>
         <div id="streamPane-tag">
           <div class="tag-summary" id="streamTagSummary" hidden><small id="tagDraftLabel">Draft</small><strong id="tagDraftName"></strong><span id="tagDraftRole"></span></div>
           <button type="button" class="design-tag" id="streamDesignTag" aria-haspopup="dialog">Create name tag</button>
           <div class="row"><button id="btnLtShow" class="primary" hidden>Show live</button><button id="btnLtHide" hidden>Hide tag</button></div>
         </div>
-        <div id="streamPane-notice" hidden><label>Notice text<textarea id="streamAlert" rows="5" maxlength="2000" placeholder="Welcome. Please silence your phones." spellcheck="true" autocorrect="on"></textarea></label><div class="stream-options"><label>Motion<select id="streamMotion"><option value="scroll">Scrolling</option><option value="static">Still</option></select></label><label>Scroll speed<select id="streamDuration"><option value="45">Gentle</option><option value="30" selected>Normal</option><option value="18">Fast</option></select></label></div><div class="row"><button id="streamShowNotice" class="primary">Show / update notice</button><button id="streamHideNotice">Stop notice</button></div></div>
+        <div id="streamPane-notice" hidden>
+          <div id="streamAlertSummary" class="tag-summary" hidden><small id="alertDraftLabel"></small><strong id="alertDraftText"></strong></div>
+          <button id="streamDesignAlert" class="design-tag" type="button" aria-haspopup="dialog">Create alert</button>
+          <div class="row"><button id="streamShowNotice" class="primary" hidden>Show alert</button><button id="streamHideNotice" hidden>Stop alert</button></div>
+        </div>
         <div id="streamPane-timer" hidden><p class="hint">Full-screen countdown replaces the presentation. It is not included in transparent feeds.</p><label>Minutes<input id="countdownMinutes" type="number" min="1" max="120" value="5"></label><div class="row"><button id="btnCountdown" class="primary">Start countdown</button><button id="btnEndCountdown">Stop</button></div></div>
         <p id="streamDraftStatus" class="hint"></p><p id="streamStatus" class="hint" role="status"></p>
       </div></div>
-      <div class="dock stream-monitor"><div class="dock-head">On the output</div><div class="stream-body"><label>Preview feed<select id="streamMonitorFeed"><option value="room">Room projector</option><option value="broadcast">Separate broadcast</option></select></label><div id="streamPreview" class="stream-preview"></div><p id="streamLiveStatus" class="hint" role="status"></p><button id="streamClear" hidden>Clear tag &amp; notice</button></div></div>
+      <div class="dock stream-monitor"><div class="dock-head">On the output</div><div class="stream-body"><label>Preview feed<select id="streamMonitorFeed"><option value="room">Room projector</option><option value="broadcast">Separate broadcast</option></select></label><div id="streamPreview" class="stream-preview"></div><p id="streamLiveStatus" class="hint" role="status"></p><button id="streamClear" hidden>Clear tag &amp; alert</button></div></div>
     </div>
   </section>
 
@@ -794,35 +798,17 @@
   <button id="btnApplyAppUpdate" class="primary" type="button">Check &amp; reload</button>
   <details class="app-cache-repair"><summary>Repair offline files</summary><p class="hint">Use while online. KOGG will download its offline files again. Your saved work and settings stay.</p><button id="btnClearAppCache" type="button">Clear offline cache &amp; reload</button></details>
 </dialog>
-<dialog id="tagDesigner" aria-labelledby="tagDesignerTitle" class="editor-dialog">
-  <header><div><h2 id="tagDesignerTitle">Design name tag</h2><span>Private preview · drag to move, pull a corner to resize</span></div><button type="button" id="tagCancel">Cancel</button></header>
-  <div class="tag-workbench">
-    <div>
-      <div id="tagStage">
-        <div id="tagArt" class="air-tag"><b id="tagMain"></b><small id="tagSub"></small></div>
-        <div id="tagDrag" tabindex="0" role="group" aria-label="Move name tag with arrow keys. Hold Shift for larger steps. Use plus or minus to resize."><i data-corner="-1"></i><i data-corner="1"></i></div>
-      </div>
-      <div class="tag-tools"><label>Accent <input id="tagColor" type="color"></label><select id="tagSizePreset" aria-label="Size preset"><option value="" disabled>Custom</option><option value="tiny">Tiny</option><option value="compact">Extra small</option><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select><button type="button" id="tagReset">Reset placement</button></div>
-      <div id="tagStyles" aria-label="Name tag designs"></div>
-    </div>
-    <div class="tag-adjust">
-      <select id="streamPreset" aria-label="Start from a template"><option value="">Start from a template…</option></select>
-      <label>Name or title<input type="text" id="tagName" maxlength="160" placeholder="Speaker name"></label>
-      <label>Second line<input type="text" id="tagRole" maxlength="180" placeholder="Role or message"></label>
-      <label>Size <output id="tagScaleValue" for="tagScale"></output><input id="tagScale" type="range" min="10" max="300"></label>
-      <label>Horizontal <output id="tagXValue" for="tagX"></output><input id="tagX" type="range" min="0" max="100" step="0.1"></label>
-      <label>Vertical <output id="tagYValue" for="tagY"></output><input id="tagY" type="range" min="0" max="100" step="0.1"></label>
-      <div class="tag-snaps"><div id="tagSnap" aria-label="Snap position"></div><span>Snap to a safe area<br>or use the arrow keys.</span></div>
-    </div>
-  </div>
-  <footer><span id="tagMessage" role="status"></span><button type="button" id="tagSave">Save draft</button><button type="button" class="primary" id="tagTake">Show live</button></footer>
-</dialog>
 <dialog id="displayLayoutDialog" class="editor-dialog toolbar-dialog" aria-labelledby="displayLayoutTitle">
   <header>
     <h2 id="displayLayoutTitle">Display layout</h2>
+    <div class="layout-switch" role="group" aria-label="Edit layer">
+      <button type="button" id="displaySlides" aria-pressed="true" aria-controls="slideSettings">Slides</button>
+      <button type="button" id="displayDesignTag" aria-pressed="false" aria-controls="tagDesigner">Name tag</button>
+      <button type="button" id="displayAlerts" aria-pressed="false" aria-controls="alertDesigner">Alerts</button>
+    </div>
     <button id="btnCloseDisplayLayout" type="button" autofocus>Close</button>
   </header>
-  <div class="layout-workbench">
+  <div class="layout-workbench" id="layoutWorkbench">
   <div class="layout-left">
     <div class="monitor-tools">
       <strong id="displayPreviewLabel">Preview</strong>
@@ -830,69 +816,148 @@
       <select aria-label="Preview shape" id="displayAspect"><option>16:9</option><option>4:3</option><option>9:16</option></select>
     </div>
     <div class="display-monitor">
-      <div id="displayCanvas"><iframe id="displayPreview" title="Preview of the slide layout" tabindex="-1" inert></iframe></div>
+      <div id="displayCanvas"><iframe id="displayPreview" title="Preview of output and name tag" tabindex="-1" inert></iframe>
+        <div id="tagDrag" hidden tabindex="0" role="group" aria-label="Move name tag with arrow keys. Hold Shift for larger steps. Use plus or minus to resize."><i data-corner="-1"></i><i data-corner="1"></i></div>
+      </div>
     </div>
-    <div class="layout-take"><label><input type="checkbox" id="displayDraft"> Preview first</label><button id="displayApply" type="button" class="primary" hidden>Apply to output</button><span class="hint" id="displayDirect">Changes go live immediately</span></div>
+    <div class="live-layers" aria-label="Live graphics">
+      <span id="layerStatus"></span><span id="fitSummary"></span>
+      <button id="btnDisplayHideTag" type="button" hidden>Hide tag</button>
+      <button id="btnDisplayStopAlert" type="button" hidden>Stop alert</button>
+      <button id="btnDisplayClear" type="button" hidden>Clear both</button>
+    </div>
+    <div id="slideFormats">
   <div class="output-layout-options" role="group" aria-label="Output layout">
-    <button id="displayFullBackground" type="button" aria-pressed="false">Full screen with background</button>
-    <button id="displayFullTransparent" type="button" aria-pressed="false">Full screen transparent</button>
-    <button id="displayLowerBackground" type="button" aria-pressed="false">Lower third with background</button>
-    <button id="displayLowerTransparent" type="button" aria-pressed="false">Lower third transparent</button>
+    <button id="displayFullBackground" type="button" aria-pressed="false" aria-label="Full screen with background">Full screen<small>With background</small></button>
+    <button id="displayFullTransparent" type="button" aria-pressed="false" aria-label="Full screen transparent">Full screen<small>Transparent</small></button>
+    <button id="displayLowerBackground" type="button" aria-pressed="false" aria-label="Lower third with background">Lower third<small>With background</small></button>
+    <button id="displayLowerTransparent" type="button" aria-pressed="false" aria-label="Lower third transparent">Lower third<small>Transparent</small></button>
     <button id="displayUseSlide" type="button" aria-pressed="false">Use slide settings</button>
   </div>
-    <p class="hint" id="displayLayoutStatus" role="status"></p>
+    </div>
+    <div id="tagLooks" hidden>
+      <div class="layout-subhead">Tag design <span>Drag to move · pull a corner to resize</span></div>
+      <div id="tagStyles" role="group" aria-label="Name tag designs"></div>
+    </div>
   </div>
-  <div class="layout-inspector">
-  <fieldset class="display-controls">
-    <legend>Slide text</legend>
-    <div class="display-control-row">
-      <label>Word wrapping<select id="displayWrap"><option value="balance">Balanced</option><option value="lines">Keep line breaks</option><option value="flow">Reflow as paragraph</option></select></label>
-      <label>Alignment<select id="displayAlign"><option value="theme">Use theme</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
-    </div>
-    <label class="display-check"><input id="displayShowReference" type="checkbox" checked> Show slide labels</label>
-    <label class="display-range" for="displayReferenceScale">Scripture reference size <output id="displayReferenceScaleValue" for="displayReferenceScale">140%</output>
-      <input id="displayReferenceScale" type="range" min="75" max="200" step="5" value="140" title="Adjusts all themes. Edit individual references in Themes → Reference.">
-    </label>
-  </fieldset>
-  <fieldset class="display-controls">
-    <legend>Lower third</legend>
-    <div class="layout-looks" role="group" aria-label="Panel style">
-      <button data-panel-look="classic" type="button">Classic</button>
-      <button data-panel-look="studio" type="button">Studio</button>
-      <button data-panel-look="ribbon" type="button">Ribbon</button>
-      <button data-panel-look="frame" type="button">Frame</button>
-    </div>
+  <div class="layout-inspector" id="layoutInspector">
+  <section id="slideSettings">
+  <fieldset class="display-controls" id="lowerSettings">
+    <legend>Lower third placement</legend>
     <div class="display-control-row">
       <label>Position<select id="displayAnchor"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
       <label>Screen edge<select id="displayEdge"><option value="bottom">Bottom</option><option value="top">Top</option></select></label>
     </div>
     <div class="display-control-row">
     <label class="display-range">Width <output id="displayWidthValue" for="displayWidth"></output><input id="displayWidth" type="range" min="35" max="100"></label>
-    <label class="display-range" for="displaySlideScale">Size <output id="displaySlideScaleValue" for="displaySlideScale">100%</output><input id="displaySlideScale" type="range" min="10" max="100" step="5" value="100"></label>
-    </div>
-    <div class="display-control-row">
-    <label class="display-range">Panel opacity <output id="displayPanelOpacityValue" for="displayPanelOpacity"></output><input id="displayPanelOpacity" type="range" min="0" max="100"></label>
-    <label class="display-range" for="displaySlideInset">Edge inset <output id="displaySlideInsetValue" for="displaySlideInset">2%</output><input id="displaySlideInset" type="range" min="0" max="24" value="2"></label>
-    </div>
-    <div class="display-control-row layout-colors">
-      <label>Panel<input type="color" id="displayPanelColor"></label>
-      <label>Accent<input type="color" id="displayAccent"></label>
+    <label class="display-range" for="displaySlideScale">Text size <output id="displaySlideScaleValue" for="displaySlideScale">100%</output><input id="displaySlideScale" type="range" min="10" max="100" step="5" value="100"></label>
+    <label class="display-range" for="displaySlideInset">Edge spacing <output id="displaySlideInsetValue" for="displaySlideInset">2%</output><input id="displaySlideInset" type="range" min="0" max="24" value="2"></label>
+    <label class="display-check" title="Fit the panel beside a name tag when there is room. Otherwise stack them."><input type="checkbox" id="displaySmartFit" checked> Smart fit</label>
     </div>
   </fieldset>
-  <div class="layout-memory"><button type="button" id="saveDisplayLook">Save look</button><button type="button" id="loadDisplayLook">Recall</button><button type="button" id="resetDisplayLook">Reset</button></div>
-  <details id="displayTagControls" class="display-graphics">
-    <summary>Name tag</summary>
-    <div class="display-controls">
-      <button type="button" id="displayDesignTag" class="design-tag" aria-haspopup="dialog">Create name tag</button>
-      <label class="display-range" for="displayTagOpacity">Tag background opacity <output id="displayTagOpacityValue" for="displayTagOpacity">85%</output><input id="displayTagOpacity" type="range" min="0" max="100" step="5" value="85"></label>
-      <label>Default edge<select id="displayTagEdge"><option value="bottom">Bottom</option><option value="top">Top</option></select></label>
-      <label class="display-range" for="displayTagInset">Space from edge <output id="displayTagInsetValue" for="displayTagInset">3%</output><input id="displayTagInset" type="range" min="0" max="24" value="3"></label>
-      <button id="btnDisplayHideTag" type="button" hidden>Hide live tag</button>
-      <p id="displayTagStatus" class="hint" role="status"></p>
+  <fieldset class="display-controls" id="panelSettings">
+    <legend>Panel design</legend>
+    <div class="layout-looks" role="group" aria-label="Panel style">
+      <button data-panel-look="classic" type="button">Classic</button>
+      <button data-panel-look="studio" type="button">Studio</button>
+      <button data-panel-look="ribbon" type="button">Ribbon</button>
+      <button data-panel-look="frame" type="button">Frame</button>
     </div>
-  </details>
+    <div class="display-control-row layout-panel-row">
+      <label class="display-range">Panel opacity <output id="displayPanelOpacityValue" for="displayPanelOpacity"></output><input id="displayPanelOpacity" type="range" min="0" max="100"></label>
+      <div class="display-control-row layout-colors">
+        <label>Panel<input type="color" id="displayPanelColor"></label>
+        <label>Accent<input type="color" id="displayAccent"></label>
+      </div>
+    </div>
+  </fieldset>
+  <fieldset class="display-controls">
+    <legend>Slide text</legend>
+    <div class="display-control-row">
+      <label>Word wrapping<select id="displayWrap"><option value="balance">Balanced</option><option value="lines">Keep line breaks</option><option value="flow">Reflow as paragraph</option></select></label>
+      <label>Alignment<select id="displayAlign"><option value="theme">Use theme</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+    </div>
+    <div class="display-control-row">
+      <label class="display-check"><input id="displayShowReference" type="checkbox" checked> Show slide labels</label>
+      <label class="display-range" for="displayReferenceScale">Reference size <output id="displayReferenceScaleValue" for="displayReferenceScale">140%</output>
+        <input id="displayReferenceScale" type="range" min="75" max="200" step="5" value="140" title="Adjusts all themes. Edit individual references in Themes → Reference.">
+      </label>
+    </div>
+  </fieldset>
+  <div class="layout-memory"><button type="button" id="saveDisplayLook">Save layout</button><button type="button" id="loadDisplayLook">Recall</button><button type="button" id="resetDisplayLook">Reset layout</button></div>
+  </section>
+  <section id="tagDesigner" hidden>
+    <fieldset class="display-controls">
+      <legend>Speaker details</legend>
+      <div class="tag-sources" id="tagSources" hidden>
+        <button type="button" id="tagUseDraft">Use saved draft</button>
+        <button type="button" id="tagUseLive">Use live tag</button>
+      </div>
+      <select id="streamPreset" aria-label="Start from a template"><option value="">Start from a template…</option></select>
+      <label>Name or title<input type="text" id="tagName" maxlength="160" placeholder="Speaker name"></label>
+      <label>Second line<input type="text" id="tagRole" maxlength="180" placeholder="Role or message"></label>
+    </fieldset>
+    <fieldset class="display-controls">
+      <legend>Appearance</legend>
+      <div class="display-control-row">
+        <label>Size preset<select id="tagSizePreset" aria-label="Size preset"><option value="" disabled>Custom</option><option value="tiny">Tiny</option><option value="compact">Extra small</option><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+        <label>Accent<input id="tagColor" type="color"></label>
+      </div>
+      <div class="display-control-row">
+        <label class="display-range">Size <output id="tagScaleValue" for="tagScale"></output><input id="tagScale" type="range" min="10" max="300"></label>
+        <label class="display-range" for="displayTagOpacity">Opacity <output id="displayTagOpacityValue" for="displayTagOpacity">85%</output><input id="displayTagOpacity" type="range" min="0" max="100" step="5" value="85"></label>
+      </div>
+    </fieldset>
+    <fieldset class="display-controls">
+      <legend>Placement</legend>
+      <div class="tag-snaps">
+        <div id="tagSnap" role="group" aria-label="Snap position"></div>
+        <div class="tag-adjust">
+      <label class="display-range">Horizontal <output id="tagXValue" for="tagX"></output><input id="tagX" type="range" min="0" max="100" step="0.1"></label>
+      <label class="display-range">Vertical <output id="tagYValue" for="tagY"></output><input id="tagY" type="range" min="0" max="100" step="0.1"></label>
+        </div>
+      </div>
+      <button type="button" id="tagReset">Reset placement</button>
+    </fieldset>
+  </section>
+  <section id="alertDesigner" hidden>
+    <fieldset class="display-controls">
+      <legend>Alert message</legend>
+      <div class="tag-sources" id="alertSources" hidden>
+        <button type="button" id="alertUseDraft">Use saved draft</button>
+        <button type="button" id="alertUseLive">Use live alert</button>
+      </div>
+      <textarea id="streamAlert" aria-label="Alert message" rows="4" maxlength="2000" placeholder="Welcome. Please silence your phones."></textarea>
+      <div class="display-control-row">
+        <label>Motion<select id="streamMotion"><option value="scroll">Scrolling</option><option value="static">Still</option></select></label>
+        <label id="alertSpeed">Scroll speed<select id="streamDuration"><option value="45">Gentle</option><option value="30">Normal</option><option value="18">Fast</option></select></label>
+      </div>
+      <p class="hint" id="alertHint">Alerts stay at the bottom. The tag and slide move clear automatically.</p>
+    </fieldset>
+  </section>
   </div>
   </div>
+  <footer class="layout-take" id="alertActions" hidden>
+    <div class="tag-status"><strong id="alertStatus"></strong><span id="alertMessage" role="status"></span></div>
+    <button type="button" id="alertSave">Save draft</button>
+    <button type="button" class="primary" id="alertTake">Show live</button>
+  </footer>
+  <footer class="layout-take" id="slideActions">
+    <label><input type="checkbox" id="displayDraft" checked> Preview first</label>
+    <span id="displayLayoutStatus" role="status"></span>
+    <button type="button" id="layoutRevert" hidden>Discard</button>
+    <button id="displayApply" type="button" class="primary">Apply layout</button>
+  </footer>
+  <footer class="layout-take" id="tagActions" hidden>
+    <div class="tag-status"><strong id="displayTagStatus"></strong><span id="tagMessage" role="status"></span></div>
+    <button type="button" id="tagSave">Save draft</button>
+    <button type="button" class="primary" id="tagTake">Show live</button>
+  </footer>
+  <footer class="layout-take" id="discardActions" hidden>
+    <strong>Discard unsaved edits?</strong>
+    <button type="button" id="keepEditing">Keep editing</button>
+    <button type="button" id="discardEdits">Discard &amp; close</button>
+  </footer>
 </dialog>
 <dialog id="phoneRemoteDialog" class="editor-dialog toolbar-dialog phone-dialog" aria-labelledby="phoneRemoteTitle">
   <header>

@@ -153,6 +153,9 @@ body:not(.mirror) nav button{display:flex;flex:1;flex-direction:column;align-ite
 body:not(.mirror) nav button[aria-selected=true]{color:var(--blue)}
 #toast{bottom:max(86px,env(safe-area-inset-bottom))}
 #studio .row{padding-top:max(4px,env(safe-area-inset-top))}
+#studioUpdate,#phoneUpdate{background:#ffdc91;color:#422600;font-size:13px;font-weight:800}
+#phoneUpdate{width:100%}
+body.mirror #phoneUpdate{display:none}
 #studioOutput{background:#1559da;color:white;padding-inline:16px}
 @media(min-width:405px){header .brand img{display:block}}
 @media(max-width:404px){#remoteMode svg,#connect svg{display:none}}

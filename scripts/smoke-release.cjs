@@ -382,6 +382,7 @@ async function smoke(directory) {
     assert.deepEqual(await verseMetrics(),originalVerse);
     await operator.locator('#displayApply').click();
     await output.waitForFunction(size=>parseFloat(getComputedStyle(document.querySelector('#slideLabel')).fontSize)>size,originalVerse[1]);
+    await operator.locator('#btnCloseDisplayLayout').click();
     const resizedVerse=await verseMetrics();
     assert.equal(resizedVerse[0],originalVerse[0]);
     assert.ok(await output.evaluate(()=>document.querySelector('#slideContent').getBoundingClientRect().bottom<=document.querySelector('#slideLabel').getBoundingClientRect().top));
@@ -558,9 +559,10 @@ async function smoke(directory) {
 
     await operator.locator('#btnDisplayLayout').click();
     await operator.locator('#displayLowerBackground').click();
+    assert.ok(await operator.locator('#displayDraft').isChecked());
+    await operator.locator('#displayApply').click();
     await output.waitForFunction(() => document.body.classList.contains('output-lower-background'));
     const initialLower=await output.locator('#slideText').boundingBox();
-    await operator.locator('#btnDisplayLayout').click();
     await operator.locator('#displayDraft').check();
     await operator.locator('[data-panel-look=studio]').click();
     await operator.locator('#displayWidth').fill('70');
@@ -572,7 +574,7 @@ async function smoke(directory) {
     const staged=await output.locator('#slideText').boundingBox();
     assert.ok(staged.y<initialLower.y&&staged.width<initialLower.width);
     console.log('PASS private layout preview and one-step promotion to Output');
-    await operator.locator('#btnDisplayLayout').click();
+    await operator.locator('#displayDraft').uncheck();
     await operator.locator('#displaySlideScale').fill('10');
     await output.waitForFunction(() => document.documentElement.style.getPropertyValue('--lower-slide-scale')==='0.1');
     const compactLower=await output.locator('#slideText').boundingBox();
@@ -581,7 +583,6 @@ async function smoke(directory) {
     await operator.locator('#displayLowerTransparent').click();
     await output.waitForFunction(() => document.body.classList.contains('output-lower-transparent')
       && getComputedStyle(document.querySelector('#slideText')).backgroundColor==='rgba(0, 0, 0, 0)');
-    await operator.locator('#btnDisplayLayout').click();
     const useSlide=operator.locator('#displayUseSlide');
     await useSlide.click();
     assert.ok(await operator.locator('#displayLayoutDialog').isVisible());
@@ -590,9 +591,8 @@ async function smoke(directory) {
     await operator.locator('#displayWrap').selectOption('lines');
     await output.waitForFunction(()=>getComputedStyle(document.querySelector('#slideContent')).textWrapStyle==='auto');
     assert.equal(await output.locator('#slideContent').textContent(),'Phone edit stays private');
-    await operator.locator('#displayLayoutDialog .display-graphics summary').click();
-    await operator.locator('#displayTagOpacity').fill('30');
     await operator.locator('#displayDesignTag').click();
+    await operator.locator('#displayTagOpacity').fill('30');
     await operator.locator('#streamPreset').selectOption('minister');
     assert.equal(await operator.locator('#tagRole').inputValue(),'Now ministering');
     await operator.locator('#tagName').fill('Sunday reader');
@@ -610,7 +610,19 @@ async function smoke(directory) {
     await output.waitForFunction(()=>document.querySelector('#ltBox').dataset.style==='studio'
       &&parseFloat(document.querySelector('#ltBox').style.top)<innerHeight*.1);
     assert.ok(await operator.locator('#displayLayoutDialog').isVisible());
+    await operator.locator('#displayAlerts').click();
+    await operator.locator('#streamAlert').fill('Welcome to worship');
+    await operator.locator('#streamMotion').selectOption('static');
+    assert.ok(await output.locator('#notesAlert').isHidden());
+    await operator.locator('#alertTake').click();
+    await output.locator('#notesAlert').waitFor();
+    assert.equal(await output.locator('#ltLine1').textContent(),'Sunday reader');
     await operator.locator('#btnDisplayHideTag').click();
+    await output.locator('#lowerThird').waitFor({state:'hidden'});
+    assert.equal(await output.locator('#notesAlert').textContent(),'Welcome to worship');
+    await operator.locator('#btnDisplayStopAlert').click();
+    await output.locator('#notesAlert').waitFor({state:'hidden'});
+    assert.equal(await output.locator('#slideContent').textContent(),'Phone edit stays private');
     await operator.locator('#btnCloseDisplayLayout').click();
     console.log('PASS 10% lower thirds, transparent output and adjustable name tags');
 

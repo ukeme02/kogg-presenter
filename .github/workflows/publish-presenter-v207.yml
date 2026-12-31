@@ -1,0 +1,74 @@
+name: Publish verified Presenter packages
+on:
+  push:
+    branches: [codex/publish-release-v207]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'ukeme02/kogg-presenter'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CANDIDATE: e582f193e8d48a21be16cb758aea43d53377c2bd
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Get the exact tested artifacts
+        run: |
+          test "$(gh run view 52973673685 --json conclusion,headSha --jq '.conclusion + ":" + .headSha')" = "success:$CANDIDATE"
+          gh run download 52973673685 --name "kogg-presenter-$CANDIDATE" --dir verified
+      - name: Verify installer, offline files and staged web release
+        run: |
+          node scripts/verify-release.cjs verified/web
+          node <<'NODE'
+          const assert = require('node:assert/strict'), fs = require('node:fs'), crypto = require('node:crypto');
+          const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+          const release = read('verified/release.json');
+          assert.equal(release.commit, process.env.CANDIDATE);
+          assert.equal(release.windows, 'installer tested');
+          const pkg = read('verified/windows/desktop-release.json');
+          assert.equal(pkg.version,'0.2.27-preview');
+          const name='kogg-presenter-0.2.27-preview-windows-x64-setup.exe';
+          const data=fs.readFileSync('verified/windows/'+name);
+          const attrs=pkg.files[name];
+          assert.equal(data.length,attrs.bytes);
+          assert.equal(crypto.createHash('sha256').update(data).digest('hex'),attrs.sha256);
+          console.log(name+' '+attrs.bytes+' '+attrs.sha256);
+          const connect=read('verified/obs/kogg-connect-release.json');
+          assert.equal(connect.version,'0.1.24-preview');
+          for (const ext of ['exe','zip']) {
+            const asset='kogg-connect-0.1.24-preview-windows-x64.'+ext;
+            const file=fs.readFileSync('verified/obs/'+asset);
+            const digest=crypto.createHash('sha256').update(file).digest('hex');
+            assert.equal(digest,connect.files[asset].sha256);
+            assert.equal(file.length,connect.files[asset].bytes);
+            fs.appendFileSync('verified/obs/SHA256SUMS.txt',digest+'  '+asset+'\n');
+          }
+          assert.match(fs.readFileSync('verified/web/sw.js','utf8'),/kogg-presenter-v207'/);
+          NODE
+          (cd verified/windows && sha256sum -c SHA256SUMS.txt)
+          (cd verified/obs && sha256sum -c SHA256SUMS.txt && unzip -tq kogg-connect-0.1.24-preview-windows-x64.zip)
+          unzip -p verified/obs/kogg-connect-0.1.24-preview-windows-x64.zip kogg-connect/data/renderer/dock.js | grep 'Receiving output' >/dev/null
+          unzip -l verified/obs/kogg-connect-0.1.24-preview-windows-x64.zip | grep 'kogg-connect/data/KOGG Assist.exe' >/dev/null
+          unzip -l verified/obs/kogg-connect-0.1.24-preview-windows-x64.zip | grep 'kogg-connect/data/KOGG Live.dll' >/dev/null
+          for f in js/offline-bibles.js js/offline-editions.js css/offline-bibles.css mobile/index.html tv.html js/vmix.js js/obs-desk.js; do test -s verified/web/$f; done
+          for f in index.html mobile/index.html remote.html wifi-remote/index.html cloud-remote.html landing.html community.html setup.html try.html; do grep -q 'data-whatsapp' verified/web/$f; done
+          unzip -p verified/obs/kogg-connect-0.1.24-preview-windows-x64.zip kogg-connect/data/renderer/dock.html | grep 'data-whatsapp' >/dev/null
+          for f in js/stream.js js/display.js css/display.css; do
+            unzip -p verified/obs/kogg-connect-0.1.24-preview-windows-x64.zip kogg-connect/data/renderer/$f | cmp - verified/web/$f
+          done
+          grep -q 'id="displayAlerts"' verified/web/index.html
+          grep -q 'id="studioUpdate"' verified/web/mobile/index.html
+          grep -q 'update-feeds/' verified/web/js/release-check.js
+          grep -q 'const build = 207;' verified/web/js/release-check.js
+          (cd verified/web && zip -q -r ../../kogg-presenter-v207-web.zip .)
+          unzip -tq kogg-presenter-v207-web.zip
+          sha256sum kogg-presenter-v207-web.zip | tee SHA256SUMS.txt
+      - name: Publish Presenter web and Windows packages
+        run: |
+          gh release create desktop-v0.2.27-preview verified/windows/kogg-presenter-0.2.27-preview-windows-x64-setup.exe verified/windows/desktop-release.json verified/windows/SHA256SUMS.txt --target "$CANDIDATE" --prerelease --title "KOGG Presenter for Windows 0.2.27 Preview" --notes-file windows-release-notes.md
+          gh release create v207 kogg-presenter-v207-web.zip SHA256SUMS.txt --target "$CANDIDATE" --title "KOGG Presenter v207" --notes-file web-release-notes.md

@@ -795,6 +795,7 @@
 <dialog id="appUpdateDialog" class="editor-dialog toolbar-dialog app-update-dialog" aria-labelledby="appUpdateTitle">
   <header><h2 id="appUpdateTitle">Refresh app</h2><button id="btnCloseAppUpdate" type="button" autofocus>Close</button></header>
   <p id="appUpdateStatus" class="hint" role="status">Check for the latest version and reopen KOGG. Saved work and offline downloads stay.</p>
+  <a id="backupRelease" href="https://github.com/ukeme02/kogg-presenter/releases" target="_blank" rel="noopener noreferrer" hidden>View releases on GitHub ↗</a>
   <button id="btnApplyAppUpdate" class="primary" type="button">Check &amp; reload</button>
   <details class="app-cache-repair"><summary>Repair offline files</summary><p class="hint">Use while online. KOGG will download its offline files again. Your saved work and settings stay.</p><button id="btnClearAppCache" type="button">Clear offline cache &amp; reload</button></details>
 </dialog>
@@ -1023,6 +1024,7 @@
 <script src="js/library.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/relay.js"></script>
+<script src="js/release-check.js"></script>
 <script src="js/offline.js"></script>
 <script src="js/scripture-tools.js"></script>
 <script src="js/licensed-scripture.js"></script>

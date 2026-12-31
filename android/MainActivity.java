@@ -72,7 +72,9 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
     }
     if(!req.isForMainFrame())return !internal(u)||!Arrays.asList("/cloud-remote.html","/index.html","/display.html","/community.html","/wifi-remote/index.html","/wifi-remote/").contains(u.getPath());
     if(u.toString().equals(HOME))return false;
-    if(req.hasGesture()&&"https".equals(u.getScheme())&&Arrays.asList("kogg-presenter.pages.dev","mobile-test.kogg-presenter.pages.dev").contains(u.getHost())){
+    boolean release=u.toString().equals("https://github.com/ukeme02/kogg-presenter/releases")||
+      u.toString().matches("https://github[.]com/ukeme02/kogg-presenter/releases/download/android-v([0-9]{1,4}[.][0-9]{1,4}[.][0-9]{1,4}-preview)/kogg-presenter-\\1[.]apk");
+    if(req.hasGesture()&&"https".equals(u.getScheme())&&(release||Arrays.asList("kogg-presenter.pages.dev","mobile-test.kogg-presenter.pages.dev").contains(u.getHost()))){
      try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException ignored){}
     }else if(internal(u)&&Arrays.asList("/data/bible-sources.txt","/data/hymnary-sources.txt").contains(u.getPath())){
      try(InputStream stream=getAssets().open(u.getPath().substring(1));Scanner reader=new Scanner(stream,"UTF-8").useDelimiter("\\A")){
@@ -87,6 +89,7 @@ public final class MainActivity extends Activity implements DisplayManager.Displ
      if("ibzbtthorsjtkvlmzsps.supabase.co".equals(u.getHost())&&u.getPath().matches("/(auth|rest|storage|functions)/v1/.*"))return null;
      if("kogg-presenter.pages.dev".equals(u.getHost())&&"/api/scripture".equals(u.getPath()))return null;
      if("GET".equals(req.getMethod())){
+      if(u.toString().equals("https://raw.githubusercontent.com/ukeme02/kogg-presenter/update-feeds/android.json"))return null;
       if(internal(u)&&"/api/lyrics".equals(u.getPath()))return lyrics(u);
       if(u.toString().matches("https://kogg-presenter[.]pages[.]dev/(mobile/android|data/(ibibio|hausa|yoruba|igbo|web|asv|darby|bbe|ylt|akjv|lsv|webster|msb|geneva1599|erv))[.]json"))return null;
       if(("lrclib.net".equals(u.getHost())&&u.getPath().startsWith("/api/"))||("api.lyrics.ovh".equals(u.getHost())&&u.getPath().matches("/(suggest|v1)/.*")))return null;

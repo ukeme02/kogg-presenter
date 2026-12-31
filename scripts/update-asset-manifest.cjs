@@ -2,6 +2,11 @@
 const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),file=path.join(root,'sw.js');
 let source=fs.readFileSync(file,'utf8');
+const releaseFile=path.join(root,'js/release-check.js');
+const version=source.match(/const CACHE = 'kogg-presenter-v(\d+)'/)[1];
+const before=fs.readFileSync(releaseFile,'utf8');
+const after=before.replace(/const build = \d+;/,'const build = '+version+';');
+if(after!==before)fs.writeFileSync(releaseFile,after);
 // The small phone worker has its own scope. Refresh it when any of its files change.
 const phoneFile=path.join(root,'wifi-remote','sw.js');
 const phoneSource=fs.readFileSync(phoneFile,'utf8');

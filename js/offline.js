@@ -1,6 +1,7 @@
 /* Browser-first offline preparation. No account or install prompt is required. */
 (function () {
   'use strict';
+  let backupVersion = 0;
   let registration = null, started = false, readyState = false;const listeners=new Set();
   const status = () => document.getElementById('offlineStatus');
   const retry = () => document.getElementById('btnRetryOffline');
@@ -8,7 +9,7 @@
   function show(message, failed = false) {
     status().textContent = message;
     retry().hidden = !failed;
-    $('btnAppUpdate').textContent = window.KOGGDesktop ? 'Updates' : registration?.waiting ? 'Update ready' : 'Refresh app';
+    $('btnAppUpdate').textContent = window.KOGGDesktop ? 'Updates' : registration?.waiting ? 'Update ready' : backupVersion ? 'Update available' : 'Refresh app';
   }
   function waitForInstall(worker) {
     if (!worker || worker.state !== 'installing') return Promise.resolve();
@@ -45,6 +46,9 @@
           if (!update.disabled) message.textContent='Installed version '+version+'. You can finish presenting before installing.';
         }).catch(()=>{});
       }
+      const offer=backupVersion&&!registration?.waiting;
+      $('backupRelease').hidden=!offer;
+      if(offer)message.textContent='Presenter v'+backupVersion+' is available. The main site could not be reached. Retry after the service or view downloads on GitHub.';
       dialog.showModal();
     });
     $('btnCloseAppUpdate').addEventListener('click', () => dialog.close());
@@ -126,6 +130,10 @@
     try {
       show('Preparing offline…');
       registration = await navigator.serviceWorker.register('sw.js');
+      window.KOGGRelease?.watchWeb(registration, version=>{
+        backupVersion=version;
+        $('btnAppUpdate').textContent='Update available';
+      });
       registration.addEventListener('updatefound', () => {
         const worker = registration.installing;
         worker?.addEventListener('statechange', () => {

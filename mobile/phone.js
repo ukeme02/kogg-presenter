@@ -693,8 +693,9 @@
    check.disabled=true;
    state.textContent='Checking for updates…';
    try{
-    const info=await fetchData('/mobile/android.json',8500);
-    if(!Number.isSafeInteger(info.code)||info.code<1||!/^\d+\.\d+\.\d+-preview$/.test(info.version))throw Error();
+    const info=await window.KOGGRelease.android();
+    link.href=info.url;
+    link.textContent='Get Android update ↗';
     const newer=info.code>native.releaseCode();
     state.textContent=newer?'Android '+info.version+' is available. Update after the service.':'You have the latest Android preview.';
     link.hidden=$('phoneUpdate').hidden=$('studioUpdate').hidden=!newer;
@@ -702,7 +703,14 @@
     $('settings').classList.toggle('update-ready',newer);
     $('settings').title=newer?'Settings · update available':'Settings';
     if(newer&&!live&&!mode)msg('Android update available in Settings.');
-   }catch{state.textContent='Could not check for updates. Reconnect and try again.';}
+   }catch{
+    state.textContent='Both update checks failed. Reconnect and try again.';
+    if($('phoneUpdate').hidden){
+     link.href=window.KOGGRelease.releases;
+     link.textContent='View releases on GitHub ↗';
+     link.hidden=false;
+    }
+   }
    finally{check.disabled=false;}
   };
   check.onclick();
@@ -748,10 +756,26 @@
      options(true);
      $('appUpdates').hidden=false;
      $('checkUpdate').hidden=true;
+     $('getUpdate').hidden=true;
      $('updateState').textContent='After the service, close all KOGG phone tabs and reopen the app to use the new version.';
      $('appUpdates').scrollIntoView({block:'nearest'});
     };
    }
+   window.KOGGRelease.watchWeb(reg,version=>{
+    const button=$('phoneUpdate');
+    button.textContent='Update available';
+    button.hidden=false;
+    button.onclick=()=>{
+     options(true);
+     $('appUpdates').hidden=false;
+     $('checkUpdate').hidden=true;
+     $('updateState').textContent='Presenter v'+version+' is available. Reopen after the service when the main site is reachable.';
+     $('getUpdate').hidden=false;
+     $('getUpdate').textContent='View releases on GitHub ↗';
+     $('getUpdate').href=window.KOGGRelease.releases;
+     $('appUpdates').scrollIntoView({block:'nearest'});
+    };
+   });
    const notify=()=>{if(reg.active)$('ready').textContent='Ready offline';offerUpdate();};
    reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',offerUpdate));
    notify();if(reg.installing)reg.installing.addEventListener('statechange',()=>{

@@ -1,7 +1,7 @@
 /* KOGG Presenter — lightweight offline browser core. */
-const CACHE = 'kogg-presenter-v205';
+const CACHE = 'kogg-presenter-v206';
 const ASSETS = [
-  './js/offline-editions.js', './js/offline-bibles.js', './css/offline-bibles.css',
+  './js/release-check.js', './js/offline-editions.js', './js/offline-bibles.js', './css/offline-bibles.css',
   './wifi-remote/index.html', './wifi-remote/sw.js', './css/remote.css', './css/wifi-remote.css', './js/wifi-transport.js', './js/wifi-pairing.js', './js/wifi-remote.js', './js/remote-tools.js', './js/remote-workspace.js', './js/wifi-remote-operator.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js',
   './js/vmix.js', './js/media-sync.js', './js/service-media.js', './js/media.js', './js/media-deck.js', './js/media-display.js', './js/community.js', './js/community-library.js',
   './', './index.html', './display.html', './landing.html', './setup.html', './css/landing-overview.css', './js/landing-setup.js', './css/landing.css', './css/landing-experience.css', './css/landing-editorial.css', './css/landing-product.css', './js/landing.js', './js/landing-tour.js', './js/landing-experience.js', './images/landing/light-640.webp', './images/landing/light-1280.webp',
@@ -24,6 +24,7 @@ const OPTIONAL_ASSETS = [
 ];
 // BEGIN ASSET HASHES
 const ASSET_HASHES = {
+  "./js/release-check.js": "3b7f5d000196046553c1e611c0cdd428ef4f9cb1406a1e1a68a173d39102ebd1",
   "./js/offline-editions.js": "82dee199672aa106b6752a07a3a464b823820b40ddc5a06f5204ec826fe2d22c",
   "./js/offline-bibles.js": "2ea4a7964f4a05246b2797cfccba6d3749d487975e9275d10fa3403b00e830e8",
   "./css/offline-bibles.css": "de4d68cbc9d2aa8d9abf32c0d79442266352db06642e0774ebc04905ebbaaa3e",
@@ -47,11 +48,11 @@ const ASSET_HASHES = {
   "./js/media-display.js": "967ca42aa916c9f03b5672975f2e051377dd2da3b8e2086b5ba4162be93d9ca0",
   "./js/community.js": "d16cb1957758c6f73461c0db4bb4ee99b3091332af07121d3d570a31c67e1159",
   "./js/community-library.js": "cf6e98102ac35b71b5d87c3c4ad51be08fa603d16e5ee1326eee1b8818682abc",
-  "./": "d269b5db5dbd9b85099af28213857973ee10aa231370fca2a4c5869ce609869c",
-  "./index.html": "d269b5db5dbd9b85099af28213857973ee10aa231370fca2a4c5869ce609869c",
+  "./": "d51d71d0078a7cbf410c9c68cdd753e37ea3bd5c4acf4ef60c6eb02f7f6ca80a",
+  "./index.html": "d51d71d0078a7cbf410c9c68cdd753e37ea3bd5c4acf4ef60c6eb02f7f6ca80a",
   "./display.html": "ed508f7d2cc51a3bc31f2202d5c5fd650662e236c487ef5b5188642940ce65df",
-  "./landing.html": "73119a53fadedc416e32e63788921c4859978fd772cb7c98a0c84d6ad043285b",
-  "./setup.html": "c29fa9157caf4f0a6da8a755c08ce1119c54b6b7535ccaf637e68ae437a06bea",
+  "./landing.html": "370be80921100c05b973a8a385cc03b7163281d19d2d71fc234eec16c18aacbd",
+  "./setup.html": "74ae25f659abbf1b4f0b716c5330d6891031948822b7ed353c362ca7c36be3c6",
   "./css/landing-overview.css": "671c3f5a9ee39a407280b06ac4af958e3d4aa63617b3545a467f5827e5243a9c",
   "./js/landing-setup.js": "8fafb97211c0ce320f3b4a10c34d6a8b819ba840a130e8ebfea5ebf8652c10a2",
   "./css/landing.css": "050661cb16be3fb6671b0b164223999bb2c492ca535a981d630a86c1fdcf819a",
@@ -72,7 +73,7 @@ const ASSET_HASHES = {
   "./js/app.js": "9e0b5fc686294f6b28be2d4abd022955f0746843d24ebcf00233f657ffae50c6",
   "./js/theme-studio.js": "e556168c0c7f4052aa298cbb32126ef243fb229bbaa6a616ad2ef186a1a8471c",
   "./js/display.js": "70fd8e71d4a9bafa7313a2a09afca13e70ce1808482ead3fb979ddf64b3ec4d1",
-  "./try.html": "b469ee3353ca9c66f9346dd1c14a7c05066d2d2b2588f290b2d2053bbf2f7e50",
+  "./try.html": "ca0f44c3c7aa70a7afd5f5bcf3ec060a79ec81af09464552e2d341e9c7e14668",
   "./css/landing-story.css": "c5dcb60e68fedb782946b27aeb7232bdd9dcf8f284812dfc3576cc8873abb05e",
   "./js/landing-story.js": "1178b744e06c2b1aa8b8aa9e2ed418861f3301cdb5f9c27d311854e51f506d51",
   "./css/website-appearance.css": "6c03b376db121f30c64f4be5b8b3552bde4b7f7d3cf414a87c804492dac55783",
@@ -94,7 +95,7 @@ const ASSET_HASHES = {
   "./js/obs-connect.js": "cb747e5c4504f2fb47ff42d7081ffc6a22119c89eb66a2793ba2d71c84135663",
   "./js/obs-desk.js": "5803d5d9e81df5bbb973bdcde58863688b523cde26720adba54fb966b6af849b",
   "./js/obs-receiver.js": "6c4d576e428887498b74e1d18e8b212e9233cfa2388f826823e5d4c0a327422b",
-  "./js/offline.js": "529a480aad8c6ae2ecb70708d5608ab48bad6668fbdd61139598ae72847fa315",
+  "./js/offline.js": "ed9a8da0e307a417e04e5e5892f47f058f90349e8f047e6241bca73a798fa390",
   "./js/scripture-tools.js": "fdbb160108a0dd53c2615971e920d925aa119eb6563ad409db420416641722f2",
   "./js/bible-providers.js": "f0188984fe8148454c321d9c68e0802cfc2e52c438234a51fcf3ebfdd55f7803",
   "./js/bible-import.js": "5edbafaaff1749fa9eef78081124fd64a86e3694eb3b238c879135a3ba13cb1d",

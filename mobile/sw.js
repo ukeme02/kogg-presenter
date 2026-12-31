@@ -1,6 +1,6 @@
 /* The phone preloads KJV, BSB and hymns. User-selected editions use the shared offline library. */
-const CACHE='kogg-mobile-8c8d7c8638f7dbb5';
-const FILES=['../js/offline-editions.js','../js/offline-bibles.js','../css/offline-bibles.css','../js/bible-downloads.js','./','./index.html','./phone.webmanifest','./phone.css','./phone.js','./screen.js','./speech.js','./pair.js','./cast.js','./companion.js',
+const CACHE='kogg-mobile-16a5bf1b242a5e08';
+const FILES=['../js/release-check.js','../js/offline-editions.js','../js/offline-bibles.js','../css/offline-bibles.css','../js/bible-downloads.js','./','./index.html','./phone.webmanifest','./phone.css','./phone.js','./screen.js','./speech.js','./pair.js','./cast.js','./companion.js',
  '../cloud-remote.html','../css/remote.css','../js/cloud-remote-session.js','../js/remote-workspace.js','../js/remote-tools.js','../js/cloud-remote.js','../js/vendor/jsqr.js',
  '../icons/icon-192.png','../icons/icon-512.png','../icons/apple-touch-icon.png','../icons/icon-maskable-512.png',
  '../fonts/NunitoSans-Variable.woff2','../js/scripture-tools.js','../js/lyrics.js','../js/lyrics-sources.js','../js/cloud-transport.js','../js/supabase-config.js',

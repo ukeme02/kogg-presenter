@@ -11,6 +11,8 @@
 
 #define MAX_INSTALLER_BYTES (512UL * 1024 * 1024)
 #define KOGG_SITE L"kogg-presenter.pages.dev"
+#define FEED_MIRROR L"raw.githubusercontent.com"
+#define FEED_ROOT L"/ukeme02/kogg-presenter/update-feeds/"
 #define RELEASE_ROOT L"/ukeme02/kogg-presenter/releases/download/"
 
 /* Include the inherited IUnknown slots explicitly. Some Windows C headers
@@ -115,15 +117,10 @@ static int check_manifest(const char *text, struct release *release)
     return newer(release->version, KOGG_RELEASE) ? NEW_RELEASE : CURRENT;
 }
 
-static int available(HINTERNET session, BOOL manual, struct release *release)
+static int read_feed(HINTERNET session, const wchar_t *host, const wchar_t *path,
+                     struct release *release)
 {
-#ifdef KOGG_CONNECT
-    const wchar_t *path = manual ? L"/downloads/windows-updates/connect-manual.txt" : L"/downloads/windows-updates/connect.txt";
-#else
-    (void)manual;
-    const wchar_t *path = L"/downloads/windows-updates/presenter.txt";
-#endif
-    HINTERNET connection = WinHttpConnect(session, KOGG_SITE, INTERNET_DEFAULT_HTTPS_PORT, 0);
+    HINTERNET connection = WinHttpConnect(session, host, INTERNET_DEFAULT_HTTPS_PORT, 0);
     if (!connection) return UNAVAILABLE;
     DWORD status = 0;
     HINTERNET request = open_get(connection, path, &status);
@@ -146,6 +143,26 @@ static int available(HINTERNET session, BOOL manual, struct release *release)
     if (request) WinHttpCloseHandle(request);
     WinHttpCloseHandle(connection);
     return found;
+}
+
+typedef int (*feed_reader)(HINTERNET, const wchar_t *, const wchar_t *, struct release *);
+
+static int available(HINTERNET session, BOOL manual, struct release *release, feed_reader read)
+{
+#ifdef KOGG_CONNECT
+    const wchar_t *file = manual ? L"connect-manual.txt" : L"connect.txt";
+#else
+    (void)manual;
+    const wchar_t *file = L"presenter.txt";
+#endif
+    wchar_t path[128];
+    swprintf(path, 128, L"/downloads/windows-updates/%ls", file);
+    int result = read(session, KOGG_SITE, path, release);
+    if (result != UNAVAILABLE) return result;
+
+    /* The mirror supplies only version, byte count and digest. Asset hosts remain fixed. */
+    swprintf(path, 128, FEED_ROOT L"%ls", file);
+    return read(session, FEED_MIRROR, path, release);
 }
 
 static HINTERNET asset_request(HINTERNET session, const struct release *release,
@@ -293,18 +310,21 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
         }
     }
     HINTERNET session = WinHttpOpen(L"KOGG Windows Updater", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
-    if (session) WinHttpSetTimeouts(session, 4000, 6000, 9000, 9000);
-    struct release release;
-    int result = session ? available(session, manual, &release) : UNAVAILABLE;
-    if (session && result == UNAVAILABLE) {
-        Sleep(1200);
-        result = available(session, manual, &release);
+    if (session) {
+        DWORD attempts = 1;
+        WinHttpSetOption(session, WINHTTP_OPTION_CONNECT_RETRIES, &attempts, sizeof(attempts));
+        WinHttpSetTimeouts(session, 2500, 3000, 4000, 4000);
     }
+    struct release release;
+    int result = session ? available(session, manual, &release, read_feed) : UNAVAILABLE;
+    if (session && result == NEW_RELEASE) WinHttpSetTimeouts(session, 5000, 8000, 15000, 30000);
     if (!check && result == NEW_RELEASE) install_update(session, &release, manual);
-    else if (!check && !notify)
-        MessageBoxW(NULL, result == CURRENT ? TITLE L" is up to date." :
-                    L"Could not check for updates. Check your internet connection and try again.",
-                    TITLE, MB_OK | (result == CURRENT ? MB_ICONINFORMATION : MB_ICONWARNING));
+    else if (!check && !notify && result == CURRENT)
+        MessageBoxW(NULL, TITLE L" is up to date.", TITLE, MB_OK | MB_ICONINFORMATION);
+    else if (!check && !notify && result == UNAVAILABLE &&
+             MessageBoxW(NULL, L"Both update checks failed. Open KOGG releases on GitHub?",
+                         TITLE, MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING) == IDYES)
+        ShellExecuteW(NULL, L"open", L"https://github.com/ukeme02/kogg-presenter/releases", NULL, NULL, SW_SHOWNORMAL);
     if (session) WinHttpCloseHandle(session);
     if (single) CloseHandle(single);
     return check ? result : 0;

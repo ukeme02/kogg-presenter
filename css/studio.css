@@ -533,9 +533,6 @@ body.dark :is(.topbar #btnSupport,#tools-help [data-whatsapp]){background:#113b3
 #displayLayoutDialog .layout-colors input{min-width:28px;padding:2px}
 #displayLayoutDialog .layout-panel-row{grid-template-columns: minmax(0,0.8fr) minmax(0,1.2fr)}
 @media(max-width:990px){
- .live-layers:has(button:not([hidden])) #layerStatus{flex:1 1 60%}
- .live-layers:has(button:not([hidden])) #fitSummary{flex:1 1 30%;text-align:right}
- .live-layers button{flex:1;padding-inline:4px}
  #displayLayoutDialog .layout-panel-row{grid-template-columns:1fr}
 }
 #displayLayoutDialog .monitor-tools select{width:83px}
@@ -548,6 +545,11 @@ body.dark :is(.topbar #btnSupport,#tools-help [data-whatsapp]){background:#113b3
 .live-layers{display:flex;align-items:center;flex-wrap:wrap;min-height:32px;padding:8px 0;gap:5px;color:var(--muted);font-size:11px;font-weight:700}
 #layerStatus{margin-right:auto}
 .live-layers button,.tag-sources button{font-size:11px;font-weight:700;padding:7px 9px;min-height:32px}
+@media(max-width:1040px){
+ .live-layers #layerStatus{flex:1 1 calc(60% - 5px)}
+ .live-layers #fitSummary{flex:1 1 40%;text-align:right}
+ .live-layers button{flex:1 1 27%;min-width:0;white-space:nowrap;padding-inline:3px}
+}
 #btnDisplayClear,#discardEdits{color:var(--text);border-color:#df647780}
 .layout-subhead,.tag-sources,.tag-snaps{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .layout-subhead span{font-size:11px;font-weight:500;color:var(--muted)}
@@ -581,7 +583,7 @@ body.dark :is(.topbar #btnSupport,#tools-help [data-whatsapp]){background:#113b3
  #displayLayoutDialog[open]{width:min(550px,calc(100vw - 12px));height:97dvh;max-height:97dvh;border-radius:16px}
  #displayLayoutDialog header{grid-template-columns:1fr auto;gap:8px;padding:10px 12px}
  .layout-switch{grid-column:1/-1;grid-row:2}
- .layout-switch button{flex:1;padding:9px 5px;font-size:12px}
+ .layout-switch button{flex:1;padding:9px 3px;font-size:clamp(10px,3.2vw,12px);white-space:nowrap}
  .layout-workbench{padding:0 12px 14px}
  .layout-inspector{border:0;padding:14px 1px 0}
  #displayLayoutDialog .layout-take{padding:9px 12px;gap:6px;flex-wrap:wrap}

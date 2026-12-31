@@ -617,6 +617,15 @@ async function smoke(directory) {
     await operator.locator('#alertTake').click();
     await output.locator('#notesAlert').waitFor();
     assert.equal(await output.locator('#ltLine1').textContent(),'Sunday reader');
+    const originalSize=operator.viewportSize();
+    for(const width of [320,390,850]){
+      await operator.setViewportSize({width,height:740});
+      assert.ok(await operator.locator('.live-layers').evaluate(row=>{
+        const buttons=[...row.querySelectorAll('button:not([hidden])')];
+        return buttons.length===3 && buttons.every(b=>b.offsetTop===buttons[0].offsetTop && b.scrollWidth<=b.clientWidth+1);
+      }), 'Live actions fit at '+width);
+    }
+    await operator.setViewportSize(originalSize);
     await operator.locator('#btnDisplayHideTag').click();
     await output.locator('#lowerThird').waitFor({state:'hidden'});
     assert.equal(await output.locator('#notesAlert').textContent(),'Welcome to worship');

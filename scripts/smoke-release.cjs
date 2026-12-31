@@ -139,6 +139,7 @@ async function checkLayouts(browser, origin) {
     await assertFit('.gate-mode');
     await page.locator('[data-mode=base]').click();
     await page.waitForFunction(()=>!!bible);
+    await page.locator('#compactMore').click();
     const aboutReady=page.waitForEvent('popup');
     await page.locator('#btnAbout').click();
     const about=await aboutReady;
@@ -159,7 +160,10 @@ async function checkLayouts(browser, origin) {
         await page.click('#deckGrid');
         await assertFit('.tabs .tab');
         assert.equal(await page.locator('.tabs .tab:visible').count(),8);
-      }else await assertFit('.quick-actions .ctrl, .brand .mode-chip, .tabs .tab');
+      }else{
+        await page.locator('#compactMore').waitFor({state:'detached'});
+        await assertFit('.quick-actions .ctrl, .brand .mode-chip, .tabs .tab');
+      }
       await page.locator('[data-tab=tools]').click();
       await assertFit('[data-tools-page]');
       await page.locator('[data-tab=themes]').click();

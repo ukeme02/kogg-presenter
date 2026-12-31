@@ -8,9 +8,9 @@ Native Android/iOS apps remain planned; compatible desktop and mobile browsers w
 ## Official releases and downloads
 
 - **[Open KOGG Presenter](https://kogg-presenter.pages.dev/index.html)** — start without an account; optionally install through your browser.
-- **[Windows presenter 0.2.26 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.26-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
+- **[Windows presenter 0.2.27 preview](https://github.com/ukeme02/kogg-presenter/releases/tag/desktop-v0.2.27-preview)** — includes KJV, BSB, KJV Strong’s, the full Ibibio Bible and 300 hymns. For Windows 10/11 x64 with an included rendering engine. Unsigned preview. [Build and acceptance](desktop/windows/BUILD.md).
 - **[Downloads and device setup](https://kogg-presenter.pages.dev/setup#downloads)** — choose the Windows presenter, browser app, Windows OBS plugin or self-hosting package.
-- **[KOGG Presenter v206](https://github.com/ukeme02/kogg-presenter/releases/tag/v206)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
+- **[KOGG Presenter v207](https://github.com/ukeme02/kogg-presenter/releases/tag/v207)** — current self-hosted web ZIP, source and checksum. Includes the phone remote, updated operator interface and setup guides.
 - **[KOGG Connect 0.1.24 Windows preview](https://github.com/ukeme02/kogg-presenter/releases/tag/kogg-connect-v0.1.24-preview)** — optional OBS 32–33 plugin, installer and manual/source ZIP. Unsigned preview.
 - **[All releases](https://github.com/ukeme02/kogg-presenter/releases)** — version history and release notes.
 
@@ -168,7 +168,7 @@ Chrome/Edge shows an "Install app" prompt. That installed web app *is* the Windo
 
 ### 3. Android
 
-Open [Mobile](https://kogg-presenter.pages.dev/mobile/) or download the [Android 8+ preview APK](https://github.com/ukeme02/kogg-presenter/releases/download/android-v0.1.13-preview/kogg-presenter-0.1.13-preview.apk). The APK includes the eight-deck console. Tap Full Presenter to start in Local Mode on a fresh installation. Return with Phone after saving edits. In the phone view, Lyrics searches local songs as you type. Tap Online or press Search for a title or artist, review the words and select a slide before Go live. The Android package contains the offline runtime. Online lookups, cloud services and remote pairing need connectivity. Windows plugins and vMix still run on a PC. The browser app needs one online visit to prepare the offline library.
+Open [Mobile](https://kogg-presenter.pages.dev/mobile/) or download the [Android 8+ preview APK](https://github.com/ukeme02/kogg-presenter/releases/download/android-v0.1.14-preview/kogg-presenter-0.1.14-preview.apk). The APK includes the eight-deck console. Tap Full Presenter to start in Local Mode on a fresh installation. Return with Phone after saving edits. In the phone view, Lyrics searches local songs as you type. Tap Online or press Search for a title or artist, review the words and select a slide before Go live. The Android package contains the offline runtime. Online lookups, cloud services and remote pairing need connectivity. Windows plugins and vMix still run on a PC. The browser app needs one online visit to prepare the offline library.
 
 Mirroring shows the controls when you open them. Swipe to change verses, or tap the edge arrow to change the book, chapter or verse. For private controls, open the [TV display](https://kogg-presenter.pages.dev/tv) on a second device and scan its code. Both devices must stay online.
 

@@ -688,6 +688,7 @@ async function smoke(directory) {
     assert.equal(await operator.locator('main').count(), 1);
     assert.deepEqual(errors, []);
     console.log('PASS offline relaunch, lazily loaded media on Output, phone page and rehearsal');
+    await require('./smoke-service-flow.cjs')(browser,origin);
     await smokeCommunity(browser,origin);
     await checkLayouts(browser,origin);
     return {...ready, scripts:ready.scripts.length};

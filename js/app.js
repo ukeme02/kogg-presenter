@@ -141,10 +141,26 @@ const licensedReporter=window.KOGGLicensed?.create({storage:localStorage,fetch:w
 const licensedSearchReporter=window.KOGGLicensed?.create({storage:localStorage,fetch:window.fetch.bind(window),url:window.KOGGLicensed.endpoint(location),crypto:window.crypto,locks:navigator.locks});
 licensedReporter?.flush();
 window.addEventListener('online',()=>licensedReporter?.flush());
-function pushLive(patch = {}) {
+function pushLive(patch = {}, checkedMedia = null) {
   if(patch.slides!==undefined||patch.mode!==undefined||patch.index!==undefined)clearVoiceChoices();
   const ticket=(patch.slides!==undefined||patch.index!==undefined||patch.mode!==undefined)?++presentationRequest:presentationRequest;
   const next={...live,...patch},pendingSlide=next.slides?.[next.index];
+  // Keep the current picture until the scheduled file is available here.
+  const scheduled=patch.slides!==undefined?patch.serviceFrames:next.serviceFrames;
+  const media=pendingSlide?.media;
+  if(next.mode==='normal'&&scheduled?.[next.index]&&media&&checkedMedia!==media.id&&
+     (patch.slides!==undefined||patch.index!==undefined||live.mode!=='normal')&&window.KOGGServiceMedia?.verify){
+    return window.KOGGServiceMedia.verify(media).then(ready=>{
+      if(ticket!==presentationRequest)return false;
+      if(!ready){
+        const message='File unavailable. Relink it in Service or choose another item. Current output kept.';
+        $('modeHint').textContent=message;
+        window.KOGGServiceMedia.warn(message);
+        return false;
+      }
+      return pushLive(patch,media.id);
+    });
+  }
   if(next.mode==='normal'&&window.KOGGLicensed.edition(pendingSlide?.scriptureRef?.translation)&&!window.KOGGLicensed.current(pendingSlide)){
     const r=pendingSlide.scriptureRef,target=window.KOGGBibles.skeleton(r.translation);
     $('modeHint').textContent='Loading '+target.translation+' for this service item…';
@@ -159,6 +175,7 @@ function pushLive(patch = {}) {
   if(patch.slides!==undefined && window.__lyricsReady)lyricsLoadToken++;
   Object.assign(patch,window.KOGGMedia.transition(live,patch,Date.now(),uid()));
   if(patch.slides){const item=service.find(s=>s.sessionOnly && s.slides===patch.slides);patch.lyricsSession=patch.lyricsSession||item?.lyricsSession||null;patch.lyricsKey=patch.lyricsKey||null;}
+  if(patch.slides!==undefined&&!patch.serviceFrames&&live.serviceFrames)window.KOGGServiceMedia?.remember?.(live);
   live = Object.assign({}, live, patch);
   live.strongsOn = LS.get(K.settings, {}).strongsOn !== false;
   if (patch.slides !== undefined && patch.scripture === undefined) live.scripture = null;
@@ -173,6 +190,7 @@ function pushLive(patch = {}) {
   window.KOGGOBS?.publish(patch,live);
   window.KOGGVMix?.follow(patch,live);
   window.KOGGStreamDeck?.refreshLayout?.();
+  if(patch.slides!==undefined||patch.index!==undefined||patch.mode!==undefined)window.KOGGServiceMedia?.warn?.('');
   renderPreview();
   renderFloatPreview();
   licensedReporter?.view(live);
@@ -2268,48 +2286,117 @@ if(NT){loadNotesWorkspace();window.__notesReady=true;
 /* =========================================================
    SERVICE PLAN
 ========================================================= */
+let serviceEditMode=false,serviceUndoPoint=null;
+function filterService(){
+  const term=$('serviceSearch').value.trim().toLowerCase();
+  let shown=0;
+  for(const [i,row] of Array.from($('serviceList').children||[]).entries()){
+    const item=service[i];
+    if(!item)continue;
+    row.hidden=!!term&&![item.title,item.type].some(t=>String(t||'').toLowerCase().includes(term))&&
+      !item.slides.some(s=>[s.label,s.text].some(t=>String(t||'').toLowerCase().includes(term)));
+    if(!row.hidden)shown++;
+  }
+  $('serviceNoMatch').hidden=!term||!service.length||!!shown;
+  const total=service.reduce((n,item)=>n+item.slides.length,0);
+  $('serviceCount').textContent=term?shown+' of '+service.length:
+    service.length+' item'+(service.length===1?'':'s')+' · '+total+' slide'+(total===1?'':'s');
+}
+function canUndoService(){
+  return serviceUndoPoint&&service===serviceUndoPoint.queue&&service.length===serviceUndoPoint.after.length&&service.every((item,i)=>item===serviceUndoPoint.after[i]);
+}
+function changeService(items,message){
+  const previous=service;
+  service=items;
+  try{LS.set(K.service,items);}catch(error){service=previous;throw error;}
+  serviceUndoPoint=message?{previous,queue:items,after:items.slice()}:null;
+  $('serviceChange').textContent=message||'';
+  renderService();
+}
 function renderService() {
-  $('serviceList').innerHTML = service.map((item, i) => `
-    <li data-id="${esc(item.id)}">
-      <span class="item-meta">${i + 1}</span>
-      <span class="item-title">${esc(item.title)} <span class="item-meta">${item.type==='media'?(item.slides[0]?.media?.kind==='video'?'Video · ':'Image · '):''}(${item.slides.length} slide${item.slides.length === 1 ? '' : 's'})</span></span>
-      <span class="service-media-check" data-media-status></span>${item.type==='media'?'<button data-act="relink" hidden>Relink file</button>':''}
-      <button data-act="live" aria-label="Start from ${esc(item.title)}">▶</button>
-      <button data-act="up">▲</button>
-      <button data-act="down">▼</button>
-      <button data-act="del" class="danger">✕</button>
-    </li>`).join('') || '<li><span class="item-meta">Service is empty — add Scripture, lyrics, slides or media.</span></li>';
+  if(!canUndoService())serviceUndoPoint=null;
+  $('serviceUndoBar').hidden=!serviceUndoPoint;
+  if(!service.length)serviceEditMode=false;
+  $('serviceEdit').disabled=$('btnLiveService').disabled=$('btnClearService').disabled=!service.length;
+  $('serviceEdit').textContent=serviceEditMode?'Done':'Edit order';
+  $('serviceEdit').setAttribute('aria-pressed',String(serviceEditMode));
+  $('serviceSearch').disabled=serviceEditMode||!service.length;
+  if(!service.length)$('serviceSearch').value='';
+  $('serviceSearch').placeholder=service.length?'Search service…':'Service is empty';
+  $('serviceList').innerHTML=service.map((item,i)=>{
+    const title=esc(item.title||'Untitled'),count=item.slides.length;
+    const type=item.type==='media'?(item.slides[0]?.media?.kind==='video'?'Video':'Image'):
+      item.type==='scripture'?'Scripture':item.type==='song'?'Lyrics':'Slides';
+    return `<li data-id="${esc(item.id)}" data-kind="${type}">
+      <span class="service-number">${i+1}</span>
+      <button type="button" class="service-title" data-act="preview" aria-label="Rehearse ${title}" title="Private preview · ${title}">
+        <strong>${title}</strong><span>${type==='Slides'?'':type+' · '}${count} slide${count===1?'':'s'}</span>
+      </button>
+      ${item.type==='media'?'<span class="service-media-check" data-media-status></span><button data-act="relink" hidden>Relink file</button>':''}
+      ${serviceEditMode?`<div class="service-row-actions">
+        <button data-act="up" aria-label="Move ${title} up" ${i?'':'disabled'}>↑</button>
+        <button data-act="down" aria-label="Move ${title} down" ${i<service.length-1?'':'disabled'}>↓</button>
+        <button data-act="del" aria-label="Remove ${title}" class="danger">Remove</button></div>`:
+        `<button data-act="live" aria-label="Start from ${title}" ${count?'':'disabled'}>Go live</button>`}
+      </li>`;
+  }).join('')||'<li class="service-empty">Add Scripture, lyrics, slides or media to build your service.</li>';
+  filterService();
   window.KOGGServiceMedia?.checkFiles();
   window.KOGGServiceMedia?.queuePrepare();
-  if (activeDeck === 'service') window.KOGGServiceMedia?.renderLive();
+  if(activeDeck==='service')window.KOGGServiceMedia?.renderLive();
 }
-$('serviceList').addEventListener('click', e => {
-  const btn = e.target.closest('button[data-act]');
-  if (!btn) return;
-  const id = btn.closest('li').dataset.id;
-  const i = service.findIndex(s => s.id === id);
-  const act = btn.dataset.act;
-  if(i<0)return;
-  if(act==='relink'){window.KOGGServiceMedia?.relink(service[i]);return;}
-  if (act === 'live') {
-    presentServiceItems(service,i);
-  } else if (act === 'up' && i > 0) {
-    [service[i - 1], service[i]] = [service[i], service[i - 1]];
-  } else if (act === 'down' && i < service.length - 1) {
-    [service[i + 1], service[i]] = [service[i], service[i + 1]];
-  } else if (act === 'del') {
-    service.splice(i, 1);
-  } else return;
-  LS.set(K.service, service);
+$('serviceSearch').addEventListener('input',filterService);
+$('serviceEdit').addEventListener('click',()=>{
+  serviceEditMode=!serviceEditMode;
+  $('serviceSearch').value='';
   renderService();
 });
+$('serviceUndo').addEventListener('click',()=>{
+  if(canUndoService())changeService(serviceUndoPoint.previous);
+  else renderService();
+});
+$('serviceList').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-act]');
+  if(!btn)return;
+  const id=btn.closest('li').dataset.id,i=service.findIndex(item=>item.id===id);
+  if(i<0)return;
+  const act=btn.dataset.act;
+  if(act==='preview'){window.KOGGRehearsalDeck?.open(i);return;}
+  if(act==='relink'){window.KOGGServiceMedia?.relink(service[i]);return;}
+  if(act==='live'){presentServiceItems(service,i);return;}
+  const items=service.slice();
+  if(act==='del'){
+    items.splice(i,1);changeService(items,'Removed '+service[i].title);
+  }else{
+    const to=act==='up'?i-1:act==='down'?i+1:-1;
+    if(!items[to])return;
+    [items[i],items[to]]=[items[to],items[i]];
+    changeService(items,'Order changed');
+    const row=$('serviceList').children[to];
+    (row.querySelector('[data-act="'+act+'"]:enabled')||row.querySelector('[data-act="preview"]')).focus();
+  }
+});
 function serviceFrame(item){return {themeId:themes.some(t=>t.id===item.themeId)?item.themeId:currentThemeId,lyricsSession:item.lyricsSession||null,lyricsKey:item.type==='song'?(item.lyricsKey||'service:'+item.id):null,lyricsLayout:item.type==='song'?LY.layout(item.lyricsLayout):'full',itemId:item.id};}
-function presentServiceItems(items,startItem=0){const slides=[],frames=[];let startIndex=0;for(const [i,item] of items.entries()){if(i===startItem)startIndex=slides.length;for(const slide of item.slides){slides.push(item.type==='scripture'?{...slide,isScripture:true}:slide);frames.push(serviceFrame(item));}}if(!slides.length||startIndex>=slides.length)return false;return pushLive({mode:'normal',slides,index:startIndex,title:items.length===1?items[0].title:'Service',...frames[startIndex],serviceFrames:frames});}
+function presentServiceItems(items,startItem=0,offset=0){
+ if(!Number.isInteger(offset)||!items[startItem]?.slides?.[offset])return false;
+ const slides=[],frames=[];
+ let startIndex=0;
+ for(const [i,item] of items.entries()){
+  if(i===startItem)startIndex=slides.length+offset;
+  const frame=serviceFrame(item);
+  for(const slide of item.slides){
+   slides.push(item.type==='scripture'?{...slide,isScripture:true}:slide);
+   frames.push(frame);
+  }
+ }
+ if(!slides.length||startIndex>=slides.length)return false;
+ return pushLive({mode:'normal',slides,index:startIndex,title:items.length===1?items[0].title:'Service',...frames[startIndex],serviceFrames:frames});
+}
 function showLiveSlide(index){if(live.mode!=='normal'||!Number.isInteger(index)||index<0||index>=live.slides.length)return false;const frame=live.serviceFrames?.[index];return pushLive({index,...(frame?{...frame,themeId:themes.some(t=>t.id===frame.themeId)?frame.themeId:currentThemeId}:{}),strongsShowing:false,strongsCard:null,highlight:null});}
 function advanceLiveSlide(dir){return showLiveSlide(live.index+dir);}
 $('btnLiveService').addEventListener('click',()=>{if(!service.length){alert('Service is empty.');return;}presentServiceItems(service);});
 $('btnClearService').addEventListener('click', () => {
-  if (confirm('Clear the whole service plan?')) { service = []; LS.set(K.service, service); renderService(); }
+  if (confirm('Clear the whole service plan?')) changeService([],'Service cleared');
 });
 
 /* Named plans */
@@ -2322,7 +2409,8 @@ $('btnSavePlan').addEventListener('click', () => {
   const name = $('planName').value.trim();
   if (!name) { alert('Enter a plan name first.'); return; }
   const plans = LS.get(K.plans, {});
-  plans[name] = JSON.parse(JSON.stringify(service));
+  if(Object.hasOwn(plans,name)&&!confirm('Replace the saved plan “'+name+'”?'))return;
+  Object.defineProperty(plans,name,{value:JSON.parse(JSON.stringify(service)),enumerable:true,configurable:true,writable:true});
   LS.set(K.plans, plans);
   renderPlans();
   $('planSelect').value = name;
@@ -2332,9 +2420,10 @@ $('btnLoadPlan').addEventListener('click', () => {
   const name = $('planSelect').value;
   if (!name) return;
   const plans = LS.get(K.plans, {});
-  service = JSON.parse(JSON.stringify(plans[name] || []));
-  LS.set(K.service, service);
-  renderService();
+  if(!Object.hasOwn(plans,name)||!Array.isArray(plans[name]))return;
+  $('serviceSearch').value='';
+  serviceEditMode=false;
+  changeService(JSON.parse(JSON.stringify(plans[name])),'Loaded '+name);
 });
 $('btnDeletePlan').addEventListener('click', () => {
   const name = $('planSelect').value;
@@ -3397,8 +3486,8 @@ function refreshPhoneBar(){
  if(!current)return;
  const status=live.mode==='blank'?'Blank':live.mode==='logo'?'Logo':'Live';
  $('apkCue').textContent=status+' · '+(current.label||('Slide '+(live.index+1)+' of '+live.slides.length));
- $('apkPrev').disabled=!live.scripture&&live.index<=0;
- $('apkNext').disabled=!live.scripture&&live.index>=live.slides.length-1;
+ $('apkPrev').disabled=live.mode!=='normal'||(!live.scripture&&live.index<=0);
+ $('apkNext').disabled=live.mode!=='normal'||(!live.scripture&&live.index>=live.slides.length-1);
 }
 function isPhoneConsole(){
  return !!window.KOGGAndroid && window.parent!==window && typeof window.parent.koggStudioOutput==='function';

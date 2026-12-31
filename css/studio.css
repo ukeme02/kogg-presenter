@@ -612,3 +612,106 @@ body.dark :is(.topbar #btnSupport,#tools-help [data-whatsapp]){background:#113b3
  .layout-left .display-monitor{max-height:55dvh}
  .layout-inspector{overflow:visible}
 }
+
+/* The plan and the current playback order stay visually distinct. */
+#tab-service .service-queue,#tab-service .service-plans{min-width:0}
+#tab-service .service-plans{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#serviceCount{margin-left:auto;font-size:11px;white-space:nowrap}
+.service-tools,.service-notice,.service-monitor-head,#serviceUpcoming,.service-row-actions{display:flex;align-items:center;gap:8px}
+.service-tools{margin:1px 0 10px}
+.service-tools #serviceSearch,.rehearsal-browser #rehearsalSearch{min-width:0;flex:1;margin:0;font-size:13px;padding:9px 12px;height:38px}
+.service-tools button,.service-notice button{white-space:nowrap;font-size:12px;padding:8px 12px}
+#serviceEdit[aria-pressed=true]{background:var(--accent);color:white}
+.service-notice{background:var(--panel2);font-size:12px;padding:5px 10px;margin-bottom:6px;border-radius:10px}
+.service-notice span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.service-notice button{color:var(--blue-ink);font-weight:750}
+#serviceList{display:flex;flex-direction:column;gap:6px;padding:0 2px 8px;margin:0;scrollbar-width:thin}
+#serviceList li{padding:8px 10px;min-width:0;flex:none;gap:10px;align-items:center;display:flex;flex-wrap:wrap;background:color-mix(in srgb,var(--panel2) 49%,transparent);border:1px solid var(--hairline);border-radius:12px}
+#serviceList li[hidden],#serviceList button[hidden],#serviceUpcoming[hidden],#serviceUndoBar[hidden],#serviceVideoControls[hidden],#rehearsalItems button[hidden]{display:none!important}
+#serviceList li.is-live{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-color:color-mix(in srgb,var(--accent) 52%,var(--hairline))}
+.service-number{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:var(--panel);color:var(--muted);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+#serviceList li.is-live .service-number{background:var(--accent);color:white}
+#serviceList button.service-title{flex:1;min-width:108px;background:transparent;border:0;box-shadow:none;color:var(--text);display:grid;gap:3px;text-align:left;padding:1px 2px;white-space:normal}
+.service-title strong{font-size:14px;line-height:1.35;overflow-wrap:anywhere;font-weight:750}
+#serviceList .service-title span{font-size:11px;color:var(--muted)}
+#serviceList .is-live .service-title span:before{content:'Live · ';color:var(--blue-ink);font-weight:850}
+#serviceList .service-title:hover strong{color:var(--blue-ink);text-decoration:underline;text-underline-offset:4px}
+#serviceList .service-media-check{font-size:11px;max-width:155px;line-height:1.35;white-space:normal}
+#serviceList button:not(.service-title){padding:8px 10px;font-size:12px;min-height:34px;font-weight:700}
+#serviceList [data-act=live],#serviceList [data-act=relink]{color:var(--blue-ink);background:var(--panel)}
+#serviceList [data-act=live]:hover{background:var(--accent);color:white}
+#serviceList .service-row-actions{margin-left:auto;gap:5px}
+#serviceList button:is([data-act=up],[data-act=down]){min-width:35px;font-size:16px;padding-block:4px}
+#serviceList .service-empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
+#tab-service .service-queue .dock-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#tab-service .service-queue .dock-foot button{font-size:12px;padding:10px 12px}
+#tab-service #btnClearService{margin-left:auto}
+.service-monitor-head{justify-content:space-between;margin-bottom:10px}
+.service-monitor-head h2{margin:0;color:var(--text)}
+#serviceState{font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;background:var(--panel2);padding:4px 10px;border-radius:20px;color:var(--muted)}
+#serviceState[data-active=true]{color:var(--blue-ink);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#serviceNow{font-size:12px;font-weight:700;margin:10px 0;overflow-wrap:anywhere}
+#serviceTransport{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#serviceTransport button{min-width:0;padding:9px 4px;font-weight:750;font-size:12px}
+#serviceUpcoming{padding:10px 12px;border:1px solid var(--hairline);border-radius:12px;background:var(--panel2);margin:12px 0}
+.service-cue{display:grid;gap:3px;flex:1;min-width:0;font-size:12px}
+.service-cue span,.service-cue strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.service-cue span:first-child{color:var(--blue-ink);text-transform:uppercase;letter-spacing:.06em;font-weight:850;font-size:10px}
+.service-cue span:last-child{color:var(--muted);font-size:11px}
+#serviceSkip{font-weight:750;background:var(--panel);color:var(--blue-ink);padding:9px}
+#serviceWarning,#serviceSnapshot{font-size:12px;line-height:1.5;margin:9px 0}
+#serviceWarning,#serviceUpcoming[data-missing=true] .service-cue span:last-child,#serviceList [data-missing=true],#rehearsalChecks li[data-kind=attention]{color:color-mix(in srgb,var(--warn) 43%,var(--text));font-weight:700}
+#rehearsalItems{position:relative;max-height:56dvh;scrollbar-width:thin}
+#rehearsalItems button[aria-pressed=true]{font-weight:800;color:var(--blue-ink)}
+#tab-service .service-tools button{min-height:38px}
+.service-queue #serviceSearch:focus{outline:2px solid var(--accent)}
+#rehearsalItems button{white-space:normal;overflow-wrap:anywhere}
+.rehearsal-browser #rehearsalSearch{width:100%;margin:0 0 10px}
+#rehearsalChecks{line-height:1.55}
+#rehearsalChecks li{margin-bottom:6px}
+#rehearsalDialog header{margin-bottom:12px}
+#rehearsalDialog .rehearsal-grid details{margin:12px 0}
+#serviceReturn:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text);background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-radius:10px;padding:6px 9px;margin-bottom:8px;font-size:12px}
+#serviceBookmark{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+#serviceResume{white-space:nowrap;padding:8px 9px;color:var(--blue-ink);font-weight:800;font-size:12px}
+#serviceJump,#serviceBack{display:none}
+@media(max-width:1100px){
+ #serviceJump,#serviceBack{display:block;font-size:11px;padding:8px 6px;white-space:nowrap}
+ #serviceJump{margin-left:auto}
+ .service-queue #serviceSearch{padding:8px;font-size:13px}
+ .service-tools{gap:5px}
+ .service-tools button{font-size:11px;padding:8px}
+ .service-monitor-head h2{margin-right:auto}
+ #serviceList .service-title strong{line-height:1.45}
+}
+@media(max-width:390px){
+ .service-queue .service-tools{display:grid;grid-template-columns:1fr 1fr}
+ .service-queue .service-tools #serviceSearch{grid-column:1/-1;font-size:16px}
+ #serviceJump{margin:0}
+}
+@media(max-width:1100px){
+ #tab-service .service-plans{overflow:visible}
+ #tab-service .service-queue{max-height:none}
+ #serviceList{max-height:46dvh;overflow:auto}
+ #serviceList li{gap:7px;padding:8px}
+ #serviceList .service-media-check{order:4;max-width:none;flex:1 0 65%}
+ #serviceList [data-act=relink]{order:5}
+ #tab-service .service-queue .dock-foot{gap:5px}
+ #tab-service .service-queue .dock-foot button{font-size:11px;padding:9px 7px}
+}
+@media(max-width:700px){
+ .service-number{width:24px;height:28px}
+ .service-title strong{font-size:13px}
+ #serviceList .service-row-actions{justify-content:flex-end;flex:1 0 100%}
+ #serviceList .service-media-check{flex-basis:54%}
+ #serviceList button:not(.service-title){min-height:38px}
+ #serviceCount{font-size:10px}
+ #rehearsalDialog{max-height:94dvh}
+ #rehearsalDialog header{padding-bottom:5px}
+ #rehearsalDialog #rehearsalTitle{font-size:17px}
+ #rehearsalDialog .rehearsal-grid{gap:12px}
+ #rehearsalDialog .hint{font-size:11px}
+ #rehearsalItems{max-height:32dvh}
+ #serviceTransport button{min-height:42px}
+ .service-tools #serviceSearch,.rehearsal-browser #rehearsalSearch{font-size:16px}
+}
